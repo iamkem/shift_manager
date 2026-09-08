@@ -79,3 +79,18 @@ test('maps business completion errors into useful copy', () => {
     'Tài khoản này không có quyền quản lý nơi làm việc này.',
   )
 })
+
+test('maps business shift edit errors into useful copy', () => {
+  assert.equal(
+    getBusinessErrorMessage(new Error('BUSINESS_EDIT_DENIED')),
+    'Bạn cần quyền chủ hoặc quản lý để chỉnh ca.',
+  )
+  assert.equal(
+    getBusinessErrorMessage(new Error('SLOTS_BELOW_BOOKED')),
+    'Số lượng worker không thể thấp hơn số người đã giữ chỗ.',
+  )
+  assert.equal(
+    getBusinessErrorMessage(new Error('BUSINESS_NOT_VERIFIED')),
+    'Nơi làm việc cần được xác minh trước khi đăng ca.',
+  )
+})

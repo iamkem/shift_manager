@@ -9,6 +9,7 @@ interface BusinessDashboardProps {
   errorMessage: string | null
   onSelectBusiness: (businessId: string) => void
   onOpenShift: (shiftId: string) => void
+  onCreateShift: () => void
   onRetry: () => void
 }
 
@@ -35,6 +36,7 @@ export function BusinessDashboard({
   errorMessage,
   onSelectBusiness,
   onOpenShift,
+  onCreateShift,
   onRetry,
 }: BusinessDashboardProps) {
   const selectedMembership = memberships.find(
@@ -76,22 +78,27 @@ export function BusinessDashboard({
           </p>
         </div>
 
-        {memberships.length > 1 ? (
-          <div className="business-switcher" aria-label="Chọn nơi làm việc">
-            {memberships.map((membership) => (
-              <button
-                key={membership.business.id}
-                type="button"
-                className={membership.business.id === selectedMembership.business.id
-                  ? 'filter-chip filter-chip--active'
-                  : 'filter-chip'}
-                onClick={() => onSelectBusiness(membership.business.id)}
-              >
-                {membership.business.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
+        <div className="business-heading__actions">
+          {memberships.length > 1 ? (
+            <div className="business-switcher" aria-label="Chọn nơi làm việc">
+              {memberships.map((membership) => (
+                <button
+                  key={membership.business.id}
+                  type="button"
+                  className={membership.business.id === selectedMembership.business.id
+                    ? 'filter-chip filter-chip--active'
+                    : 'filter-chip'}
+                  onClick={() => onSelectBusiness(membership.business.id)}
+                >
+                  {membership.business.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <button className="primary-button" type="button" onClick={onCreateShift}>
+            + Tạo ca mới
+          </button>
+        </div>
       </section>
 
       <section className="business-metrics" aria-label="Tổng quan ca">

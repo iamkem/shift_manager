@@ -8,6 +8,7 @@ interface BusinessRosterProps {
   loading: boolean
   errorMessage: string | null
   onBack: () => void
+  onEdit: () => void
   onComplete: (item: BusinessRosterItem) => void
   onRetry: () => void
 }
@@ -26,9 +27,15 @@ export function BusinessRoster({
   loading,
   errorMessage,
   onBack,
+  onEdit,
   onComplete,
   onRetry,
 }: BusinessRosterProps) {
+  const canEdit = (
+    ['draft', 'open', 'filled'].includes(shift.shift.status)
+    && new Date(shift.shift.startsAt).getTime() > Date.now()
+  )
+
   return (
     <main className="page-container business-roster-page">
       <button className="back-button" type="button" onClick={onBack}>
@@ -42,9 +49,16 @@ export function BusinessRoster({
           <h1>{shift.shift.title}</h1>
           <p>{formatShiftDate(shift.shift.startsAt)} · {formatShiftTimeRange(shift.shift)} · {shift.shift.address}</p>
         </div>
-        <div className="business-roster-pay">
-          <span>Tiền công / worker</span>
-          <strong>{formatVnd(shift.shift.payAmountVnd)}</strong>
+        <div className="business-roster-heading__actions">
+          <div className="business-roster-pay">
+            <span>Tiền công / worker</span>
+            <strong>{formatVnd(shift.shift.payAmountVnd)}</strong>
+          </div>
+          {canEdit ? (
+            <button className="secondary-button" type="button" onClick={onEdit}>
+              Chỉnh sửa ca
+            </button>
+          ) : null}
         </div>
       </section>
 

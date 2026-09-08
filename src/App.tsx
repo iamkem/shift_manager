@@ -5,6 +5,7 @@ import { BookingModal } from './components/BookingModal.tsx'
 import { BusinessCompletionModal } from './components/BusinessCompletionModal.tsx'
 import { BusinessDashboard } from './components/BusinessDashboard.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
+import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
 import {
   completeBusinessBooking,
@@ -12,6 +13,7 @@ import {
   fetchBusinessShifts,
   fetchMyBusinesses,
   getBusinessErrorMessage,
+  saveBusinessShift,
   type BusinessMembership,
   type BusinessRosterItem,
   type BusinessShiftSummary,
@@ -30,6 +32,10 @@ import {
 } from './data/supabaseData.ts'
 import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
+import {
+  toShiftMutationInput,
+  type BusinessShiftFormValues,
+} from './domain/businessShiftForm.ts'
 import type { JobType, ShiftBooking } from './domain/models.ts'
 import {
   formatDuration,
@@ -113,6 +119,8 @@ export function App() {
   const [businessCompletionItem, setBusinessCompletionItem] = useState<BusinessRosterItem | null>(null)
   const [businessCompletionSubmitting, setBusinessCompletionSubmitting] = useState(false)
   const [businessCompletionError, setBusinessCompletionError] = useState<string | null>(null)
+  const [businessShiftEditorSubmitting, setBusinessShiftEditorSubmitting] = useState(false)
+  const [businessShiftEditorError, setBusinessShiftEditorError] = useState<string | null>(null)
 
   const refreshFeed = useCallback(async () => {
     setFeedLoading(true)
@@ -219,8 +227,12 @@ export function App() {
     void Promise.all([refreshMyBookings(), refreshBusinessMemberships()])
   }, [refreshBusinessMemberships, refreshMyBookings, session])
 
-  const businessShiftMatch = pathname.match(/^\/business\/shifts\/([^/]+)$/)
-  const businessShiftId = businessShiftMatch?.[1] ?? null
+  const isBusinessCreateRoute = pathname === '/business/shifts/new'
+  const businessEditMatch = pathname.match(/^\/business\/shifts\/([^/]+)\/edit$/)
+  const businessRosterMatch = pathname.match(/^\/business\/shifts\/([^/]+)$/)
+  const businessEditShiftId = businessEditMatch?.[1] ?? null
+  const businessRosterShiftId = businessRosterMatch?.[1] ?? null
+  const businessContextShiftId = businessEditShiftId ?? businessRosterShiftId
 
   useEffect(() => {
     if (!session || !selectedBusinessId || !pathname.startsWith('/business')) return
@@ -228,18 +240,24 @@ export function App() {
   }, [pathname, refreshBusinessShifts, selectedBusinessId, session])
 
   useEffect(() => {
-    if (!session || !businessShiftId) {
+    if (!session || !businessRosterShiftId) {
       setBusinessRoster([])
       return
     }
-    void refreshBusinessRoster(businessShiftId)
-  }, [businessShiftId, refreshBusinessRoster, session])
+    void refreshBusinessRoster(businessRosterShiftId)
+  }, [businessRosterShiftId, refreshBusinessRoster, session])
 
   const selectedBusinessShift = useMemo(
-    () => businessShiftId
-      ? businessShifts.find((item) => item.shift.id === businessShiftId)
+    () => businessContextShiftId
+      ? businessShifts.find((item) => item.shift.id === businessContextShiftId)
       : undefined,
-    [businessShiftId, businessShifts],
+    [businessContextShiftId, businessShifts],
+  )
+
+  const selectedBusinessMembership = useMemo(
+    () => businessMemberships.find((membership) => membership.business.id === selectedBusinessId)
+      ?? businessMemberships[0],
+    [businessMemberships, selectedBusinessId],
   )
 
   const selectedItem = useMemo(() => {
@@ -338,7 +356,7 @@ export function App() {
   }
 
   async function handleConfirmBusinessCompletion() {
-    if (!businessCompletionItem || !businessShiftId || !selectedBusinessId) return
+    if (!businessCompletionItem || !businessRosterShiftId || !selectedBusinessId) return
 
     setBusinessCompletionSubmitting(true)
     setBusinessCompletionError(null)
@@ -347,7 +365,7 @@ export function App() {
       await completeBusinessBooking(businessCompletionItem.booking.id)
       await Promise.all([
         refreshBusinessShifts(selectedBusinessId),
-        refreshBusinessRoster(businessShiftId),
+        refreshBusinessRoster(businessRosterShiftId),
         refreshMyBookings(),
       ])
       setBusinessCompletionItem(null)
@@ -355,6 +373,32 @@ export function App() {
       setBusinessCompletionError(getBusinessErrorMessage(error))
     } finally {
       setBusinessCompletionSubmitting(false)
+    }
+  }
+
+  async function handleSaveBusinessShift(values: BusinessShiftFormValues, publish: boolean) {
+    if (!selectedBusinessId) return
+
+    setBusinessShiftEditorSubmitting(true)
+    setBusinessShiftEditorError(null)
+
+    try {
+      const shiftId = await saveBusinessShift({
+        businessId: selectedBusinessId,
+        shiftId: businessEditShiftId ?? undefined,
+        input: toShiftMutationInput(values),
+        publish,
+      })
+
+      await Promise.all([
+        refreshBusinessShifts(selectedBusinessId),
+        refreshFeed(),
+      ])
+      navigate(`/business/shifts/${shiftId}`)
+    } catch (error) {
+      setBusinessShiftEditorError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessShiftEditorSubmitting(false)
     }
   }
 
@@ -370,6 +414,7 @@ export function App() {
       setBusinessShifts([])
       setBusinessRoster([])
       setBusinessCompletionItem(null)
+      setBusinessShiftEditorError(null)
       navigate('/')
     }
   }
@@ -466,12 +511,71 @@ export function App() {
               setBusinessShifts([])
             }}
             onOpenShift={(shiftId) => navigate(`/business/shifts/${shiftId}`)}
+            onCreateShift={() => {
+              setBusinessShiftEditorError(null)
+              navigate('/business/shifts/new')
+            }}
             onRetry={() => {
               if (selectedBusinessId) void refreshBusinessShifts(selectedBusinessId)
             }}
           />
         )
-      ) : businessShiftId ? (
+      ) : isBusinessCreateRoute ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Tạo ca mới</p>
+            <h1>Đăng nhập để tạo ca.</h1>
+            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          </main>
+        ) : businessMembershipsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Tạo ca mới</p>
+            <h1>Đang tải nơi làm việc…</h1>
+          </main>
+        ) : selectedBusinessMembership ? (
+          <BusinessShiftEditor
+            membership={selectedBusinessMembership}
+            isSubmitting={businessShiftEditorSubmitting}
+            errorMessage={businessShiftEditorError}
+            onBack={() => navigate('/business')}
+            onSave={(values, publish) => void handleSaveBusinessShift(values, publish)}
+          />
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Tạo ca mới</p>
+            <h1>Bạn chưa có quyền tạo ca.</h1>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+          </main>
+        )
+      ) : businessEditShiftId ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Chỉnh sửa ca</p>
+            <h1>Đăng nhập để chỉnh ca.</h1>
+            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          </main>
+        ) : selectedBusinessShift && selectedBusinessMembership ? (
+          <BusinessShiftEditor
+            membership={selectedBusinessMembership}
+            shift={selectedBusinessShift}
+            isSubmitting={businessShiftEditorSubmitting}
+            errorMessage={businessShiftEditorError}
+            onBack={() => navigate(`/business/shifts/${businessEditShiftId}`)}
+            onSave={(values, publish) => void handleSaveBusinessShift(values, publish)}
+          />
+        ) : businessMembershipsLoading || businessShiftsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Chỉnh sửa ca</p>
+            <h1>Đang tải ca…</h1>
+          </main>
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Không chỉnh được ca</p>
+            <h1>Ca này không thuộc nơi làm việc của bạn.</h1>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+          </main>
+        )
+      ) : businessRosterShiftId ? (
         !session ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Roster ca làm</p>
@@ -485,8 +589,12 @@ export function App() {
             loading={businessRosterLoading}
             errorMessage={businessRosterError}
             onBack={() => navigate('/business')}
+            onEdit={() => {
+              setBusinessShiftEditorError(null)
+              navigate(`/business/shifts/${businessRosterShiftId}/edit`)
+            }}
             onComplete={handleBusinessCompletionRequest}
-            onRetry={() => void refreshBusinessRoster(businessShiftId)}
+            onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
           <main className="page-container empty-state">

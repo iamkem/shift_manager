@@ -6,6 +6,7 @@ import type {
   ShiftBooking,
   ShiftStatus,
 } from '../domain/models.ts'
+import type { ShiftMutationInput } from '../domain/businessShiftForm.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface BusinessMembershipRow {
@@ -163,11 +164,59 @@ export async function completeBusinessBooking(bookingId: string) {
   if (error) throw new Error(error.message)
 }
 
+interface SaveBusinessShiftOptions {
+  businessId: string
+  shiftId?: string
+  input: ShiftMutationInput
+  publish: boolean
+}
+
+export async function saveBusinessShift({
+  businessId,
+  shiftId,
+  input,
+  publish,
+}: SaveBusinessShiftOptions) {
+  const { data, error } = await getSupabaseClient().rpc('save_business_shift', {
+    p_business_id: businessId,
+    p_shift_id: shiftId ?? null,
+    p_job_type: input.jobType,
+    p_title: input.title,
+    p_description: input.description,
+    p_starts_at: input.startsAt,
+    p_ends_at: input.endsAt,
+    p_slots_total: input.slotsTotal,
+    p_pay_amount_vnd: input.payAmountVnd,
+    p_address: input.address,
+    p_requirements: input.requirements,
+    p_benefits: input.benefits,
+    p_publish: publish,
+  })
+  if (error) throw new Error(error.message)
+  if (typeof data !== 'string') throw new Error('SHIFT_SAVE_FAILED')
+  return data
+}
+
 export function getBusinessErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('BUSINESS_ACCESS_DENIED')) {
     return 'Tài khoản này không có quyền quản lý nơi làm việc này.'
+  }
+  if (message.includes('BUSINESS_EDIT_DENIED')) {
+    return 'Bạn cần quyền chủ hoặc quản lý để chỉnh ca.'
+  }
+  if (message.includes('SLOTS_BELOW_BOOKED')) {
+    return 'Số lượng worker không thể thấp hơn số người đã giữ chỗ.'
+  }
+  if (message.includes('BUSINESS_NOT_VERIFIED')) {
+    return 'Nơi làm việc cần được xác minh trước khi đăng ca.'
+  }
+  if (message.includes('SHIFT_ALREADY_STARTED')) {
+    return 'Ca đã bắt đầu nên không thể chỉnh sửa nữa.'
+  }
+  if (message.includes('SHIFT_EDIT_LOCKED')) {
+    return 'Ca này đã kết thúc hoặc bị huỷ nên không thể chỉnh sửa.'
   }
   if (message.includes('CHECK_OUT_REQUIRED')) {
     return 'Worker chưa check-out nên chưa thể xác nhận hoàn thành.'
