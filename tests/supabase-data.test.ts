@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mapOpenShiftRow, mapMyBookingRow } from '../src/data/supabaseData.ts'
+import {
+  getAttendanceErrorMessage,
+  mapOpenShiftRow,
+  mapMyBookingRow,
+} from '../src/data/supabaseData.ts'
 
 const openShiftRow = {
   shift_id: '21111111-1111-4111-8111-111111111111',
@@ -47,4 +51,15 @@ test('maps my-bookings RPC rows and preserves booking lifecycle fields', () => {
   assert.equal(item.booking.confirmedAt, '2026-09-08T13:00:00.000Z')
   assert.equal(item.shift.title, 'Phục vụ ca tối')
   assert.equal(item.business.isVerified, true)
+})
+
+test('maps attendance timing errors into worker-friendly copy', () => {
+  assert.equal(
+    getAttendanceErrorMessage(new Error('CONFIRM_TOO_EARLY')),
+    'Bạn có thể xác nhận lại trong 24 giờ trước ca.',
+  )
+  assert.equal(
+    getAttendanceErrorMessage(new Error('CHECK_IN_TOO_EARLY')),
+    'Check-in mở từ 30 phút trước giờ bắt đầu.',
+  )
 })

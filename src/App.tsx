@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
 import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
 import {
   bookShift,
+  checkInBooking,
+  checkOutBooking,
+  confirmBooking,
   fetchMyBookings,
   fetchOpenShifts,
+  getAttendanceErrorMessage,
   getBookingErrorMessage,
   type MyBookingItem,
   type ShiftFeedItem,
 } from './data/supabaseData.ts'
+import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
 import type { JobType, ShiftBooking } from './domain/models.ts'
 import {
@@ -38,6 +44,10 @@ const bookingStatusLabels: Record<ShiftBooking['status'], string> = {
   checked_in: 'Đã check-in',
   completed: 'Hoàn thành',
   no_show: 'Vắng mặt',
+}
+
+function getBookingStatusLabel(booking: ShiftBooking) {
+  return booking.checkedOutAt ? 'Đã check-out' : bookingStatusLabels[booking.status]
 }
 
 function usePathname() {
@@ -75,6 +85,9 @@ export function App() {
   const [bookingItem, setBookingItem] = useState<ShiftFeedItem | null>(null)
   const [bookingSubmitting, setBookingSubmitting] = useState(false)
   const [bookingError, setBookingError] = useState<string | null>(null)
+  const [attendanceItem, setAttendanceItem] = useState<MyBookingItem | null>(null)
+  const [attendanceSubmitting, setAttendanceSubmitting] = useState(false)
+  const [attendanceError, setAttendanceError] = useState<string | null>(null)
 
   const refreshFeed = useCallback(async () => {
     setFeedLoading(true)
@@ -148,6 +161,13 @@ export function App() {
     [myBookings],
   )
 
+  const attendanceAction = useMemo(
+    () => attendanceItem
+      ? getWorkerShiftAction({ shift: attendanceItem.shift, booking: attendanceItem.booking })
+      : null,
+    [attendanceItem],
+  )
+
   function handleBookRequest(item: ShiftFeedItem) {
     setBookingError(null)
     if (!session) {
@@ -180,12 +200,50 @@ export function App() {
     }
   }
 
+  function handleAttendanceRequest(item: MyBookingItem) {
+    const action = getWorkerShiftAction({ shift: item.shift, booking: item.booking })
+    if (action.kind === 'none') return
+
+    setAttendanceError(null)
+    setAttendanceItem(item)
+  }
+
+  async function handleConfirmAttendance() {
+    if (!attendanceItem) return
+
+    const action = getWorkerShiftAction({
+      shift: attendanceItem.shift,
+      booking: attendanceItem.booking,
+    })
+    if (action.kind === 'none') {
+      setAttendanceError('Trạng thái ca vừa thay đổi. Hãy tải lại lịch rồi thử lại.')
+      return
+    }
+
+    setAttendanceSubmitting(true)
+    setAttendanceError(null)
+
+    try {
+      if (action.kind === 'confirm') await confirmBooking(attendanceItem.booking.id)
+      if (action.kind === 'check_in') await checkInBooking(attendanceItem.booking.id)
+      if (action.kind === 'check_out') await checkOutBooking(attendanceItem.booking.id)
+
+      await refreshMyBookings()
+      setAttendanceItem(null)
+    } catch (error) {
+      setAttendanceError(getAttendanceErrorMessage(error))
+    } finally {
+      setAttendanceSubmitting(false)
+    }
+  }
+
   async function handleSignOut() {
     try {
       await getSupabaseClient().auth.signOut()
     } finally {
       setSession(null)
       setMyBookings([])
+      setAttendanceItem(null)
       navigate('/')
     }
   }
@@ -246,6 +304,7 @@ export function App() {
           onOpenShift={(item) => navigate(`/shifts/${item.shift.id}`)}
           onBrowse={() => navigate('/')}
           onRetry={() => void refreshMyBookings()}
+          onAttendanceAction={handleAttendanceRequest}
         />
       ) : selectedItem ? (
         <ShiftDetail
@@ -291,6 +350,22 @@ export function App() {
           onConfirm={() => void handleConfirmBooking(bookingItem)}
           isSubmitting={bookingSubmitting}
           errorMessage={bookingError}
+        />
+      ) : null}
+
+      {attendanceItem && attendanceAction ? (
+        <AttendanceActionModal
+          item={attendanceItem}
+          action={attendanceAction}
+          isSubmitting={attendanceSubmitting}
+          errorMessage={attendanceError}
+          onClose={() => {
+            if (!attendanceSubmitting) {
+              setAttendanceItem(null)
+              setAttendanceError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmAttendance()}
         />
       ) : null}
     </div>
@@ -530,6 +605,7 @@ interface MyShiftsPageProps {
   onOpenShift: (item: MyBookingItem) => void
   onBrowse: () => void
   onRetry: () => void
+  onAttendanceAction: (item: MyBookingItem) => void
 }
 
 function MyShiftsPage({
@@ -541,7 +617,15 @@ function MyShiftsPage({
   onOpenShift,
   onBrowse,
   onRetry,
+  onAttendanceAction,
 }: MyShiftsPageProps) {
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
+
   if (!session) {
     return (
       <main className="page-container empty-state">
@@ -580,28 +664,55 @@ function MyShiftsPage({
         </div>
       ) : (
         <div className="my-shifts-list">
-          {items.map((item) => (
-            <button
-              className="my-shift-card"
-              type="button"
-              key={item.booking.id}
-              onClick={() => onOpenShift(item)}
-            >
-              <div className="my-shift-card__top">
-                <span className={`booking-status booking-status--${item.booking.status}`}>
-                  {bookingStatusLabels[item.booking.status]}
-                </span>
-                <span>{item.business.name}</span>
-              </div>
-              <h2>{item.shift.title}</h2>
-              <div className="my-shift-card__facts">
-                <span>{formatShiftDate(item.shift.startsAt)}</span>
-                <span>{formatShiftTimeRange(item.shift)}</span>
-                <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
-              </div>
-              <p>{item.shift.address}</p>
-            </button>
-          ))}
+          {items.map((item) => {
+            const action = getWorkerShiftAction({
+              shift: item.shift,
+              booking: item.booking,
+              now,
+            })
+            const statusModifier = item.booking.checkedOutAt ? 'checked_out' : item.booking.status
+
+            return (
+              <article className="my-shift-card" key={item.booking.id}>
+                <button
+                  className="my-shift-card__main"
+                  type="button"
+                  onClick={() => onOpenShift(item)}
+                >
+                  <div className="my-shift-card__top">
+                    <span className={`booking-status booking-status--${statusModifier}`}>
+                      {getBookingStatusLabel(item.booking)}
+                    </span>
+                    <span>{item.business.name}</span>
+                  </div>
+                  <h2>{item.shift.title}</h2>
+                  <div className="my-shift-card__facts">
+                    <span>{formatShiftDate(item.shift.startsAt)}</span>
+                    <span>{formatShiftTimeRange(item.shift)}</span>
+                    <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
+                  </div>
+                  <p>{item.shift.address}</p>
+                </button>
+
+                <div className={`my-shift-card__next${action.kind !== 'none' ? ' my-shift-card__next--active' : ''}`}>
+                  <div>
+                    <span>Bước tiếp theo</span>
+                    <strong>{action.label}</strong>
+                    <p>{action.hint}</p>
+                  </div>
+                  {action.kind !== 'none' ? (
+                    <button
+                      className="primary-button my-shift-card__action"
+                      type="button"
+                      onClick={() => onAttendanceAction(item)}
+                    >
+                      {action.label}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
     </main>

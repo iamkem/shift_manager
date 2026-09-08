@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **Supabase Auth → persistent Booking → My Shifts**.
+Current working slice: **My Shifts → Reconfirm → Check-in → Check-out**.
 
-The worker flow is now wired to Supabase contracts instead of local fixtures. Open-shift availability is read through RPC, booking is performed atomically on Postgres, and authenticated workers get a persistent **Ca của tôi** view.
+The worker flow now continues past booking into attendance. Workers reconfirm during the final 24 hours before a shift, can check in from 30 minutes before start, and record check-out after the shift begins. Check-out does not self-complete the transaction: the booking remains pending until the business confirms completion.
 
 ## Stack
 
@@ -19,7 +19,7 @@ The worker flow is now wired to Supabase contracts instead of local fixtures. Op
 - TypeScript 7.0.2
 - Responsive/PWA-first
 - Supabase Auth + Postgres + RLS for the first authenticated worker flow
-- Supabase JS v2 loaded from the official CDN for this dependency-light checkpoint
+- Supabase JS v2 loaded through jsDelivr for this dependency-light checkpoint
 
 Node requirement: **20.19+ or 22.12+**.
 
@@ -62,30 +62,29 @@ VITE_SUPABASE_ANON_KEY=...
 - Public `get_open_shifts()` RPC that exposes remaining slots without exposing other workers' booking rows.
 - Atomic `book_shift()` RPC with row locking, duplicate-booking protection, capacity protection, and automatic `filled` transition.
 - Authenticated `get_my_bookings()` RPC and **Ca của tôi** route.
-- Node test coverage for booking guards, server remaining-slot handling, auth-form validation, and Supabase row mapping.
-- Mobile booking bar, auth bottom sheet, and responsive My Shifts layout.
+- Worker attendance lifecycle with server-side `confirm_booking()`, `check_in_booking()`, and `check_out_booking()` guards.
+- Reconfirm opens only in the final 24 hours before a shift; check-in opens 30 minutes before start.
+- Check-out records `checked_out_at` but deliberately leaves completion for the business side.
+- Node test coverage for booking guards, attendance windows, server remaining-slot handling, auth-form validation, Supabase row mapping, and worker-facing error copy.
+- Mobile booking bar, auth bottom sheet, attendance confirmation sheet, and responsive My Shifts layout.
 
-Migration: `supabase/migrations/20260908140000_initial_worker_booking.sql`.
+Migrations:
 
-### Apply the first Supabase migration
+- `supabase/migrations/20260908140000_initial_worker_booking.sql`
+- `supabase/migrations/20260908150000_worker_attendance.sql`
 
-The local CLI can see the ShiftHue project, but this machine currently needs Supabase's IPv4 pooler setup before `db push` can connect. Run the link step locally so the database password stays in your terminal prompt rather than chat:
-
-```bash
-supabase link --project-ref svzywsimibnedhamyhaq
-supabase db push --linked --dry-run
-supabase db push --linked
-```
+Both migrations are applied to the linked ShiftHue Supabase project.
 
 ## Recommended next slice
 
-After the migration is live and the worker booking flow is smoke-tested against real data:
+Close the first completed worker-shift transaction from the business side:
 
-1. Worker profile/onboarding fields beyond the auto-created minimum profile.
-2. Cancellation flow with shift reopening/waitlist behavior.
-3. Attendance lifecycle: reconfirm → check-in → check-out.
-4. Analytics events for feed → detail → booking → completed worker-shift.
-5. Then start the first Business create-shift vertical slice.
+1. Business account/onboarding and membership-aware dashboard.
+2. Shift roster showing booked/confirmed/checked-in/checked-out workers.
+3. Business confirmation that a checked-out worker completed the shift.
+4. Update worker completed-shift history/reliability fields from that confirmation.
+5. Then add create/edit shift and cancellation/waitlist behavior.
+6. Add analytics events before the public beta.
 
 ## MVP principles
 
