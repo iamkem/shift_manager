@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **Worker Shift Feed → Shift Detail → Confirm Booking**.
+Current working slice: **Supabase Auth → persistent Booking → My Shifts**.
 
-The UI slice now runs on realistic local fixtures so the interaction can be validated before backend contracts are locked. Booking availability is backed by tested domain guards rather than hard-coded button states.
+The worker flow is now wired to Supabase contracts instead of local fixtures. Open-shift availability is read through RPC, booking is performed atomically on Postgres, and authenticated workers get a persistent **Ca của tôi** view.
 
 ## Stack
 
@@ -18,7 +18,8 @@ The UI slice now runs on realistic local fixtures so the interaction can be vali
 - Vite 8.2.2
 - TypeScript 7.0.2
 - Responsive/PWA-first
-- Supabase planned for Auth + DB + RLS when the first authenticated flow is implemented
+- Supabase Auth + Postgres + RLS for the first authenticated worker flow
+- Supabase JS v2 loaded from the official CDN for this dependency-light checkpoint
 
 Node requirement: **20.19+ or 22.12+**.
 
@@ -32,8 +33,16 @@ npm run dev
 Quality checks:
 
 ```bash
+npm test
 npm run typecheck
 npm run build
+```
+
+Supabase environment:
+
+```bash
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...
 ```
 
 ## Read before continuing
@@ -47,21 +56,36 @@ npm run build
 - Responsive Worker shift feed with F&B/event filters.
 - Shift detail route using the browser History API without adding a routing dependency yet.
 - Booking confirmation modal with an explicit attendance acknowledgement.
-- Remaining-slot calculation from booking state.
-- Booking guards for unavailable/full/started/already-booked shifts.
-- Node test coverage for core booking guards.
-- Mobile booking bar and responsive detail layout.
+- Supabase email/password sign-in and worker sign-up.
+- `users` + `worker_profiles` auto-provisioning from `auth.users`.
+- RLS-enabled tables for users, workers, businesses, members, shifts, and bookings.
+- Public `get_open_shifts()` RPC that exposes remaining slots without exposing other workers' booking rows.
+- Atomic `book_shift()` RPC with row locking, duplicate-booking protection, capacity protection, and automatic `filled` transition.
+- Authenticated `get_my_bookings()` RPC and **Ca của tôi** route.
+- Node test coverage for booking guards, server remaining-slot handling, auth-form validation, and Supabase row mapping.
+- Mobile booking bar, auth bottom sheet, and responsive My Shifts layout.
+
+Migration: `supabase/migrations/20260908140000_initial_worker_booking.sql`.
+
+### Apply the first Supabase migration
+
+The local CLI can see the ShiftHue project, but this machine currently needs Supabase's IPv4 pooler setup before `db push` can connect. Run the link step locally so the database password stays in your terminal prompt rather than chat:
+
+```bash
+supabase link --project-ref svzywsimibnedhamyhaq
+supabase db push --linked --dry-run
+supabase db push --linked
+```
 
 ## Recommended next slice
 
-Introduce the first persistence boundary for this validated worker flow:
+After the migration is live and the worker booking flow is smoke-tested against real data:
 
-1. Add Supabase client + environment validation.
-2. Create the first schema/migrations for users, worker profiles, businesses, shifts, and shift bookings.
-3. Add RLS policies for public/open-shift reads and authenticated worker bookings.
-4. Add lightweight worker auth/onboarding.
-5. Replace shift/booking fixtures with repository calls while preserving the tested booking rules.
-6. Add **My shifts** so a successful booking has a persistent destination.
+1. Worker profile/onboarding fields beyond the auto-created minimum profile.
+2. Cancellation flow with shift reopening/waitlist behavior.
+3. Attendance lifecycle: reconfirm → check-in → check-out.
+4. Analytics events for feed → detail → booking → completed worker-shift.
+5. Then start the first Business create-shift vertical slice.
 
 ## MVP principles
 

@@ -11,19 +11,28 @@ interface BookingModalProps {
   business: Business
   onClose: () => void
   onConfirm: () => void
+  isSubmitting?: boolean
+  errorMessage?: string | null
 }
 
-export function BookingModal({ shift, business, onClose, onConfirm }: BookingModalProps) {
+export function BookingModal({
+  shift,
+  business,
+  onClose,
+  onConfirm,
+  isSubmitting = false,
+  errorMessage = null,
+}: BookingModalProps) {
   const [acknowledged, setAcknowledged] = useState(false)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !isSubmitting) onClose()
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  }, [isSubmitting, onClose])
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -34,7 +43,7 @@ export function BookingModal({ shift, business, onClose, onConfirm }: BookingMod
         aria-labelledby="booking-modal-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button className="icon-button booking-modal__close" type="button" onClick={onClose} aria-label="Đóng">
+        <button className="icon-button booking-modal__close" type="button" onClick={onClose} disabled={isSubmitting} aria-label="Đóng">
           ×
         </button>
         <p className="eyebrow">Xác nhận đặt ca</p>
@@ -62,13 +71,15 @@ export function BookingModal({ shift, business, onClose, onConfirm }: BookingMod
           <span>Tôi có thể có mặt đúng giờ và sẽ báo sớm nếu có thay đổi.</span>
         </label>
 
+        {errorMessage ? <p className="form-message form-message--error">{errorMessage}</p> : null}
+
         <button
           className="primary-button primary-button--full"
           type="button"
-          disabled={!acknowledged}
+          disabled={!acknowledged || isSubmitting}
           onClick={onConfirm}
         >
-          Xác nhận đặt ca
+          {isSubmitting ? 'Đang giữ chỗ…' : 'Xác nhận đặt ca'}
         </button>
         <p className="booking-modal__note">Bạn không phải trả phí để đặt ca.</p>
       </section>

@@ -1,0 +1,123 @@
+import type { Business, BookingStatus, JobType, Shift, ShiftBooking, ShiftStatus } from '../domain/models.ts'
+import { getSupabaseClient } from '../lib/supabase.ts'
+
+export interface OpenShiftRow {
+  shift_id: string
+  business_id: string
+  job_type: JobType
+  title: string
+  description: string
+  starts_at: string
+  ends_at: string
+  slots_total: number
+  pay_amount_vnd: number
+  shift_address: string
+  requirements: string[]
+  benefits: string[]
+  status: ShiftStatus
+  business_name: string
+  business_verified: boolean
+  business_address: string
+  remaining_slots: number
+}
+
+export interface MyBookingRow extends OpenShiftRow {
+  booking_id: string
+  booking_status: BookingStatus
+  booked_at: string
+  confirmed_at: string | null
+  checked_in_at: string | null
+  checked_out_at: string | null
+  cancelled_at: string | null
+}
+
+export interface ShiftFeedItem {
+  shift: Shift
+  business: Business
+  remainingSlots: number
+}
+
+export interface MyBookingItem extends ShiftFeedItem {
+  booking: ShiftBooking
+}
+
+export function mapOpenShiftRow(row: OpenShiftRow): ShiftFeedItem {
+  return {
+    shift: {
+      id: row.shift_id,
+      businessId: row.business_id,
+      jobType: row.job_type,
+      title: row.title,
+      description: row.description,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      slotsTotal: row.slots_total,
+      payAmountVnd: row.pay_amount_vnd,
+      address: row.shift_address,
+      requirements: row.requirements ?? [],
+      benefits: row.benefits ?? [],
+      status: row.status,
+    },
+    business: {
+      id: row.business_id,
+      name: row.business_name,
+      isVerified: row.business_verified,
+      address: row.business_address,
+      contactName: '',
+      contactPhone: '',
+    },
+    remainingSlots: Math.max(row.remaining_slots, 0),
+  }
+}
+
+export function mapMyBookingRow(row: MyBookingRow): MyBookingItem {
+  return {
+    ...mapOpenShiftRow(row),
+    booking: {
+      id: row.booking_id,
+      shiftId: row.shift_id,
+      workerId: '',
+      status: row.booking_status,
+      bookedAt: row.booked_at,
+      confirmedAt: row.confirmed_at ?? undefined,
+      checkedInAt: row.checked_in_at ?? undefined,
+      checkedOutAt: row.checked_out_at ?? undefined,
+      cancelledAt: row.cancelled_at ?? undefined,
+    },
+  }
+}
+
+function asRows<T>(data: unknown): T[] {
+  return Array.isArray(data) ? (data as T[]) : []
+}
+
+export async function fetchOpenShifts() {
+  const { data, error } = await getSupabaseClient().rpc('get_open_shifts')
+  if (error) throw new Error(error.message)
+  return asRows<OpenShiftRow>(data).map(mapOpenShiftRow)
+}
+
+export async function fetchMyBookings() {
+  const { data, error } = await getSupabaseClient().rpc('get_my_bookings')
+  if (error) throw new Error(error.message)
+  return asRows<MyBookingRow>(data).map(mapMyBookingRow)
+}
+
+export async function bookShift(shiftId: string) {
+  const { error } = await getSupabaseClient().rpc('book_shift', { p_shift_id: shiftId })
+  if (error) throw new Error(error.message)
+}
+
+export function getBookingErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  if (message.includes('ALREADY_BOOKED')) return 'Bạn đã đặt ca này rồi.'
+  if (message.includes('SHIFT_FULL')) return 'Ca vừa đủ người. Bạn thử chọn ca khác nhé.'
+  if (message.includes('SHIFT_STARTED')) return 'Ca này đã bắt đầu nên không thể đặt nữa.'
+  if (message.includes('SHIFT_UNAVAILABLE') || message.includes('SHIFT_NOT_FOUND')) {
+    return 'Ca này không còn nhận đặt.'
+  }
+  if (message.includes('AUTH_REQUIRED')) return 'Bạn cần đăng nhập trước khi đặt ca.'
+
+  return 'Chưa thể đặt ca lúc này. Vui lòng thử lại.'
+}

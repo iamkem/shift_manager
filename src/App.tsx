@@ -1,9 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
-import { getBookingGuard, getRemainingSlots } from './domain/booking.ts'
-import { demoBookings, demoBusinesses, demoShifts } from './domain/fixtures.ts'
-import type { JobType, Shift, ShiftBooking } from './domain/models.ts'
+import {
+  bookShift,
+  fetchMyBookings,
+  fetchOpenShifts,
+  getBookingErrorMessage,
+  type MyBookingItem,
+  type ShiftFeedItem,
+} from './data/supabaseData.ts'
+import { getBookingGuard } from './domain/booking.ts'
+import type { JobType, ShiftBooking } from './domain/models.ts'
 import {
   formatDuration,
   formatShiftDate,
@@ -11,8 +19,8 @@ import {
   formatVnd,
   jobTypeLabels,
 } from './domain/presentation.ts'
+import { getSupabaseClient, type AppSession } from './lib/supabase.ts'
 
-const CURRENT_WORKER_ID = 'worker-demo'
 type ShiftFilter = 'all' | JobType
 
 const filters: Array<{ value: ShiftFilter; label: string }> = [
@@ -22,6 +30,15 @@ const filters: Array<{ value: ShiftFilter; label: string }> = [
   { value: 'event_setup', label: 'Setup' },
   { value: 'event_staff', label: 'Sự kiện' },
 ]
+
+const bookingStatusLabels: Record<ShiftBooking['status'], string> = {
+  booked: 'Đã đặt',
+  confirmed: 'Đã xác nhận',
+  cancelled: 'Đã huỷ',
+  checked_in: 'Đã check-in',
+  completed: 'Hoàn thành',
+  no_show: 'Vắng mặt',
+}
 
 function usePathname() {
   const [pathname, setPathname] = useState(() => window.location.pathname)
@@ -44,42 +61,133 @@ function usePathname() {
 
 export function App() {
   const { pathname, navigate } = usePathname()
-  const [bookings, setBookings] = useState<ShiftBooking[]>(demoBookings)
+  const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
+  const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
   const [filter, setFilter] = useState<ShiftFilter>('all')
-  const [bookingShift, setBookingShift] = useState<Shift | null>(null)
+  const [session, setSession] = useState<AppSession | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [feedLoading, setFeedLoading] = useState(true)
+  const [myBookingsLoading, setMyBookingsLoading] = useState(false)
+  const [feedError, setFeedError] = useState<string | null>(null)
+  const [myBookingsError, setMyBookingsError] = useState<string | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [pendingBooking, setPendingBooking] = useState<ShiftFeedItem | null>(null)
+  const [bookingItem, setBookingItem] = useState<ShiftFeedItem | null>(null)
+  const [bookingSubmitting, setBookingSubmitting] = useState(false)
+  const [bookingError, setBookingError] = useState<string | null>(null)
 
-  const shiftMatch = pathname.match(/^\/shifts\/([^/]+)$/)
-  const selectedShift = shiftMatch
-    ? demoShifts.find((shift) => shift.id === shiftMatch[1])
-    : undefined
+  const refreshFeed = useCallback(async () => {
+    setFeedLoading(true)
+    setFeedError(null)
+    try {
+      setFeedItems(await fetchOpenShifts())
+    } catch {
+      setFeedError('Chưa tải được danh sách ca. Kiểm tra kết nối Supabase rồi thử lại.')
+    } finally {
+      setFeedLoading(false)
+    }
+  }, [])
 
-  function getBusiness(shift: Shift) {
-    return demoBusinesses.find((business) => business.id === shift.businessId)!
-  }
+  const refreshMyBookings = useCallback(async () => {
+    setMyBookingsLoading(true)
+    setMyBookingsError(null)
+    try {
+      setMyBookings(await fetchMyBookings())
+    } catch {
+      setMyBookingsError('Chưa tải được các ca bạn đã đặt.')
+    } finally {
+      setMyBookingsLoading(false)
+    }
+  }, [])
 
-  function handleConfirmBooking(shift: Shift) {
-    const guard = getBookingGuard({
-      shift,
-      bookings,
-      workerId: CURRENT_WORKER_ID,
-    })
+  useEffect(() => {
+    void refreshFeed()
 
-    if (!guard.allowed) {
-      setBookingShift(null)
+    let subscription: { unsubscribe: () => void } | undefined
+
+    try {
+      const supabase = getSupabaseClient()
+      void supabase.auth.getSession().then(({ data }) => {
+        setSession(data.session)
+        setAuthReady(true)
+      })
+
+      subscription = supabase.auth.onAuthStateChange((_event, nextSession) => {
+        setSession(nextSession)
+        setAuthReady(true)
+      }).data.subscription
+    } catch {
+      setAuthReady(true)
+      setFeedError('Cấu hình Supabase chưa sẵn sàng.')
+      setFeedLoading(false)
+    }
+
+    return () => subscription?.unsubscribe()
+  }, [refreshFeed])
+
+  useEffect(() => {
+    if (!session) {
+      setMyBookings([])
       return
     }
 
-    setBookings((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID(),
-        shiftId: shift.id,
-        workerId: CURRENT_WORKER_ID,
-        status: 'booked',
-        bookedAt: new Date().toISOString(),
-      },
-    ])
-    setBookingShift(null)
+    void refreshMyBookings()
+  }, [refreshMyBookings, session])
+
+  const selectedItem = useMemo(() => {
+    const shiftMatch = pathname.match(/^\/shifts\/([^/]+)$/)
+    if (!shiftMatch) return undefined
+
+    const id = shiftMatch[1]
+    return feedItems.find((item) => item.shift.id === id)
+      ?? myBookings.find((item) => item.shift.id === id)
+  }, [feedItems, myBookings, pathname])
+
+  const ownBookingRecords = useMemo(
+    () => myBookings.map((item) => item.booking),
+    [myBookings],
+  )
+
+  function handleBookRequest(item: ShiftFeedItem) {
+    setBookingError(null)
+    if (!session) {
+      setPendingBooking(item)
+      setAuthOpen(true)
+      return
+    }
+    setBookingItem(item)
+  }
+
+  function handleAuthenticated() {
+    if (pendingBooking) {
+      setBookingItem(pendingBooking)
+      setPendingBooking(null)
+    }
+  }
+
+  async function handleConfirmBooking(item: ShiftFeedItem) {
+    setBookingSubmitting(true)
+    setBookingError(null)
+
+    try {
+      await bookShift(item.shift.id)
+      await Promise.all([refreshFeed(), refreshMyBookings()])
+      setBookingItem(null)
+    } catch (error) {
+      setBookingError(getBookingErrorMessage(error))
+    } finally {
+      setBookingSubmitting(false)
+    }
+  }
+
+  async function handleSignOut() {
+    try {
+      await getSupabaseClient().auth.signOut()
+    } finally {
+      setSession(null)
+      setMyBookings([])
+      navigate('/')
+    }
   }
 
   return (
@@ -89,45 +197,100 @@ export function App() {
           <span className="brand__mark">S</span>
           <span>ShiftHuế</span>
         </button>
-        <div className="topbar__location" aria-label="Khu vực hiện tại">
-          <span className="location-dot" />
-          Huế
+
+        <div className="topbar__right">
+          <div className="topbar__location" aria-label="Khu vực hiện tại">
+            <span className="location-dot" />
+            Huế
+          </div>
+
+          {session ? (
+            <>
+              <button
+                className={pathname === '/my-shifts' ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                type="button"
+                onClick={() => navigate('/my-shifts')}
+              >
+                Ca của tôi
+              </button>
+              <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
+                <span>{session.user.email?.charAt(0).toUpperCase() ?? 'W'}</span>
+                <span className="account-button__label">Đăng xuất</span>
+              </button>
+            </>
+          ) : (
+            <button className="topbar-link" type="button" onClick={() => setAuthOpen(true)} disabled={!authReady}>
+              Đăng nhập
+            </button>
+          )}
         </div>
       </header>
 
       {pathname === '/' ? (
         <ShiftFeed
-          bookings={bookings}
+          items={feedItems}
+          loading={feedLoading}
+          errorMessage={feedError}
           filter={filter}
           onFilterChange={setFilter}
-          onOpenShift={(shift) => navigate(`/shifts/${shift.id}`)}
-          getBusiness={getBusiness}
+          onOpenShift={(item) => navigate(`/shifts/${item.shift.id}`)}
+          onRetry={() => void refreshFeed()}
         />
-      ) : selectedShift ? (
+      ) : pathname === '/my-shifts' ? (
+        <MyShiftsPage
+          session={session}
+          loading={myBookingsLoading}
+          errorMessage={myBookingsError}
+          items={myBookings}
+          onLogin={() => setAuthOpen(true)}
+          onOpenShift={(item) => navigate(`/shifts/${item.shift.id}`)}
+          onBrowse={() => navigate('/')}
+          onRetry={() => void refreshMyBookings()}
+        />
+      ) : selectedItem ? (
         <ShiftDetail
-          shift={selectedShift}
-          bookings={bookings}
+          item={selectedItem}
+          bookings={ownBookingRecords}
+          workerId={session?.user.id ?? 'anonymous'}
           onBack={() => navigate('/')}
-          onBook={() => setBookingShift(selectedShift)}
-          business={getBusiness(selectedShift)}
+          onBook={() => handleBookRequest(selectedItem)}
         />
+      ) : feedLoading ? (
+        <main className="page-container empty-state">
+          <p className="eyebrow">Đang tải ca</p>
+          <h1>Một chút nhé…</h1>
+        </main>
       ) : (
         <main className="page-container empty-state">
           <p className="eyebrow">Không tìm thấy ca</p>
           <h1>Ca này không còn ở đây.</h1>
-          <p>Có thể đường dẫn đã cũ. Quay lại danh sách để xem những ca đang mở.</p>
+          <p>Có thể ca đã đủ người hoặc đường dẫn đã cũ. Quay lại để xem những ca đang mở.</p>
           <button className="primary-button" type="button" onClick={() => navigate('/')}>
             Xem ca đang mở
           </button>
         </main>
       )}
 
-      {bookingShift ? (
+      {authOpen ? (
+        <AuthModal
+          onClose={() => setAuthOpen(false)}
+          onAuthenticated={handleAuthenticated}
+        />
+      ) : null}
+
+      {bookingItem ? (
         <BookingModal
-          shift={bookingShift}
-          business={getBusiness(bookingShift)}
-          onClose={() => setBookingShift(null)}
-          onConfirm={() => handleConfirmBooking(bookingShift)}
+          shift={bookingItem.shift}
+          business={bookingItem.business}
+          onClose={() => {
+            if (!bookingSubmitting) {
+              setBookingItem(null)
+              setBookingError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmBooking(bookingItem)}
+          isSubmitting={bookingSubmitting}
+          errorMessage={bookingError}
         />
       ) : null}
     </div>
@@ -135,22 +298,26 @@ export function App() {
 }
 
 interface ShiftFeedProps {
-  bookings: ShiftBooking[]
+  items: ShiftFeedItem[]
+  loading: boolean
+  errorMessage: string | null
   filter: ShiftFilter
   onFilterChange: (filter: ShiftFilter) => void
-  onOpenShift: (shift: Shift) => void
-  getBusiness: (shift: Shift) => ReturnType<typeof demoBusinesses.find>
+  onOpenShift: (item: ShiftFeedItem) => void
+  onRetry: () => void
 }
 
 function ShiftFeed({
-  bookings,
+  items,
+  loading,
+  errorMessage,
   filter,
   onFilterChange,
   onOpenShift,
-  getBusiness,
+  onRetry,
 }: ShiftFeedProps) {
-  const visibleShifts = demoShifts.filter(
-    (shift) => shift.status === 'open' && (filter === 'all' || shift.jobType === filter),
+  const visibleItems = items.filter(
+    (item) => filter === 'all' || item.shift.jobType === filter,
   )
 
   return (
@@ -162,7 +329,7 @@ function ShiftFeed({
           <p>Chọn ca hợp lịch, xem rõ việc và tiền công trước khi đặt.</p>
         </div>
         <div className="feed-hero__stat">
-          <strong>{demoShifts.length}</strong>
+          <strong>{items.length}</strong>
           <span>ca đang mở</span>
         </div>
       </section>
@@ -173,7 +340,7 @@ function ShiftFeed({
             <p className="section-kicker">Gợi ý cho bạn</p>
             <h2 id="available-shifts-title">Ca sắp tới</h2>
           </div>
-          <span className="section-count">{visibleShifts.length} ca</span>
+          <span className="section-count">{visibleItems.length} ca</span>
         </div>
 
         <div className="filter-row" aria-label="Lọc theo công việc">
@@ -190,47 +357,64 @@ function ShiftFeed({
           ))}
         </div>
 
-        <div className="shift-list">
-          {visibleShifts.map((shift) => {
-            const business = getBusiness(shift)
-            if (!business) return null
-
-            return (
+        {loading ? (
+          <div className="data-state">
+            <strong>Đang tìm ca gần bạn…</strong>
+            <span>ShiftHuế đang lấy những ca còn chỗ.</span>
+          </div>
+        ) : errorMessage ? (
+          <div className="data-state data-state--error">
+            <strong>Chưa tải được ca</strong>
+            <span>{errorMessage}</span>
+            <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
+          </div>
+        ) : visibleItems.length === 0 ? (
+          <div className="data-state">
+            <strong>Chưa có ca phù hợp bộ lọc này</strong>
+            <span>Thử chọn loại công việc khác nhé.</span>
+          </div>
+        ) : (
+          <div className="shift-list">
+            {visibleItems.map((item) => (
               <ShiftCard
-                key={shift.id}
-                shift={shift}
-                business={business}
-                remainingSlots={getRemainingSlots(shift, bookings)}
-                onOpen={() => onOpenShift(shift)}
+                key={item.shift.id}
+                shift={item.shift}
+                business={item.business}
+                remainingSlots={item.remainingSlots}
+                onOpen={() => onOpenShift(item)}
               />
-            )
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   )
 }
 
 interface ShiftDetailProps {
-  shift: Shift
-  business: NonNullable<ReturnType<typeof demoBusinesses.find>>
+  item: ShiftFeedItem
   bookings: ShiftBooking[]
+  workerId: string
   onBack: () => void
   onBook: () => void
 }
 
-function ShiftDetail({ shift, business, bookings, onBack, onBook }: ShiftDetailProps) {
-  const remainingSlots = getRemainingSlots(shift, bookings)
+function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailProps) {
+  const { shift, business, remainingSlots } = item
+  const alreadyBooked = bookings.some(
+    (booking) => booking.shiftId === shift.id && booking.status !== 'cancelled',
+  )
   const bookingGuard = getBookingGuard({
     shift,
     bookings,
-    workerId: CURRENT_WORKER_ID,
+    workerId,
+    remainingSlots,
   })
 
-  const actionLabel = bookingGuard.allowed
-    ? 'Đặt ca này'
-    : bookingGuard.reason === 'already_booked'
-      ? 'Bạn đã đặt ca này'
+  const actionLabel = alreadyBooked
+    ? 'Bạn đã đặt ca này'
+    : bookingGuard.allowed
+      ? 'Đặt ca này'
       : bookingGuard.reason === 'shift_full'
         ? 'Ca đã đủ người'
         : 'Ca không còn nhận đặt'
@@ -325,7 +509,7 @@ function ShiftDetail({ shift, business, bookings, onBack, onBook }: ShiftDetailP
           <button
             className="primary-button primary-button--full"
             type="button"
-            disabled={!bookingGuard.allowed}
+            disabled={alreadyBooked || !bookingGuard.allowed}
             onClick={onBook}
           >
             {actionLabel}
@@ -333,6 +517,93 @@ function ShiftDetail({ shift, business, bookings, onBack, onBook }: ShiftDetailP
           <p className="booking-panel__free">Đặt ca miễn phí · Không cần nộp CV</p>
         </aside>
       </div>
+    </main>
+  )
+}
+
+interface MyShiftsPageProps {
+  session: AppSession | null
+  loading: boolean
+  errorMessage: string | null
+  items: MyBookingItem[]
+  onLogin: () => void
+  onOpenShift: (item: MyBookingItem) => void
+  onBrowse: () => void
+  onRetry: () => void
+}
+
+function MyShiftsPage({
+  session,
+  loading,
+  errorMessage,
+  items,
+  onLogin,
+  onOpenShift,
+  onBrowse,
+  onRetry,
+}: MyShiftsPageProps) {
+  if (!session) {
+    return (
+      <main className="page-container empty-state">
+        <p className="eyebrow">Ca của tôi</p>
+        <h1>Đăng nhập để xem ca đã đặt.</h1>
+        <p>ShiftHuế lưu các ca của bạn theo tài khoản để bạn có thể quay lại bất cứ lúc nào.</p>
+        <button className="primary-button" type="button" onClick={onLogin}>Đăng nhập</button>
+      </main>
+    )
+  }
+
+  return (
+    <main className="page-container my-shifts-page">
+      <section className="my-shifts-heading">
+        <div>
+          <p className="eyebrow">Ca của tôi</p>
+          <h1>Lịch làm đã đặt</h1>
+          <p>Theo dõi những ca bạn đã giữ chỗ trên ShiftHuế.</p>
+        </div>
+        <button className="secondary-button" type="button" onClick={onBrowse}>Tìm thêm ca</button>
+      </section>
+
+      {loading ? (
+        <div className="data-state"><strong>Đang tải lịch của bạn…</strong></div>
+      ) : errorMessage ? (
+        <div className="data-state data-state--error">
+          <strong>Chưa tải được lịch</strong>
+          <span>{errorMessage}</span>
+          <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="data-state my-shifts-empty">
+          <strong>Bạn chưa đặt ca nào</strong>
+          <span>Khi đặt ca đầu tiên, lịch làm sẽ xuất hiện ở đây.</span>
+          <button className="primary-button" type="button" onClick={onBrowse}>Xem ca đang mở</button>
+        </div>
+      ) : (
+        <div className="my-shifts-list">
+          {items.map((item) => (
+            <button
+              className="my-shift-card"
+              type="button"
+              key={item.booking.id}
+              onClick={() => onOpenShift(item)}
+            >
+              <div className="my-shift-card__top">
+                <span className={`booking-status booking-status--${item.booking.status}`}>
+                  {bookingStatusLabels[item.booking.status]}
+                </span>
+                <span>{item.business.name}</span>
+              </div>
+              <h2>{item.shift.title}</h2>
+              <div className="my-shift-card__facts">
+                <span>{formatShiftDate(item.shift.startsAt)}</span>
+                <span>{formatShiftTimeRange(item.shift)}</span>
+                <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
+              </div>
+              <p>{item.shift.address}</p>
+            </button>
+          ))}
+        </div>
+      )}
     </main>
   )
 }

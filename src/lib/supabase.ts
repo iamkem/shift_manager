@@ -1,0 +1,81 @@
+export interface SupabaseErrorLike {
+  message: string
+  code?: string
+}
+
+export interface AppUser {
+  id: string
+  email?: string
+  user_metadata?: Record<string, unknown>
+}
+
+export interface AppSession {
+  user: AppUser
+}
+
+interface AuthResult {
+  data: {
+    session: AppSession | null
+    user?: AppUser | null
+  }
+  error: SupabaseErrorLike | null
+}
+
+interface SessionResult {
+  data: { session: AppSession | null }
+  error: SupabaseErrorLike | null
+}
+
+interface RpcResult {
+  data: unknown
+  error: SupabaseErrorLike | null
+}
+
+export interface SupabaseClientLike {
+  auth: {
+    getSession: () => Promise<SessionResult>
+    onAuthStateChange: (
+      callback: (event: string, session: AppSession | null) => void,
+    ) => { data: { subscription: { unsubscribe: () => void } } }
+    signInWithPassword: (credentials: { email: string; password: string }) => Promise<AuthResult>
+    signUp: (credentials: {
+      email: string
+      password: string
+      options?: { data?: Record<string, unknown> }
+    }) => Promise<AuthResult>
+    signOut: () => Promise<{ error: SupabaseErrorLike | null }>
+  }
+  rpc: (name: string, args?: Record<string, unknown>) => Promise<RpcResult>
+}
+
+interface SupabaseGlobal {
+  createClient: (url: string, key: string, options?: Record<string, unknown>) => SupabaseClientLike
+}
+
+let client: SupabaseClientLike | null = null
+
+export function getSupabaseClient() {
+  if (client) return client
+
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+  const supabaseGlobal = (globalThis as typeof globalThis & { supabase?: SupabaseGlobal }).supabase
+
+  if (!url || !anonKey) {
+    throw new Error('SUPABASE_ENV_MISSING')
+  }
+
+  if (!supabaseGlobal) {
+    throw new Error('SUPABASE_SDK_UNAVAILABLE')
+  }
+
+  client = supabaseGlobal.createClient(url, anonKey, {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+    },
+  })
+
+  return client
+}

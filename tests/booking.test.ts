@@ -79,6 +79,19 @@ test('worker cannot book when the shift is full', () => {
   assert.equal(result.reason, 'shift_full')
 })
 
+test('worker cannot book when server reports no remaining slots', () => {
+  const result = getBookingGuard({
+    shift: futureShift,
+    bookings: [],
+    workerId: 'worker-new',
+    remainingSlots: 0,
+    now: new Date('2026-09-08T12:00:00+07:00'),
+  })
+
+  assert.equal(result.allowed, false)
+  assert.equal(result.reason, 'shift_full')
+})
+
 test('worker cannot book a shift that already started', () => {
   const result = getBookingGuard({
     shift: futureShift,

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mapOpenShiftRow, mapMyBookingRow } from '../src/data/supabaseData.ts'
+
+const openShiftRow = {
+  shift_id: '21111111-1111-4111-8111-111111111111',
+  business_id: '11111111-1111-4111-8111-111111111111',
+  job_type: 'service',
+  title: 'Phục vụ ca tối',
+  description: 'Đón khách và dọn bàn.',
+  starts_at: '2026-09-10T10:30:00.000Z',
+  ends_at: '2026-09-10T15:00:00.000Z',
+  slots_total: 3,
+  pay_amount_vnd: 150000,
+  shift_address: '12 Võ Thị Sáu, Huế',
+  requirements: ['Có mặt trước ca 10 phút'],
+  benefits: ['Có nước uống'],
+  status: 'open',
+  business_name: 'Mây Coffee',
+  business_verified: true,
+  business_address: '12 Võ Thị Sáu, Huế',
+  remaining_slots: 2,
+}
+
+test('maps open-shift RPC rows into the UI domain shape', () => {
+  const item = mapOpenShiftRow(openShiftRow)
+
+  assert.equal(item.shift.id, openShiftRow.shift_id)
+  assert.equal(item.shift.businessId, openShiftRow.business_id)
+  assert.equal(item.business.name, 'Mây Coffee')
+  assert.equal(item.remainingSlots, 2)
+})
+
+test('maps my-bookings RPC rows and preserves booking lifecycle fields', () => {
+  const item = mapMyBookingRow({
+    booking_id: 'booking-1',
+    booking_status: 'confirmed',
+    booked_at: '2026-09-08T12:00:00.000Z',
+    confirmed_at: '2026-09-08T13:00:00.000Z',
+    checked_in_at: null,
+    checked_out_at: null,
+    cancelled_at: null,
+    ...openShiftRow,
+  })
+
+  assert.equal(item.booking.status, 'confirmed')
+  assert.equal(item.booking.confirmedAt, '2026-09-08T13:00:00.000Z')
+  assert.equal(item.shift.title, 'Phục vụ ca tối')
+  assert.equal(item.business.isVerified, true)
+})

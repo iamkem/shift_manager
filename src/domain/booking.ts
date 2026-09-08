@@ -30,6 +30,7 @@ interface GetBookingGuardInput {
   shift: Shift
   bookings: ShiftBooking[]
   workerId: string
+  remainingSlots?: number
   now?: Date
 }
 
@@ -37,6 +38,7 @@ export function getBookingGuard({
   shift,
   bookings,
   workerId,
+  remainingSlots,
   now = new Date(),
 }: GetBookingGuardInput): BookingGuard {
   if (shift.status !== 'open') {
@@ -58,7 +60,9 @@ export function getBookingGuard({
     return { allowed: false, reason: 'already_booked' }
   }
 
-  if (getRemainingSlots(shift, bookings) <= 0) {
+  const availableSlots = remainingSlots ?? getRemainingSlots(shift, bookings)
+
+  if (availableSlots <= 0) {
     return { allowed: false, reason: 'shift_full' }
   }
 
