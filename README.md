@@ -6,9 +6,11 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 ## Current checkpoint
 
-`v0.1.0-foundation`
+Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-This download intentionally contains **foundation only**, not fake marketplace functionality. The product decisions are recorded and the app builds; the first real flow should be implemented in the next session.
+Current working slice: **Worker Shift Feed → Shift Detail → Confirm Booking**.
+
+The UI slice now runs on realistic local fixtures so the interaction can be validated before backend contracts are locked. Booking availability is backed by tested domain guards rather than hard-coded button states.
 
 ## Stack
 
@@ -40,18 +42,26 @@ npm run build
 2. Foundation plan: `docs/superpowers/plans/2026-09-08-shifthue-mvp-foundation.md`
 3. Domain contracts: `src/domain/models.ts`
 
+## Implemented after foundation
+
+- Responsive Worker shift feed with F&B/event filters.
+- Shift detail route using the browser History API without adding a routing dependency yet.
+- Booking confirmation modal with an explicit attendance acknowledgement.
+- Remaining-slot calculation from booking state.
+- Booking guards for unavailable/full/started/already-booked shifts.
+- Node test coverage for core booking guards.
+- Mobile booking bar and responsive detail layout.
+
 ## Recommended next slice
 
-Implement **Worker Shift Feed → Shift Detail → Confirm Booking** first.
+Introduce the first persistence boundary for this validated worker flow:
 
-Do it as a vertical slice rather than building every screen shell:
-
-1. Add routing only for the routes required by the slice.
-2. Define sample/fixture shifts and write UI behavior tests first.
-3. Build the responsive shift card/feed.
-4. Build shift detail.
-5. Build booking confirmation guard.
-6. Then introduce Supabase schema/auth when the UI flow is stable enough to persist real bookings.
+1. Add Supabase client + environment validation.
+2. Create the first schema/migrations for users, worker profiles, businesses, shifts, and shift bookings.
+3. Add RLS policies for public/open-shift reads and authenticated worker bookings.
+4. Add lightweight worker auth/onboarding.
+5. Replace shift/booking fixtures with repository calls while preserving the tested booking rules.
+6. Add **My shifts** so a successful booking has a persistent destination.
 
 ## MVP principles
 
