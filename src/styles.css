@@ -1055,6 +1055,64 @@ input:focus-visible {
   padding: 0 16px;
 }
 
+.danger-button,
+.danger-outline-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-weight: 780;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.danger-button {
+  border: 1px solid #a94f43;
+  background: #a94f43;
+  color: #fff;
+}
+
+.danger-outline-button {
+  border: 1px solid #dfb9b2;
+  background: #fff8f6;
+  color: #984d3d;
+}
+
+.danger-button:hover:not(:disabled),
+.danger-outline-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.danger-button:hover:not(:disabled) {
+  border-color: #913f35;
+  background: #913f35;
+}
+
+.danger-outline-button:hover:not(:disabled) {
+  border-color: #c98d82;
+  background: #fff1ee;
+}
+
+.danger-button:disabled,
+.danger-outline-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.text-danger-button {
+  padding: 7px 2px;
+  border: 0;
+  background: transparent;
+  color: #985044;
+  font-size: 0.79rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.text-danger-button:hover {
+  color: #793b32;
+  text-decoration: underline;
+}
+
 .data-state {
   display: grid;
   justify-items: start;
@@ -1186,7 +1244,8 @@ input:focus-visible {
   color: #356343;
 }
 
-.attendance-modal {
+.attendance-modal,
+.cancellation-modal {
   position: relative;
   width: min(500px, 100%);
   max-height: min(760px, calc(100vh - 40px));
@@ -1198,27 +1257,31 @@ input:focus-visible {
   box-shadow: 0 28px 80px rgba(23, 36, 29, 0.2);
 }
 
-.attendance-modal__close {
+.attendance-modal__close,
+.cancellation-modal__close {
   position: absolute;
   top: 18px;
   right: 18px;
 }
 
-.attendance-modal h2 {
+.attendance-modal h2,
+.cancellation-modal h2 {
   margin: 9px 42px 0 0;
   font-size: clamp(1.75rem, 5vw, 2.3rem);
   line-height: 1.08;
   letter-spacing: -0.04em;
 }
 
-.attendance-modal__intro {
+.attendance-modal__intro,
+.cancellation-modal__intro {
   margin: 14px 0 0;
   color: #667169;
   font-size: 0.9rem;
   line-height: 1.6;
 }
 
-.attendance-summary {
+.attendance-summary,
+.cancellation-summary {
   display: grid;
   gap: 4px;
   margin: 20px 0;
@@ -1227,18 +1290,21 @@ input:focus-visible {
   background: #f0f3ed;
 }
 
-.attendance-summary > span {
+.attendance-summary > span,
+.cancellation-summary > span {
   color: #708078;
   font-size: 0.75rem;
   font-weight: 750;
 }
 
-.attendance-summary > strong {
+.attendance-summary > strong,
+.cancellation-summary > strong {
   color: #2e4136;
   font-size: 1rem;
 }
 
-.attendance-summary p {
+.attendance-summary p,
+.cancellation-summary p {
   margin: 2px 0 0;
   color: #69756e;
   font-size: 0.82rem;
@@ -1358,9 +1424,17 @@ input:focus-visible {
   background: #edf4e9;
 }
 
-.my-shift-card__next > div {
+.my-shift-card__next > div:first-child {
   display: grid;
   gap: 3px;
+}
+
+.my-shift-card__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
 .my-shift-card__next span {
@@ -1388,6 +1462,17 @@ input:focus-visible {
   min-width: 138px;
   margin: 0;
   padding: 0 17px;
+}
+
+.cancellation-modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.cancellation-modal__actions > button {
+  width: 100%;
 }
 
 .booking-status {
@@ -1428,7 +1513,8 @@ input:focus-visible {
   }
 
   .auth-modal,
-  .attendance-modal {
+  .attendance-modal,
+  .cancellation-modal {
     width: 100%;
     max-height: 92vh;
     padding: 25px 18px calc(20px + env(safe-area-inset-bottom));
@@ -1450,8 +1536,19 @@ input:focus-visible {
     gap: 13px;
   }
 
-  .my-shift-card__action {
+  .my-shift-card__actions {
     width: 100%;
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .my-shift-card__action,
+  .my-shift-card__actions .text-danger-button {
+    width: 100%;
+  }
+
+  .my-shift-card__actions .text-danger-button {
+    min-height: 40px;
   }
 }
 
@@ -1552,6 +1649,13 @@ input:focus-visible {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.business-roster-heading__buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
 }
 
 .business-switcher {
@@ -2115,6 +2219,16 @@ input:focus-visible {
 
   .business-heading__actions .primary-button,
   .business-roster-heading__actions .secondary-button {
+    width: 100%;
+  }
+
+  .business-roster-heading__buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .business-roster-heading__buttons > button {
     width: 100%;
   }
 

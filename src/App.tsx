@@ -3,11 +3,13 @@ import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
 import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
 import { BusinessCompletionModal } from './components/BusinessCompletionModal.tsx'
+import { CancellationModal } from './components/CancellationModal.tsx'
 import { BusinessDashboard } from './components/BusinessDashboard.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
 import {
+  cancelBusinessShift,
   completeBusinessBooking,
   fetchBusinessRoster,
   fetchBusinessShifts,
@@ -20,6 +22,7 @@ import {
 } from './data/businessData.ts'
 import {
   bookShift,
+  cancelWorkerBooking,
   checkInBooking,
   checkOutBooking,
   confirmBooking,
@@ -27,11 +30,13 @@ import {
   fetchOpenShifts,
   getAttendanceErrorMessage,
   getBookingErrorMessage,
+  getCancellationErrorMessage,
   type MyBookingItem,
   type ShiftFeedItem,
 } from './data/supabaseData.ts'
 import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
+import { getWorkerCancellationState } from './domain/cancellation.ts'
 import {
   toShiftMutationInput,
   type BusinessShiftFormValues,
@@ -119,6 +124,12 @@ export function App() {
   const [businessCompletionItem, setBusinessCompletionItem] = useState<BusinessRosterItem | null>(null)
   const [businessCompletionSubmitting, setBusinessCompletionSubmitting] = useState(false)
   const [businessCompletionError, setBusinessCompletionError] = useState<string | null>(null)
+  const [workerCancellationItem, setWorkerCancellationItem] = useState<MyBookingItem | null>(null)
+  const [workerCancellationSubmitting, setWorkerCancellationSubmitting] = useState(false)
+  const [workerCancellationError, setWorkerCancellationError] = useState<string | null>(null)
+  const [businessCancellationShift, setBusinessCancellationShift] = useState<BusinessShiftSummary | null>(null)
+  const [businessCancellationSubmitting, setBusinessCancellationSubmitting] = useState(false)
+  const [businessCancellationError, setBusinessCancellationError] = useState<string | null>(null)
   const [businessShiftEditorSubmitting, setBusinessShiftEditorSubmitting] = useState(false)
   const [businessShiftEditorError, setBusinessShiftEditorError] = useState<string | null>(null)
 
@@ -350,6 +361,28 @@ export function App() {
     }
   }
 
+  function handleWorkerCancellationRequest(item: MyBookingItem) {
+    setWorkerCancellationError(null)
+    setWorkerCancellationItem(item)
+  }
+
+  async function handleConfirmWorkerCancellation() {
+    if (!workerCancellationItem) return
+
+    setWorkerCancellationSubmitting(true)
+    setWorkerCancellationError(null)
+
+    try {
+      await cancelWorkerBooking(workerCancellationItem.booking.id)
+      await Promise.all([refreshMyBookings(), refreshFeed()])
+      setWorkerCancellationItem(null)
+    } catch (error) {
+      setWorkerCancellationError(getCancellationErrorMessage(error))
+    } finally {
+      setWorkerCancellationSubmitting(false)
+    }
+  }
+
   function handleBusinessCompletionRequest(item: BusinessRosterItem) {
     setBusinessCompletionError(null)
     setBusinessCompletionItem(item)
@@ -373,6 +406,33 @@ export function App() {
       setBusinessCompletionError(getBusinessErrorMessage(error))
     } finally {
       setBusinessCompletionSubmitting(false)
+    }
+  }
+
+  function handleBusinessCancellationRequest(shift: BusinessShiftSummary) {
+    setBusinessCancellationError(null)
+    setBusinessCancellationShift(shift)
+  }
+
+  async function handleConfirmBusinessCancellation() {
+    if (!businessCancellationShift || !selectedBusinessId) return
+
+    setBusinessCancellationSubmitting(true)
+    setBusinessCancellationError(null)
+
+    try {
+      await cancelBusinessShift(businessCancellationShift.shift.id)
+      await Promise.all([
+        refreshBusinessShifts(selectedBusinessId),
+        refreshFeed(),
+        refreshMyBookings(),
+      ])
+      setBusinessCancellationShift(null)
+      navigate('/business')
+    } catch (error) {
+      setBusinessCancellationError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessCancellationSubmitting(false)
     }
   }
 
@@ -414,6 +474,8 @@ export function App() {
       setBusinessShifts([])
       setBusinessRoster([])
       setBusinessCompletionItem(null)
+      setWorkerCancellationItem(null)
+      setBusinessCancellationShift(null)
       setBusinessShiftEditorError(null)
       navigate('/')
     }
@@ -485,6 +547,7 @@ export function App() {
           onBrowse={() => navigate('/')}
           onRetry={() => void refreshMyBookings()}
           onAttendanceAction={handleAttendanceRequest}
+          onCancel={handleWorkerCancellationRequest}
         />
       ) : pathname === '/business' ? (
         !session ? (
@@ -594,6 +657,7 @@ export function App() {
               navigate(`/business/shifts/${businessRosterShiftId}/edit`)
             }}
             onComplete={handleBusinessCompletionRequest}
+            onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
             onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
@@ -668,6 +732,41 @@ export function App() {
             }
           }}
           onConfirm={() => void handleConfirmAttendance()}
+        />
+      ) : null}
+
+      {workerCancellationItem ? (
+        <CancellationModal
+          mode="worker"
+          shift={workerCancellationItem.shift}
+          businessName={workerCancellationItem.business.name}
+          isSubmitting={workerCancellationSubmitting}
+          errorMessage={workerCancellationError}
+          onClose={() => {
+            if (!workerCancellationSubmitting) {
+              setWorkerCancellationItem(null)
+              setWorkerCancellationError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmWorkerCancellation()}
+        />
+      ) : null}
+
+      {businessCancellationShift ? (
+        <CancellationModal
+          mode="business"
+          shift={businessCancellationShift.shift}
+          businessName={selectedBusinessMembership?.business.name}
+          affectedWorkers={businessCancellationShift.bookedWorkers}
+          isSubmitting={businessCancellationSubmitting}
+          errorMessage={businessCancellationError}
+          onClose={() => {
+            if (!businessCancellationSubmitting) {
+              setBusinessCancellationShift(null)
+              setBusinessCancellationError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmBusinessCancellation()}
         />
       ) : null}
 
@@ -924,6 +1023,7 @@ interface MyShiftsPageProps {
   onBrowse: () => void
   onRetry: () => void
   onAttendanceAction: (item: MyBookingItem) => void
+  onCancel: (item: MyBookingItem) => void
 }
 
 function MyShiftsPage({
@@ -936,6 +1036,7 @@ function MyShiftsPage({
   onBrowse,
   onRetry,
   onAttendanceAction,
+  onCancel,
 }: MyShiftsPageProps) {
   const [now, setNow] = useState(() => new Date())
 
@@ -988,6 +1089,11 @@ function MyShiftsPage({
               booking: item.booking,
               now,
             })
+            const cancellation = getWorkerCancellationState({
+              shift: item.shift,
+              booking: item.booking,
+              now,
+            })
             const statusModifier = item.booking.checkedOutAt ? 'checked_out' : item.booking.status
 
             return (
@@ -1018,15 +1124,26 @@ function MyShiftsPage({
                     <strong>{action.label}</strong>
                     <p>{action.hint}</p>
                   </div>
-                  {action.kind !== 'none' ? (
-                    <button
-                      className="primary-button my-shift-card__action"
-                      type="button"
-                      onClick={() => onAttendanceAction(item)}
-                    >
-                      {action.label}
-                    </button>
-                  ) : null}
+                  <div className="my-shift-card__actions">
+                    {cancellation.allowed ? (
+                      <button
+                        className="text-danger-button"
+                        type="button"
+                        onClick={() => onCancel(item)}
+                      >
+                        Huỷ ca đã đặt
+                      </button>
+                    ) : null}
+                    {action.kind !== 'none' ? (
+                      <button
+                        className="primary-button my-shift-card__action"
+                        type="button"
+                        onClick={() => onAttendanceAction(item)}
+                      >
+                        {action.label}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </article>
             )

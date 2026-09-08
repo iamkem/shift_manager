@@ -1,5 +1,6 @@
 import type { BusinessRosterItem, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCompletionState } from '../domain/businessCompletion.ts'
+import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 
 interface BusinessRosterProps {
@@ -10,6 +11,7 @@ interface BusinessRosterProps {
   onBack: () => void
   onEdit: () => void
   onComplete: (item: BusinessRosterItem) => void
+  onCancel: () => void
   onRetry: () => void
 }
 
@@ -29,12 +31,15 @@ export function BusinessRoster({
   onBack,
   onEdit,
   onComplete,
+  onCancel,
   onRetry,
 }: BusinessRosterProps) {
+  const now = new Date()
   const canEdit = (
     ['draft', 'open', 'filled'].includes(shift.shift.status)
-    && new Date(shift.shift.startsAt).getTime() > Date.now()
+    && new Date(shift.shift.startsAt).getTime() > now.getTime()
   )
+  const canCancel = getBusinessCancellationState({ shift: shift.shift, now }).allowed
 
   return (
     <main className="page-container business-roster-page">
@@ -54,11 +59,18 @@ export function BusinessRoster({
             <span>Tiền công / worker</span>
             <strong>{formatVnd(shift.shift.payAmountVnd)}</strong>
           </div>
-          {canEdit ? (
-            <button className="secondary-button" type="button" onClick={onEdit}>
-              Chỉnh sửa ca
-            </button>
-          ) : null}
+          <div className="business-roster-heading__buttons">
+            {canCancel ? (
+              <button className="danger-outline-button" type="button" onClick={onCancel}>
+                Huỷ ca
+              </button>
+            ) : null}
+            {canEdit ? (
+              <button className="secondary-button" type="button" onClick={onEdit}>
+                Chỉnh sửa ca
+              </button>
+            ) : null}
+          </div>
         </div>
       </section>
 

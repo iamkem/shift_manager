@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   getAttendanceErrorMessage,
+  getCancellationErrorMessage,
   mapOpenShiftRow,
   mapMyBookingRow,
 } from '../src/data/supabaseData.ts'
@@ -61,5 +62,16 @@ test('maps attendance timing errors into worker-friendly copy', () => {
   assert.equal(
     getAttendanceErrorMessage(new Error('CHECK_IN_TOO_EARLY')),
     'Check-in mở từ 30 phút trước giờ bắt đầu.',
+  )
+})
+
+test('maps worker cancellation errors into useful copy', () => {
+  assert.equal(
+    getCancellationErrorMessage(new Error('CANCELLATION_LOCKED')),
+    'Ca này đã vào giai đoạn làm việc nên không thể huỷ từ phía worker.',
+  )
+  assert.equal(
+    getCancellationErrorMessage(new Error('SHIFT_STARTED')),
+    'Ca đã bắt đầu nên bạn không thể huỷ nữa.',
   )
 })

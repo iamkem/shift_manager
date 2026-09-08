@@ -123,6 +123,25 @@ export async function checkOutBooking(bookingId: string) {
   if (error) throw new Error(error.message)
 }
 
+export async function cancelWorkerBooking(bookingId: string) {
+  const { error } = await getSupabaseClient().rpc('cancel_worker_booking', { p_booking_id: bookingId })
+  if (error) throw new Error(error.message)
+}
+
+export function getCancellationErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  if (message.includes('CANCELLATION_LOCKED')) {
+    return 'Ca này đã vào giai đoạn làm việc nên không thể huỷ từ phía worker.'
+  }
+  if (message.includes('SHIFT_STARTED')) return 'Ca đã bắt đầu nên bạn không thể huỷ nữa.'
+  if (message.includes('BOOKING_NOT_FOUND')) return 'Không tìm thấy ca này trong lịch của bạn.'
+  if (message.includes('SHIFT_UNAVAILABLE')) return 'Ca này không còn khả dụng để huỷ.'
+  if (message.includes('AUTH_REQUIRED')) return 'Bạn cần đăng nhập để huỷ ca.'
+
+  return 'Chưa thể huỷ ca lúc này. Vui lòng thử lại.'
+}
+
 export function getAttendanceErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 

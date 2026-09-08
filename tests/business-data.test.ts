@@ -94,3 +94,14 @@ test('maps business shift edit errors into useful copy', () => {
     'Nơi làm việc cần được xác minh trước khi đăng ca.',
   )
 })
+
+test('maps business cancellation errors into useful copy', () => {
+  assert.equal(
+    getBusinessErrorMessage(new Error('SHIFT_CANCEL_LOCKED')),
+    'Ca đã bắt đầu hoặc đã kết thúc nên không thể huỷ.',
+  )
+  assert.equal(
+    getBusinessErrorMessage(new Error('SHIFT_NOT_PUBLISHED')),
+    'Bản nháp không cần huỷ. Bạn có thể tiếp tục chỉnh sửa hoặc đăng ca sau.',
+  )
+})

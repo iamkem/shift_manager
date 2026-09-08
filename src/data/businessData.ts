@@ -164,6 +164,13 @@ export async function completeBusinessBooking(bookingId: string) {
   if (error) throw new Error(error.message)
 }
 
+export async function cancelBusinessShift(shiftId: string) {
+  const { error } = await getSupabaseClient().rpc('cancel_business_shift', {
+    p_shift_id: shiftId,
+  })
+  if (error) throw new Error(error.message)
+}
+
 interface SaveBusinessShiftOptions {
   businessId: string
   shiftId?: string
@@ -217,6 +224,12 @@ export function getBusinessErrorMessage(error: unknown) {
   }
   if (message.includes('SHIFT_EDIT_LOCKED')) {
     return 'Ca này đã kết thúc hoặc bị huỷ nên không thể chỉnh sửa.'
+  }
+  if (message.includes('SHIFT_CANCEL_LOCKED')) {
+    return 'Ca đã bắt đầu hoặc đã kết thúc nên không thể huỷ.'
+  }
+  if (message.includes('SHIFT_NOT_PUBLISHED')) {
+    return 'Bản nháp không cần huỷ. Bạn có thể tiếp tục chỉnh sửa hoặc đăng ca sau.'
   }
   if (message.includes('CHECK_OUT_REQUIRED')) {
     return 'Worker chưa check-out nên chưa thể xác nhận hoàn thành.'
