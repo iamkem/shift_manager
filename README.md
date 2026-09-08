@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **My Shifts → Reconfirm → Check-in → Check-out**.
+Current working slice: **Business Dashboard → Worker Roster → Confirm Completion**.
 
-The worker flow now continues past booking into attendance. Workers reconfirm during the final 24 hours before a shift, can check in from 30 minutes before start, and record check-out after the shift begins. Check-out does not self-complete the transaction: the booking remains pending until the business confirms completion.
+The first worker transaction can now be closed from both sides. After a worker books, reconfirms, checks in, and checks out, an authorized `business_members` account can open the business dashboard, inspect that shift's roster, and explicitly confirm the worker-shift as completed. Completion remains a server-side transition and increments the worker's completed-shift history exactly once.
 
 ## Stack
 
@@ -65,26 +65,34 @@ VITE_SUPABASE_ANON_KEY=...
 - Worker attendance lifecycle with server-side `confirm_booking()`, `check_in_booking()`, and `check_out_booking()` guards.
 - Reconfirm opens only in the final 24 hours before a shift; check-in opens 30 minutes before start.
 - Check-out records `checked_out_at` but deliberately leaves completion for the business side.
-- Node test coverage for booking guards, attendance windows, server remaining-slot handling, auth-form validation, Supabase row mapping, and worker-facing error copy.
-- Mobile booking bar, auth bottom sheet, attendance confirmation sheet, and responsive My Shifts layout.
+- Membership-aware **Doanh nghiệp** dashboard shown only to authenticated users present in `business_members`.
+- Business shift summary RPC and roster RPC with membership checks at the database boundary.
+- `complete_business_booking()` locks the booking, requires worker check-out, is idempotent for completed rows, and increments `worker_profiles.completed_shifts` once.
+- Responsive business dashboard, roster timeline, and explicit completion confirmation modal.
+- Node test coverage for booking guards, attendance windows, business completion rules, auth validation, Supabase/business row mapping, and user-facing error copy.
+- Mobile booking bar, auth bottom sheet, attendance confirmation sheet, responsive My Shifts, and responsive Business views.
 
-Migrations:
+Migrations applied to the linked ShiftHue Supabase project:
 
 - `supabase/migrations/20260908140000_initial_worker_booking.sql`
 - `supabase/migrations/20260908150000_worker_attendance.sql`
+- `supabase/migrations/20260908162000_beta_test_shift_timing.sql` — beta E2E timing only
+- `supabase/migrations/20260908162500_beta_test_shift_checkin_window.sql` — beta E2E timing only
+- `supabase/migrations/20260908163000_beta_test_shift_checkout_window.sql` — beta E2E timing only
+- `supabase/migrations/20260908164000_business_completion_flow.sql`
+- `supabase/migrations/20260908165000_beta_test_business_access.sql` — gives the current beta tester membership on the business tied to the test booking
 
-Both migrations are applied to the linked ShiftHue Supabase project.
+The beta-only migrations exist to preserve remote migration history and should be replaced/cleaned up before public beta data is introduced.
 
 ## Recommended next slice
 
-Close the first completed worker-shift transaction from the business side:
+Now that the first completed worker-shift transaction is closed end-to-end:
 
-1. Business account/onboarding and membership-aware dashboard.
-2. Shift roster showing booked/confirmed/checked-in/checked-out workers.
-3. Business confirmation that a checked-out worker completed the shift.
-4. Update worker completed-shift history/reliability fields from that confirmation.
-5. Then add create/edit shift and cancellation/waitlist behavior.
-6. Add analytics events before the public beta.
+1. Proper Business onboarding/invite instead of beta/manual membership setup.
+2. Business create/edit/publish shift flow.
+3. Worker cancellation + late-cancellation/no-show handling and shift reopening/waitlist behavior.
+4. Reviews/report issue after completion.
+5. Analytics events for feed → booking → attendance → completed worker-shift before public beta.
 
 ## MVP principles
 

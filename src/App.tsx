@@ -2,7 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
 import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
+import { BusinessCompletionModal } from './components/BusinessCompletionModal.tsx'
+import { BusinessDashboard } from './components/BusinessDashboard.tsx'
+import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
+import {
+  completeBusinessBooking,
+  fetchBusinessRoster,
+  fetchBusinessShifts,
+  fetchMyBusinesses,
+  getBusinessErrorMessage,
+  type BusinessMembership,
+  type BusinessRosterItem,
+  type BusinessShiftSummary,
+} from './data/businessData.ts'
 import {
   bookShift,
   checkInBooking,
@@ -88,6 +101,18 @@ export function App() {
   const [attendanceItem, setAttendanceItem] = useState<MyBookingItem | null>(null)
   const [attendanceSubmitting, setAttendanceSubmitting] = useState(false)
   const [attendanceError, setAttendanceError] = useState<string | null>(null)
+  const [businessMemberships, setBusinessMemberships] = useState<BusinessMembership[]>([])
+  const [businessMembershipsLoading, setBusinessMembershipsLoading] = useState(false)
+  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null)
+  const [businessShifts, setBusinessShifts] = useState<BusinessShiftSummary[]>([])
+  const [businessShiftsLoading, setBusinessShiftsLoading] = useState(false)
+  const [businessShiftsError, setBusinessShiftsError] = useState<string | null>(null)
+  const [businessRoster, setBusinessRoster] = useState<BusinessRosterItem[]>([])
+  const [businessRosterLoading, setBusinessRosterLoading] = useState(false)
+  const [businessRosterError, setBusinessRosterError] = useState<string | null>(null)
+  const [businessCompletionItem, setBusinessCompletionItem] = useState<BusinessRosterItem | null>(null)
+  const [businessCompletionSubmitting, setBusinessCompletionSubmitting] = useState(false)
+  const [businessCompletionError, setBusinessCompletionError] = useState<string | null>(null)
 
   const refreshFeed = useCallback(async () => {
     setFeedLoading(true)
@@ -110,6 +135,49 @@ export function App() {
       setMyBookingsError('Chưa tải được các ca bạn đã đặt.')
     } finally {
       setMyBookingsLoading(false)
+    }
+  }, [])
+
+  const refreshBusinessMemberships = useCallback(async () => {
+    setBusinessMembershipsLoading(true)
+    try {
+      const memberships = await fetchMyBusinesses()
+      setBusinessMemberships(memberships)
+      setSelectedBusinessId((current) => {
+        if (current && memberships.some((membership) => membership.business.id === current)) {
+          return current
+        }
+        return memberships[0]?.business.id ?? null
+      })
+    } catch {
+      setBusinessMemberships([])
+      setSelectedBusinessId(null)
+    } finally {
+      setBusinessMembershipsLoading(false)
+    }
+  }, [])
+
+  const refreshBusinessShifts = useCallback(async (businessId: string) => {
+    setBusinessShiftsLoading(true)
+    setBusinessShiftsError(null)
+    try {
+      setBusinessShifts(await fetchBusinessShifts(businessId))
+    } catch (error) {
+      setBusinessShiftsError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessShiftsLoading(false)
+    }
+  }, [])
+
+  const refreshBusinessRoster = useCallback(async (shiftId: string) => {
+    setBusinessRosterLoading(true)
+    setBusinessRosterError(null)
+    try {
+      setBusinessRoster(await fetchBusinessRoster(shiftId))
+    } catch (error) {
+      setBusinessRosterError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessRosterLoading(false)
     }
   }, [])
 
@@ -141,11 +209,38 @@ export function App() {
   useEffect(() => {
     if (!session) {
       setMyBookings([])
+      setBusinessMemberships([])
+      setSelectedBusinessId(null)
+      setBusinessShifts([])
+      setBusinessRoster([])
       return
     }
 
-    void refreshMyBookings()
-  }, [refreshMyBookings, session])
+    void Promise.all([refreshMyBookings(), refreshBusinessMemberships()])
+  }, [refreshBusinessMemberships, refreshMyBookings, session])
+
+  const businessShiftMatch = pathname.match(/^\/business\/shifts\/([^/]+)$/)
+  const businessShiftId = businessShiftMatch?.[1] ?? null
+
+  useEffect(() => {
+    if (!session || !selectedBusinessId || !pathname.startsWith('/business')) return
+    void refreshBusinessShifts(selectedBusinessId)
+  }, [pathname, refreshBusinessShifts, selectedBusinessId, session])
+
+  useEffect(() => {
+    if (!session || !businessShiftId) {
+      setBusinessRoster([])
+      return
+    }
+    void refreshBusinessRoster(businessShiftId)
+  }, [businessShiftId, refreshBusinessRoster, session])
+
+  const selectedBusinessShift = useMemo(
+    () => businessShiftId
+      ? businessShifts.find((item) => item.shift.id === businessShiftId)
+      : undefined,
+    [businessShiftId, businessShifts],
+  )
 
   const selectedItem = useMemo(() => {
     const shiftMatch = pathname.match(/^\/shifts\/([^/]+)$/)
@@ -237,6 +332,32 @@ export function App() {
     }
   }
 
+  function handleBusinessCompletionRequest(item: BusinessRosterItem) {
+    setBusinessCompletionError(null)
+    setBusinessCompletionItem(item)
+  }
+
+  async function handleConfirmBusinessCompletion() {
+    if (!businessCompletionItem || !businessShiftId || !selectedBusinessId) return
+
+    setBusinessCompletionSubmitting(true)
+    setBusinessCompletionError(null)
+
+    try {
+      await completeBusinessBooking(businessCompletionItem.booking.id)
+      await Promise.all([
+        refreshBusinessShifts(selectedBusinessId),
+        refreshBusinessRoster(businessShiftId),
+        refreshMyBookings(),
+      ])
+      setBusinessCompletionItem(null)
+    } catch (error) {
+      setBusinessCompletionError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessCompletionSubmitting(false)
+    }
+  }
+
   async function handleSignOut() {
     try {
       await getSupabaseClient().auth.signOut()
@@ -244,6 +365,11 @@ export function App() {
       setSession(null)
       setMyBookings([])
       setAttendanceItem(null)
+      setBusinessMemberships([])
+      setSelectedBusinessId(null)
+      setBusinessShifts([])
+      setBusinessRoster([])
+      setBusinessCompletionItem(null)
       navigate('/')
     }
   }
@@ -271,6 +397,15 @@ export function App() {
               >
                 Ca của tôi
               </button>
+              {businessMemberships.length > 0 ? (
+                <button
+                  className={pathname.startsWith('/business') ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                  type="button"
+                  onClick={() => navigate('/business')}
+                >
+                  Doanh nghiệp
+                </button>
+              ) : null}
               <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
                 <span>{session.user.email?.charAt(0).toUpperCase() ?? 'W'}</span>
                 <span className="account-button__label">Đăng xuất</span>
@@ -306,6 +441,65 @@ export function App() {
           onRetry={() => void refreshMyBookings()}
           onAttendanceAction={handleAttendanceRequest}
         />
+      ) : pathname === '/business' ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Dành cho nơi làm việc</p>
+            <h1>Đăng nhập để quản lý ca.</h1>
+            <p>Tài khoản được cấp quyền doanh nghiệp sẽ thấy dashboard và roster tại đây.</p>
+            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          </main>
+        ) : businessMembershipsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Khu vực doanh nghiệp</p>
+            <h1>Đang tải nơi làm việc…</h1>
+          </main>
+        ) : (
+          <BusinessDashboard
+            memberships={businessMemberships}
+            selectedBusinessId={selectedBusinessId}
+            shifts={businessShifts}
+            loading={businessShiftsLoading}
+            errorMessage={businessShiftsError}
+            onSelectBusiness={(businessId) => {
+              setSelectedBusinessId(businessId)
+              setBusinessShifts([])
+            }}
+            onOpenShift={(shiftId) => navigate(`/business/shifts/${shiftId}`)}
+            onRetry={() => {
+              if (selectedBusinessId) void refreshBusinessShifts(selectedBusinessId)
+            }}
+          />
+        )
+      ) : businessShiftId ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Roster ca làm</p>
+            <h1>Đăng nhập để xem roster.</h1>
+            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          </main>
+        ) : selectedBusinessShift ? (
+          <BusinessRoster
+            shift={selectedBusinessShift}
+            items={businessRoster}
+            loading={businessRosterLoading}
+            errorMessage={businessRosterError}
+            onBack={() => navigate('/business')}
+            onComplete={handleBusinessCompletionRequest}
+            onRetry={() => void refreshBusinessRoster(businessShiftId)}
+          />
+        ) : businessMembershipsLoading || businessShiftsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Roster ca làm</p>
+            <h1>Đang tải ca…</h1>
+          </main>
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Không mở được roster</p>
+            <h1>Ca này không thuộc nơi làm việc của bạn.</h1>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+          </main>
+        )
       ) : selectedItem ? (
         <ShiftDetail
           item={selectedItem}
@@ -366,6 +560,22 @@ export function App() {
             }
           }}
           onConfirm={() => void handleConfirmAttendance()}
+        />
+      ) : null}
+
+      {businessCompletionItem && selectedBusinessShift ? (
+        <BusinessCompletionModal
+          item={businessCompletionItem}
+          shift={selectedBusinessShift}
+          isSubmitting={businessCompletionSubmitting}
+          errorMessage={businessCompletionError}
+          onClose={() => {
+            if (!businessCompletionSubmitting) {
+              setBusinessCompletionItem(null)
+              setBusinessCompletionError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmBusinessCompletion()}
         />
       ) : null}
     </div>

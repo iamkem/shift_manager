@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  getBusinessErrorMessage,
+  mapBusinessMembershipRow,
+  mapBusinessRosterRow,
+  mapBusinessShiftRow,
+} from '../src/data/businessData.ts'
+
+const membershipRow = {
+  business_id: 'business-1',
+  business_name: 'Mây Coffee',
+  business_verified: true,
+  business_address: '12 Võ Thị Sáu, Huế',
+  member_role: 'owner',
+}
+
+const shiftRow = {
+  shift_id: 'shift-1',
+  business_id: 'business-1',
+  job_type: 'service',
+  title: 'Phục vụ ca tối',
+  description: 'Đón khách và dọn bàn.',
+  starts_at: '2026-09-08T14:00:00.000Z',
+  ends_at: '2026-09-08T18:00:00.000Z',
+  slots_total: 3,
+  pay_amount_vnd: 150000,
+  shift_address: '12 Võ Thị Sáu, Huế',
+  requirements: ['Có mặt đúng giờ'],
+  benefits: ['Có nước uống'],
+  status: 'in_progress',
+  booked_workers: 2,
+  completed_workers: 0,
+  pending_completion_workers: 1,
+}
+
+test('maps business membership identity', () => {
+  const item = mapBusinessMembershipRow(membershipRow)
+
+  assert.equal(item.business.name, 'Mây Coffee')
+  assert.equal(item.business.isVerified, true)
+  assert.equal(item.memberRole, 'owner')
+})
+
+test('maps business shift summary counters', () => {
+  const item = mapBusinessShiftRow(shiftRow)
+
+  assert.equal(item.shift.id, 'shift-1')
+  assert.equal(item.bookedWorkers, 2)
+  assert.equal(item.pendingCompletionWorkers, 1)
+})
+
+test('maps roster worker and booking lifecycle', () => {
+  const item = mapBusinessRosterRow({
+    booking_id: 'booking-1',
+    booking_status: 'checked_in',
+    booked_at: '2026-09-08T10:00:00.000Z',
+    confirmed_at: '2026-09-08T11:00:00.000Z',
+    checked_in_at: '2026-09-08T13:45:00.000Z',
+    checked_out_at: '2026-09-08T17:55:00.000Z',
+    worker_id: 'worker-1',
+    worker_display_name: 'Kem',
+    worker_completed_shifts: 4,
+    worker_school: null,
+  })
+
+  assert.equal(item.worker.displayName, 'Kem')
+  assert.equal(item.worker.completedShifts, 4)
+  assert.equal(item.booking.checkedOutAt, '2026-09-08T17:55:00.000Z')
+})
+
+test('maps business completion errors into useful copy', () => {
+  assert.equal(
+    getBusinessErrorMessage(new Error('CHECK_OUT_REQUIRED')),
+    'Worker chưa check-out nên chưa thể xác nhận hoàn thành.',
+  )
+  assert.equal(
+    getBusinessErrorMessage(new Error('BUSINESS_ACCESS_DENIED')),
+    'Tài khoản này không có quyền quản lý nơi làm việc này.',
+  )
+})

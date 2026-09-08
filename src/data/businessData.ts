@@ -1,0 +1,186 @@
+import type {
+  BookingStatus,
+  Business,
+  JobType,
+  Shift,
+  ShiftBooking,
+  ShiftStatus,
+} from '../domain/models.ts'
+import { getSupabaseClient } from '../lib/supabase.ts'
+
+export interface BusinessMembershipRow {
+  business_id: string
+  business_name: string
+  business_verified: boolean
+  business_address: string
+  member_role: string
+}
+
+export interface BusinessShiftRow {
+  shift_id: string
+  business_id: string
+  job_type: JobType
+  title: string
+  description: string
+  starts_at: string
+  ends_at: string
+  slots_total: number
+  pay_amount_vnd: number
+  shift_address: string
+  requirements: string[]
+  benefits: string[]
+  status: ShiftStatus
+  booked_workers: number
+  completed_workers: number
+  pending_completion_workers: number
+}
+
+export interface BusinessRosterRow {
+  booking_id: string
+  booking_status: BookingStatus
+  booked_at: string
+  confirmed_at: string | null
+  checked_in_at: string | null
+  checked_out_at: string | null
+  worker_id: string
+  worker_display_name: string
+  worker_completed_shifts: number
+  worker_school: string | null
+}
+
+export interface BusinessMembership {
+  business: Business
+  memberRole: string
+}
+
+export interface BusinessShiftSummary {
+  shift: Shift
+  bookedWorkers: number
+  completedWorkers: number
+  pendingCompletionWorkers: number
+}
+
+export interface BusinessRosterWorker {
+  id: string
+  displayName: string
+  completedShifts: number
+  school?: string
+}
+
+export interface BusinessRosterItem {
+  booking: ShiftBooking
+  worker: BusinessRosterWorker
+}
+
+export function mapBusinessMembershipRow(row: BusinessMembershipRow): BusinessMembership {
+  return {
+    business: {
+      id: row.business_id,
+      name: row.business_name,
+      isVerified: row.business_verified,
+      address: row.business_address,
+      contactName: '',
+      contactPhone: '',
+    },
+    memberRole: row.member_role,
+  }
+}
+
+export function mapBusinessShiftRow(row: BusinessShiftRow): BusinessShiftSummary {
+  return {
+    shift: {
+      id: row.shift_id,
+      businessId: row.business_id,
+      jobType: row.job_type,
+      title: row.title,
+      description: row.description,
+      startsAt: row.starts_at,
+      endsAt: row.ends_at,
+      slotsTotal: row.slots_total,
+      payAmountVnd: row.pay_amount_vnd,
+      address: row.shift_address,
+      requirements: row.requirements ?? [],
+      benefits: row.benefits ?? [],
+      status: row.status,
+    },
+    bookedWorkers: Math.max(row.booked_workers, 0),
+    completedWorkers: Math.max(row.completed_workers, 0),
+    pendingCompletionWorkers: Math.max(row.pending_completion_workers, 0),
+  }
+}
+
+export function mapBusinessRosterRow(row: BusinessRosterRow): BusinessRosterItem {
+  return {
+    booking: {
+      id: row.booking_id,
+      shiftId: '',
+      workerId: row.worker_id,
+      status: row.booking_status,
+      bookedAt: row.booked_at,
+      confirmedAt: row.confirmed_at ?? undefined,
+      checkedInAt: row.checked_in_at ?? undefined,
+      checkedOutAt: row.checked_out_at ?? undefined,
+    },
+    worker: {
+      id: row.worker_id,
+      displayName: row.worker_display_name,
+      completedShifts: Math.max(row.worker_completed_shifts, 0),
+      school: row.worker_school ?? undefined,
+    },
+  }
+}
+
+function asRows<T>(data: unknown): T[] {
+  return Array.isArray(data) ? (data as T[]) : []
+}
+
+export async function fetchMyBusinesses() {
+  const { data, error } = await getSupabaseClient().rpc('get_my_businesses')
+  if (error) throw new Error(error.message)
+  return asRows<BusinessMembershipRow>(data).map(mapBusinessMembershipRow)
+}
+
+export async function fetchBusinessShifts(businessId: string) {
+  const { data, error } = await getSupabaseClient().rpc('get_business_shifts', {
+    p_business_id: businessId,
+  })
+  if (error) throw new Error(error.message)
+  return asRows<BusinessShiftRow>(data).map(mapBusinessShiftRow)
+}
+
+export async function fetchBusinessRoster(shiftId: string) {
+  const { data, error } = await getSupabaseClient().rpc('get_business_shift_roster', {
+    p_shift_id: shiftId,
+  })
+  if (error) throw new Error(error.message)
+  return asRows<BusinessRosterRow>(data).map(mapBusinessRosterRow)
+}
+
+export async function completeBusinessBooking(bookingId: string) {
+  const { error } = await getSupabaseClient().rpc('complete_business_booking', {
+    p_booking_id: bookingId,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export function getBusinessErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+
+  if (message.includes('BUSINESS_ACCESS_DENIED')) {
+    return 'Tài khoản này không có quyền quản lý nơi làm việc này.'
+  }
+  if (message.includes('CHECK_OUT_REQUIRED')) {
+    return 'Worker chưa check-out nên chưa thể xác nhận hoàn thành.'
+  }
+  if (message.includes('INVALID_BOOKING_STATUS')) {
+    return 'Booking này chưa ở trạng thái có thể xác nhận hoàn thành.'
+  }
+  if (message.includes('BOOKING_NOT_FOUND') || message.includes('SHIFT_NOT_FOUND')) {
+    return 'Không tìm thấy ca hoặc booking này.'
+  }
+  if (message.includes('AUTH_REQUIRED')) {
+    return 'Bạn cần đăng nhập để quản lý ca.'
+  }
+
+  return 'Chưa thể xử lý lúc này. Vui lòng thử lại.'
+}

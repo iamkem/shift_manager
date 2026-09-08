@@ -1506,6 +1506,458 @@ input:focus-visible {
   }
 }
 
+.business-page,
+.business-roster-page {
+  padding: 38px 0 88px;
+}
+
+.business-heading,
+.business-roster-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #dde2dc;
+}
+
+.business-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 7px;
+}
+
+.business-title-row h1,
+.business-roster-heading h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 7vw, 4.8rem);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+
+.business-heading > div > p:last-child,
+.business-roster-heading > div > p:last-child {
+  margin: 13px 0 0;
+  color: #667169;
+  line-height: 1.55;
+}
+
+.business-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.business-metrics,
+.business-roster-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.business-metrics > div,
+.business-roster-summary > div {
+  display: grid;
+  gap: 7px;
+  padding: 18px 20px;
+  border: 1px solid #dce2dc;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.business-metrics span,
+.business-roster-summary span {
+  color: #708078;
+  font-size: 0.78rem;
+  font-weight: 720;
+}
+
+.business-metrics strong,
+.business-roster-summary strong {
+  color: #24362c;
+  font-size: 1.55rem;
+  letter-spacing: -0.035em;
+}
+
+.business-shifts-section {
+  margin-top: 46px;
+}
+
+.business-shift-list,
+.business-roster-list {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.business-shift-card {
+  display: grid;
+  gap: 15px;
+  width: 100%;
+  padding: 20px;
+  border: 1px solid #dce2dc;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.72);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.business-shift-card:hover {
+  transform: translateY(-2px);
+  border-color: #b9c8ba;
+  box-shadow: 0 12px 32px rgba(31, 42, 34, 0.07);
+}
+
+.business-shift-card__top,
+.business-shift-card__main,
+.business-shift-card__stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 14px;
+}
+
+.business-shift-card__main {
+  justify-content: space-between;
+}
+
+.business-shift-card__main h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: -0.03em;
+}
+
+.business-shift-card__main p {
+  margin: 5px 0 0;
+  color: #69756e;
+  font-size: 0.86rem;
+}
+
+.business-shift-card__main > strong {
+  color: var(--green);
+  font-size: 1.12rem;
+}
+
+.business-shift-card__stats {
+  padding-top: 13px;
+  border-top: 1px solid #edf0eb;
+  color: #718078;
+  font-size: 0.82rem;
+}
+
+.business-shift-card__stats strong {
+  color: #33483c;
+}
+
+.business-shift-card__stats span:last-child {
+  margin-left: auto;
+}
+
+.business-shift-status,
+.business-pending-badge,
+.business-worker-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.business-shift-status {
+  background: #edf2ec;
+  color: #496052;
+}
+
+.business-shift-status--open {
+  background: #e8f3e8;
+  color: #356343;
+}
+
+.business-shift-status--in_progress {
+  background: #eef1ff;
+  color: #4f5c8c;
+}
+
+.business-shift-status--cancelled {
+  background: #f4ecea;
+  color: #885a50;
+}
+
+.business-pending-badge {
+  background: #fff0c9;
+  color: #7a5a15;
+}
+
+.business-roster-pay {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+
+.business-roster-pay span {
+  color: #77827c;
+  font-size: 0.76rem;
+  font-weight: 720;
+}
+
+.business-roster-pay strong {
+  color: var(--green);
+  font-size: 1.35rem;
+}
+
+.business-worker-card {
+  padding: 20px;
+  border: 1px solid #dce2dc;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.business-worker-card__identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+}
+
+.business-worker-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: #e7eee7;
+  color: var(--green);
+  font-weight: 850;
+}
+
+.business-worker-card__identity h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+}
+
+.business-worker-card__identity p {
+  margin: 4px 0 0;
+  color: #758079;
+  font-size: 0.8rem;
+}
+
+.business-worker-status {
+  justify-self: end;
+  background: #edf1ed;
+  color: #53655a;
+}
+
+.business-worker-status--checked_in {
+  background: #fff0c9;
+  color: #775818;
+}
+
+.business-worker-status--completed {
+  background: #e7f2e8;
+  color: #356343;
+}
+
+.business-worker-status--cancelled,
+.business-worker-status--no_show {
+  background: #f4ecea;
+  color: #885a50;
+}
+
+.business-worker-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.business-worker-timeline > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: #f4f6f2;
+}
+
+.business-worker-timeline span {
+  color: #7a857f;
+  font-size: 0.7rem;
+  font-weight: 720;
+}
+
+.business-worker-timeline strong {
+  color: #34463c;
+  font-size: 0.9rem;
+}
+
+.business-worker-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0eb;
+}
+
+.business-worker-card__footer p {
+  max-width: 620px;
+  margin: 0;
+  color: #67746d;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.business-worker-card__footer .primary-button {
+  flex: 0 0 auto;
+}
+
+.business-completion-modal {
+  position: relative;
+  width: min(500px, 100%);
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 28px 90px rgba(20, 35, 27, 0.24);
+}
+
+.business-completion-modal__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.business-completion-modal h2 {
+  margin: 10px 48px 0 0;
+  font-size: clamp(1.7rem, 5vw, 2.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.business-completion-modal__intro {
+  margin: 13px 0 0;
+  color: #657169;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.business-completion-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #f4f6f2;
+}
+
+.business-completion-summary > div {
+  display: grid;
+  gap: 4px;
+}
+
+.business-completion-summary span {
+  color: #7a857f;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.business-completion-summary strong {
+  font-size: 0.92rem;
+}
+
+.business-completion-summary p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #66736b;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  .business-page,
+  .business-roster-page {
+    padding-top: 24px;
+  }
+
+  .business-heading,
+  .business-roster-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .business-switcher {
+    justify-content: flex-start;
+  }
+
+  .business-metrics,
+  .business-roster-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .business-roster-pay {
+    justify-items: start;
+  }
+
+  .business-worker-card__identity {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .business-worker-status {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .business-worker-card__footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .business-worker-card__footer .primary-button {
+    width: 100%;
+  }
+
+  .business-completion-modal {
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 25px 18px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .business-shift-card__main {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .business-shift-card__stats span:last-child {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .business-worker-timeline {
+    grid-template-columns: 1fr;
+  }
+
+  .business-completion-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .business-completion-summary p {
+    grid-column: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
