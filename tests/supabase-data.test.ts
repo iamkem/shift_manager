@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   getAttendanceErrorMessage,
+  getBookingErrorMessage,
   getCancellationErrorMessage,
   mapOpenShiftRow,
   mapMyBookingRow,
@@ -109,6 +110,13 @@ test('maps worker-authored trust state from completed booking rows', () => {
   assert.equal(item.booking.trust?.review?.comment, 'Thanh toán nhanh.')
   assert.equal(item.booking.trust?.review?.createdAt, '2026-09-09T03:00:00.000Z')
   assert.equal(item.booking.trust?.hasReport, true)
+})
+
+test('maps self-business booking guard into useful copy', () => {
+  assert.equal(
+    getBookingErrorMessage(new Error('SELF_BUSINESS_BOOKING_NOT_ALLOWED')),
+    'Bạn đang quản lý nơi làm việc này nên không thể tự đặt ca.',
+  )
 })
 
 test('maps worker cancellation errors into useful copy', () => {

@@ -184,6 +184,9 @@ export function getAttendanceErrorMessage(error: unknown) {
 export function getBookingErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
+  if (message.includes('SELF_BUSINESS_BOOKING_NOT_ALLOWED')) {
+    return 'Bạn đang quản lý nơi làm việc này nên không thể tự đặt ca.'
+  }
   if (message.includes('ALREADY_BOOKED')) return 'Bạn đã đặt ca này rồi.'
   if (message.includes('SHIFT_FULL')) return 'Ca vừa đủ người. Bạn thử chọn ca khác nhé.'
   if (message.includes('SHIFT_STARTED')) return 'Ca này đã bắt đầu nên không thể đặt nữa.'
