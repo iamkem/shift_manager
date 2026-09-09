@@ -2632,9 +2632,9 @@ input:focus-visible {
 .business-onboarding-hero,
 .business-invites,
 .business-team-panel {
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--line);
   border-radius: 24px;
-  background: var(--surface-color);
+  background: var(--surface);
   padding: 24px;
 }
 
@@ -2655,7 +2655,7 @@ input:focus-visible {
 .business-form-modal__intro,
 .business-form-modal__note,
 .business-team-action-modal p {
-  color: var(--muted-text-color);
+  color: var(--muted);
 }
 
 .business-invite-list,
@@ -2672,10 +2672,10 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 16px;
-  background: var(--background-color);
+  background: var(--surface-soft);
 }
 
 .business-invite-card h3 {
@@ -2687,7 +2687,7 @@ input:focus-visible {
 .business-team-member span,
 .business-team-invite span,
 .business-team-invites p {
-  color: var(--muted-text-color);
+  color: var(--muted);
 }
 
 .business-invite-card__role {
@@ -2699,13 +2699,13 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--muted-text-color);
-  background: var(--background-color);
+  color: var(--muted);
+  background: var(--surface-soft);
 }
 
 .business-form-modal,
@@ -2713,7 +2713,7 @@ input:focus-visible {
   position: relative;
   width: min(520px, calc(100vw - 32px));
   border-radius: 24px;
-  background: var(--surface-color);
+  background: var(--surface);
   padding: 28px;
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
 }
