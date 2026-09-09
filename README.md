@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **Late Cancellation → No-show → Human-readable Reliability**.
+Current working slice: **Reviews & Reports → Two-sided Trust Capture**.
 
-Worker cancellations are now classified as early or late using a 12-hour threshold, while business cancellations never count against worker reliability. Owners/managers can mark a worker as no-show after a 30-minute grace period when the worker never checked in. Business roster cards show concrete reliability signals from the last 90 days instead of an opaque score.
+Completed worker-shifts now support private two-sided feedback. Workers can review the workplace or report an issue; business owners/managers can review the worker or submit a private report. Reviews use simple human-readable sentiment + tags rather than star scores, while reports stay private and never change reliability or account access automatically.
 
 ## Stack
 
@@ -78,7 +78,11 @@ VITE_SUPABASE_ANON_KEY=...
 - Worker cancellation stores `cancellation_source` and `is_late_cancellation`; cancellations inside 12 hours are surfaced as **Huỷ sát giờ**.
 - Owner/manager accounts can call `mark_business_no_show()` after a 30-minute grace period when a booked/confirmed worker never checked in.
 - Business roster reliability uses concrete 90-day signals: completed shifts, recent late cancellations, and recent no-shows. No synthetic reliability score is shown.
-- Node test coverage for booking guards, attendance windows, cancellation/reliability rules, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
+- Completed bookings expose two-sided reviews using `Tốt / Ổn / Có vấn đề`, side-specific tags, and an optional comment; existing reviews can be edited during beta.
+- Workers can privately report business issues and owners/managers can privately report worker issues; one report is allowed per booking + actor side, with no automatic reliability penalty or suspension.
+- Review/report authorization is RPC-owned, validates legitimate dual-role accounts through `p_actor_side`, and derives the target side server-side rather than trusting client target IDs.
+- Worker `Ca của tôi` and business roster expose only the current side's own review/report state; cross-side review content remains hidden.
+- Node test coverage for booking guards, attendance windows, cancellation/reliability rules, trust validation, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
 - Mobile booking bar, auth bottom sheet, attendance confirmation sheet, responsive My Shifts, and responsive Business views.
 
 Migrations applied to the linked ShiftHue Supabase project:
@@ -93,6 +97,8 @@ Migrations applied to the linked ShiftHue Supabase project:
 - `supabase/migrations/20260908170000_business_shift_editor.sql` — owner/manager create/edit/publish RPC
 - `supabase/migrations/20260908172000_cancellation_flow.sql` — worker cancellation with slot reopening + business whole-shift cancellation
 - `supabase/migrations/20260909020000_worker_reliability.sql` — late-cancellation classification, no-show RPC, and 90-day reliability signals
+- `supabase/migrations/20260909050000_beta_test_no_show_window.sql` — beta-only no-show E2E fixture
+- `supabase/migrations/20260909070000_reviews_reports.sql` — private review/report tables, server-authorized writes, and side-scoped read state
 
 The beta-only migrations exist to preserve remote migration history and should be replaced/cleaned up before public beta data is introduced.
 
@@ -100,10 +106,10 @@ The beta-only migrations exist to preserve remote migration history and should b
 
 Close the remaining beta-operational gaps:
 
-1. Waitlist/backup behavior for cancelled slots.
-2. Reviews/report issue after completion.
-3. Analytics events for feed → booking → attendance → completed worker-shift before public beta.
-4. Proper Business onboarding/invite instead of beta/manual membership setup.
+1. Analytics events for feed → booking → attendance → completed worker-shift before public beta.
+2. Proper Business onboarding/invite instead of beta/manual membership setup.
+3. Waitlist/backup behavior for cancelled slots if beta demand shows frequent full-then-cancelled shifts.
+4. Admin moderation/concierge tooling for private reports after enough real beta cases exist.
 
 ## MVP principles
 
