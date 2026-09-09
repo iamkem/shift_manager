@@ -8,6 +8,8 @@ import { BusinessDashboard } from './components/BusinessDashboard.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
+import { ReportModal } from './components/ReportModal.tsx'
+import { ReviewModal } from './components/ReviewModal.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
 import {
   cancelBusinessShift,
@@ -36,6 +38,11 @@ import {
   type MyBookingItem,
   type ShiftFeedItem,
 } from './data/supabaseData.ts'
+import {
+  createBookingReport,
+  getTrustErrorMessage,
+  saveBookingReview,
+} from './data/trustData.ts'
 import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
 import { getWorkerCancellationState } from './domain/cancellation.ts'
@@ -44,6 +51,12 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { JobType, ShiftBooking } from './domain/models.ts'
+import {
+  getTrustActionState,
+  type BookingReviewState,
+  type ReviewSentiment,
+  type TrustSide,
+} from './domain/trust.ts'
 import {
   formatDuration,
   formatShiftDate,
@@ -54,6 +67,14 @@ import {
 import { getSupabaseClient, type AppSession } from './lib/supabase.ts'
 
 type ShiftFilter = 'all' | JobType
+
+interface TrustTarget {
+  side: TrustSide
+  bookingId: string
+  subjectName: string
+  shiftTitle: string
+  review?: BookingReviewState
+}
 
 const filters: Array<{ value: ShiftFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
@@ -141,6 +162,12 @@ export function App() {
   const [businessCancellationError, setBusinessCancellationError] = useState<string | null>(null)
   const [businessShiftEditorSubmitting, setBusinessShiftEditorSubmitting] = useState(false)
   const [businessShiftEditorError, setBusinessShiftEditorError] = useState<string | null>(null)
+  const [trustReviewTarget, setTrustReviewTarget] = useState<TrustTarget | null>(null)
+  const [trustReviewSubmitting, setTrustReviewSubmitting] = useState(false)
+  const [trustReviewError, setTrustReviewError] = useState<string | null>(null)
+  const [trustReportTarget, setTrustReportTarget] = useState<TrustTarget | null>(null)
+  const [trustReportSubmitting, setTrustReportSubmitting] = useState(false)
+  const [trustReportError, setTrustReportError] = useState<string | null>(null)
 
   const refreshFeed = useCallback(async () => {
     setFeedLoading(true)
@@ -471,6 +498,109 @@ export function App() {
     }
   }
 
+  function handleWorkerReviewRequest(item: MyBookingItem) {
+    setTrustReviewError(null)
+    setTrustReviewTarget({
+      side: 'worker',
+      bookingId: item.booking.id,
+      subjectName: item.business.name,
+      shiftTitle: item.shift.title,
+      review: item.booking.trust?.review,
+    })
+  }
+
+  function handleWorkerReportRequest(item: MyBookingItem) {
+    setTrustReportError(null)
+    setTrustReportTarget({
+      side: 'worker',
+      bookingId: item.booking.id,
+      subjectName: item.business.name,
+      shiftTitle: item.shift.title,
+    })
+  }
+
+  function handleBusinessReviewRequest(item: BusinessRosterItem) {
+    setTrustReviewError(null)
+    setTrustReviewTarget({
+      side: 'business',
+      bookingId: item.booking.id,
+      subjectName: item.worker.displayName,
+      shiftTitle: selectedBusinessShift?.shift.title ?? 'Ca làm',
+      review: item.booking.trust?.review,
+    })
+  }
+
+  function handleBusinessReportRequest(item: BusinessRosterItem) {
+    setTrustReportError(null)
+    setTrustReportTarget({
+      side: 'business',
+      bookingId: item.booking.id,
+      subjectName: item.worker.displayName,
+      shiftTitle: selectedBusinessShift?.shift.title ?? 'Ca làm',
+    })
+  }
+
+  async function handleSaveTrustReview(input: {
+    sentiment: ReviewSentiment
+    tags: string[]
+    comment?: string
+  }) {
+    if (!trustReviewTarget) return
+
+    setTrustReviewSubmitting(true)
+    setTrustReviewError(null)
+
+    try {
+      await saveBookingReview({
+        bookingId: trustReviewTarget.bookingId,
+        actorSide: trustReviewTarget.side,
+        sentiment: input.sentiment,
+        tags: input.tags,
+        comment: input.comment,
+      })
+
+      if (trustReviewTarget.side === 'worker') {
+        await refreshMyBookings()
+      } else if (businessRosterShiftId) {
+        await refreshBusinessRoster(businessRosterShiftId)
+      }
+
+      setTrustReviewTarget(null)
+    } catch (error) {
+      setTrustReviewError(getTrustErrorMessage(error))
+    } finally {
+      setTrustReviewSubmitting(false)
+    }
+  }
+
+  async function handleCreateTrustReport(input: { category: string; details?: string }) {
+    if (!trustReportTarget) return
+
+    setTrustReportSubmitting(true)
+    setTrustReportError(null)
+
+    try {
+      await createBookingReport({
+        bookingId: trustReportTarget.bookingId,
+        actorSide: trustReportTarget.side,
+        category: input.category,
+        details: input.details,
+      })
+
+      if (trustReportTarget.side === 'worker') {
+        await refreshMyBookings()
+      } else if (businessRosterShiftId) {
+        await refreshBusinessRoster(businessRosterShiftId)
+      }
+
+      setTrustReportTarget(null)
+    } catch (error) {
+      setTrustReportError(getTrustErrorMessage(error))
+    } finally {
+      setTrustReportSubmitting(false)
+    }
+  }
+
   async function handleSaveBusinessShift(values: BusinessShiftFormValues, publish: boolean) {
     if (!selectedBusinessId) return
 
@@ -513,6 +643,8 @@ export function App() {
       setWorkerCancellationItem(null)
       setBusinessCancellationShift(null)
       setBusinessShiftEditorError(null)
+      setTrustReviewTarget(null)
+      setTrustReportTarget(null)
       navigate('/')
     }
   }
@@ -584,6 +716,8 @@ export function App() {
           onRetry={() => void refreshMyBookings()}
           onAttendanceAction={handleAttendanceRequest}
           onCancel={handleWorkerCancellationRequest}
+          onReview={handleWorkerReviewRequest}
+          onReport={handleWorkerReportRequest}
         />
       ) : pathname === '/business' ? (
         !session ? (
@@ -695,6 +829,9 @@ export function App() {
             onComplete={handleBusinessCompletionRequest}
             canMarkNoShow={['owner', 'manager'].includes(selectedBusinessMembership?.memberRole ?? '')}
             onMarkNoShow={handleBusinessNoShowRequest}
+            canManageTrust={['owner', 'manager'].includes(selectedBusinessMembership?.memberRole ?? '')}
+            onReview={handleBusinessReviewRequest}
+            onReport={handleBusinessReportRequest}
             onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
             onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
           />
@@ -837,6 +974,41 @@ export function App() {
             }
           }}
           onConfirm={() => void handleConfirmBusinessCompletion()}
+        />
+      ) : null}
+
+      {trustReviewTarget ? (
+        <ReviewModal
+          side={trustReviewTarget.side}
+          subjectName={trustReviewTarget.subjectName}
+          shiftTitle={trustReviewTarget.shiftTitle}
+          existingReview={trustReviewTarget.review}
+          isSubmitting={trustReviewSubmitting}
+          errorMessage={trustReviewError}
+          onClose={() => {
+            if (!trustReviewSubmitting) {
+              setTrustReviewTarget(null)
+              setTrustReviewError(null)
+            }
+          }}
+          onSubmit={(input) => void handleSaveTrustReview(input)}
+        />
+      ) : null}
+
+      {trustReportTarget ? (
+        <ReportModal
+          side={trustReportTarget.side}
+          subjectName={trustReportTarget.subjectName}
+          shiftTitle={trustReportTarget.shiftTitle}
+          isSubmitting={trustReportSubmitting}
+          errorMessage={trustReportError}
+          onClose={() => {
+            if (!trustReportSubmitting) {
+              setTrustReportTarget(null)
+              setTrustReportError(null)
+            }
+          }}
+          onSubmit={(input) => void handleCreateTrustReport(input)}
         />
       ) : null}
     </div>
@@ -1078,6 +1250,8 @@ interface MyShiftsPageProps {
   onRetry: () => void
   onAttendanceAction: (item: MyBookingItem) => void
   onCancel: (item: MyBookingItem) => void
+  onReview: (item: MyBookingItem) => void
+  onReport: (item: MyBookingItem) => void
 }
 
 function MyShiftsPage({
@@ -1091,6 +1265,8 @@ function MyShiftsPage({
   onRetry,
   onAttendanceAction,
   onCancel,
+  onReview,
+  onReport,
 }: MyShiftsPageProps) {
   const [now, setNow] = useState(() => new Date())
 
@@ -1148,6 +1324,10 @@ function MyShiftsPage({
               booking: item.booking,
               now,
             })
+            const trustAction = getTrustActionState({
+              bookingStatus: item.booking.status,
+              trust: item.booking.trust,
+            })
             const statusModifier = item.booking.checkedOutAt ? 'checked_out' : item.booking.status
 
             return (
@@ -1199,6 +1379,27 @@ function MyShiftsPage({
                     ) : null}
                   </div>
                 </div>
+
+                {trustAction.canReview ? (
+                  <div className="trust-action-row trust-action-row--worker">
+                    <div>
+                      <strong>Phản hồi sau ca</strong>
+                      <span>Đánh giá nơi làm việc hoặc báo vấn đề nếu cần.</span>
+                    </div>
+                    <div className="trust-action-row__buttons">
+                      <button className="secondary-button" type="button" onClick={() => onReview(item)}>
+                        {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá nơi làm việc'}
+                      </button>
+                      {trustAction.canReport ? (
+                        <button className="secondary-button" type="button" onClick={() => onReport(item)}>
+                          Báo vấn đề
+                        </button>
+                      ) : (
+                        <span className="trust-action-row__submitted">{trustAction.reportLabel}</span>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
               </article>
             )
           })}

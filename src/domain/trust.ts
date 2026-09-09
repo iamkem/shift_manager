@@ -124,3 +124,21 @@ export function validateReportInput({
 export function getReviewActionLabel(review?: BookingReviewState) {
   return review ? 'Đã đánh giá · Chỉnh sửa' : 'Đánh giá'
 }
+
+export function getTrustActionState({
+  bookingStatus,
+  trust,
+}: {
+  bookingStatus: BookingStatus
+  trust?: BookingTrustState
+}) {
+  const completed = bookingStatus === 'completed'
+  const hasReport = trust?.hasReport ?? false
+
+  return {
+    canReview: completed,
+    reviewLabel: getReviewActionLabel(trust?.review),
+    canReport: completed && !hasReport,
+    reportLabel: hasReport ? 'Đã gửi báo cáo' : 'Báo vấn đề',
+  }
+}

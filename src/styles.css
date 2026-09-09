@@ -2214,6 +2214,68 @@ input:focus-visible {
   margin-top: 24px;
 }
 
+.trust-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.trust-action-row--worker {
+  padding: 14px 20px 17px;
+  border-top: 1px solid #e5e9e4;
+  background: #fbfcf9;
+}
+
+.trust-action-row--business {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #edf0eb;
+}
+
+.trust-action-row > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.trust-action-row > div:first-child strong {
+  color: #35483e;
+  font-size: 0.82rem;
+}
+
+.trust-action-row > div:first-child span {
+  color: #7a857f;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.trust-action-row__buttons {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.trust-action-row__buttons .secondary-button {
+  min-height: 38px;
+  padding: 0 13px;
+  font-size: 0.78rem;
+}
+
+.trust-action-row__submitted {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #f0f2ef;
+  color: #6e7972;
+  font-size: 0.75rem;
+  font-weight: 720;
+}
+
 .trust-modal {
   position: relative;
   width: min(560px, 100%);
@@ -2520,6 +2582,21 @@ input:focus-visible {
   .trust-sentiments,
   .trust-report-options {
     grid-template-columns: 1fr;
+  }
+
+  .trust-action-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .trust-action-row__buttons {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .trust-action-row__buttons .secondary-button {
+    flex: 1 1 180px;
   }
 }
 

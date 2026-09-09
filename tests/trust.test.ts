@@ -4,6 +4,7 @@ import {
   getReportOptions,
   getReviewActionLabel,
   getReviewOptions,
+  getTrustActionState,
   validateReportInput,
   validateReviewInput,
 } from '../src/domain/trust.ts'
@@ -69,6 +70,44 @@ test('report category is validated by interaction side', () => {
 test('existing review switches CTA to edit state', () => {
   assert.equal(getReviewActionLabel({ sentiment: 'good', tags: [] }), 'Đã đánh giá · Chỉnh sửa')
   assert.equal(getReviewActionLabel(undefined), 'Đánh giá')
+})
+
+test('completed booking exposes trust actions', () => {
+  assert.deepEqual(getTrustActionState({
+    bookingStatus: 'completed',
+    trust: { hasReport: false },
+  }), {
+    canReview: true,
+    reviewLabel: 'Đánh giá',
+    canReport: true,
+    reportLabel: 'Báo vấn đề',
+  })
+})
+
+test('submitted report becomes a quiet terminal action state', () => {
+  const state = getTrustActionState({
+    bookingStatus: 'completed',
+    trust: {
+      review: { sentiment: 'good', tags: [] },
+      hasReport: true,
+    },
+  })
+
+  assert.equal(state.reviewLabel, 'Đã đánh giá · Chỉnh sửa')
+  assert.equal(state.canReport, false)
+  assert.equal(state.reportLabel, 'Đã gửi báo cáo')
+})
+
+test('non-completed booking hides trust actions', () => {
+  assert.deepEqual(getTrustActionState({
+    bookingStatus: 'no_show',
+    trust: { hasReport: false },
+  }), {
+    canReview: false,
+    reviewLabel: 'Đánh giá',
+    canReport: false,
+    reportLabel: 'Báo vấn đề',
+  })
 })
 
 test('review and report options are side-specific and human-readable', () => {

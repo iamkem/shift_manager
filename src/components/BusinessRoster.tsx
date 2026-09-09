@@ -4,6 +4,7 @@ import { getBusinessCompletionState } from '../domain/businessCompletion.ts'
 import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { getNoShowEligibility, summarizeReliability } from '../domain/reliability.ts'
+import { getTrustActionState } from '../domain/trust.ts'
 
 interface BusinessRosterProps {
   shift: BusinessShiftSummary
@@ -15,6 +16,9 @@ interface BusinessRosterProps {
   onComplete: (item: BusinessRosterItem) => void
   canMarkNoShow: boolean
   onMarkNoShow: (item: BusinessRosterItem) => void
+  canManageTrust: boolean
+  onReview: (item: BusinessRosterItem) => void
+  onReport: (item: BusinessRosterItem) => void
   onCancel: () => void
   onRetry: () => void
 }
@@ -37,6 +41,9 @@ export function BusinessRoster({
   onComplete,
   canMarkNoShow,
   onMarkNoShow,
+  canManageTrust,
+  onReview,
+  onReport,
   onCancel,
   onRetry,
 }: BusinessRosterProps) {
@@ -120,6 +127,10 @@ export function BusinessRoster({
               recentLateCancellations: item.worker.recentLateCancellations,
               recentNoShows: item.worker.recentNoShows,
             })
+            const trustAction = getTrustActionState({
+              bookingStatus: item.booking.status,
+              trust: item.booking.trust,
+            })
 
             return (
               <article className="business-worker-card" key={item.booking.id}>
@@ -158,6 +169,27 @@ export function BusinessRoster({
                     ) : null}
                   </div>
                 </div>
+
+                {canManageTrust && trustAction.canReview ? (
+                  <div className="trust-action-row trust-action-row--business">
+                    <div>
+                      <strong>Phản hồi sau ca</strong>
+                      <span>Đánh giá worker hoặc báo vấn đề nếu cần.</span>
+                    </div>
+                    <div className="trust-action-row__buttons">
+                      <button className="secondary-button" type="button" onClick={() => onReview(item)}>
+                        {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá worker'}
+                      </button>
+                      {trustAction.canReport ? (
+                        <button className="secondary-button" type="button" onClick={() => onReport(item)}>
+                          Báo vấn đề
+                        </button>
+                      ) : (
+                        <span className="trust-action-row__submitted">{trustAction.reportLabel}</span>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
               </article>
             )
           })}
