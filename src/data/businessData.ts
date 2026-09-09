@@ -7,6 +7,7 @@ import type {
   ShiftStatus,
 } from '../domain/models.ts'
 import type { ShiftMutationInput } from '../domain/businessShiftForm.ts'
+import type { BusinessMemberRole } from '../domain/businessOnboarding.ts'
 import type { ReviewSentiment } from '../domain/trust.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
@@ -15,7 +16,7 @@ export interface BusinessMembershipRow {
   business_name: string
   business_verified: boolean
   business_address: string
-  member_role: string
+  member_role: BusinessMemberRole
 }
 
 export interface BusinessShiftRow {
@@ -59,7 +60,7 @@ export interface BusinessRosterRow {
 
 export interface BusinessMembership {
   business: Business
-  memberRole: string
+  memberRole: BusinessMemberRole
 }
 
 export interface BusinessShiftSummary {
