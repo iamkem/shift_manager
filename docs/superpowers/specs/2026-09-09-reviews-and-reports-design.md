@@ -100,7 +100,9 @@ Fields:
 - `updated_at timestamptz not null default now()`
 
 Uniqueness:
-- unique `(booking_id, reviewer_id)`
+- unique `(booking_id, reviewer_id, target_type)`
+
+This supports legitimate dual-role accounts that may participate as both a worker and an owner/manager, while still allowing only one review per side for the booking.
 
 ### `reports`
 
@@ -115,7 +117,7 @@ Fields:
 - `created_at timestamptz not null default now()`
 - `updated_at timestamptz not null default now()`
 
-For beta, multiple reports by the same reporter on the same booking are not needed. Enforce unique `(booking_id, reporter_id)`.
+For beta, multiple reports by the same reporter on the same booking and target side are not needed. Enforce unique `(booking_id, reporter_id, target_type)` so legitimate dual-role accounts can still report independently from each side.
 
 ## Authorization and server contracts
 
@@ -132,9 +134,9 @@ A review may be created or updated only when:
 - business reviewer must target `worker`.
 
 Suggested RPC:
-- `save_booking_review(p_booking_id, p_sentiment, p_tags, p_comment)`
+- `save_booking_review(p_booking_id, p_actor_side, p_sentiment, p_tags, p_comment)`
 
-The server derives reviewer role and target type. Client must not be allowed to choose arbitrary target IDs or target type. The server also validates that submitted tags belong to the allowed tag set for that reviewer side.
+`p_actor_side` is only an interaction-context hint (`worker` or `business`). The server must verify that the caller actually holds that role for this booking, then derive target type itself. Client must not be allowed to choose arbitrary target IDs or target type. This explicit side is necessary for legitimate dual-role accounts. The server also validates that submitted tags belong to the allowed tag set for that reviewer side.
 
 ### Report eligibility
 
@@ -149,7 +151,9 @@ A report may be created only when:
 - details are non-empty for `other`.
 
 Suggested RPC:
-- `create_booking_report(p_booking_id, p_category, p_details)`
+- `create_booking_report(p_booking_id, p_actor_side, p_category, p_details)`
+
+As with reviews, `p_actor_side` is validated server-side and only disambiguates legitimate dual-role callers; target type is still derived by the server.
 
 Reports are append-once for the reporter/booking pair in this beta slice. Editing or deleting reports is out of scope.
 
