@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **Beta Analytics → Funnel Instrumentation**.
+Current working slice: **Business Onboarding → Owner + Manager**.
 
-ShiftHuế now records a narrow first-party funnel without adding a third-party analytics SDK. Only feed views, shift-detail views, and booking-CTA activations are client events; booking/attendance/completion metrics continue to come from authoritative marketplace data. Admin-only aggregate RPCs expose funnel and beta metrics for later operational analysis, while no analytics dashboard UI is included yet.
+A single ShiftHuế account can now stay Worker-capable while also creating or managing workplaces. Creating a workplace makes the caller Owner, new workplaces remain unverified/draft-only until ShiftHuế verifies them, and Owner can manage 7-day in-app Manager invitations. Owner/Manager operator permissions are standardized, while their own workplace shifts are hidden from Worker feed and blocked again at `book_shift()` to prevent self-booking.
 
 ## Stack
 
@@ -65,7 +65,7 @@ VITE_SUPABASE_ANON_KEY=...
 - Worker attendance lifecycle with server-side `confirm_booking()`, `check_in_booking()`, and `check_out_booking()` guards.
 - Reconfirm opens only in the final 24 hours before a shift; check-in opens 30 minutes before start.
 - Check-out records `checked_out_at` but deliberately leaves completion for the business side.
-- Membership-aware **Doanh nghiệp** dashboard shown only to authenticated users present in `business_members`.
+- **Doanh nghiệp** is available to every signed-in account; business capability is additive and comes from `business_members`, while Worker capability remains available on the same account.
 - Business shift summary RPC and roster RPC with membership checks at the database boundary.
 - `complete_business_booking()` locks the booking, requires worker check-out, is idempotent for completed rows, and increments `worker_profiles.completed_shifts` once.
 - Responsive business dashboard, roster timeline, and explicit completion confirmation modal.
@@ -86,6 +86,10 @@ VITE_SUPABASE_ANON_KEY=...
 - Analytics writes are best-effort and never block navigation, auth, booking, or attendance flows; raw `analytics_events` rows are not directly readable by normal clients.
 - `shift_bookings.completed_at` stores exact future completion time and `shifts.published_at` stores first publication time; historical beta rows use conservative backfills where source timestamps exist.
 - Admin-only `get_beta_funnel()` and `get_beta_metrics()` provide the stable funnel plus completed worker-shifts, conversion, reliability, fill-rate, and repeat-behavior metrics without adding an analytics dashboard yet.
+- Worker-only accounts can create a workplace in-app; creation is atomic, caller becomes Owner, and the new business starts `is_verified = false` while keeping the same worker profile/account.
+- Owner can invite Managers by normalized email, see active Owner/Manager team members, revoke pending 7-day invites, and remove Managers. Invite acceptance is matched to the authenticated JWT email and never downgrades an existing Owner.
+- Manager can operate shifts/roster/completion/no-show/trust flows but cannot manage Managers or invitations; legacy hidden `member` rows do not receive beta operator authority.
+- Authenticated Worker feed excludes shifts from businesses where the current user is Owner/Manager, and `book_shift()` independently rejects stale/direct self-book attempts with `SELF_BUSINESS_BOOKING_NOT_ALLOWED`.
 - Node test coverage for analytics session/event contracts, booking guards, attendance windows, cancellation/reliability rules, trust validation, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
 - Mobile booking bar, auth bottom sheet, attendance confirmation sheet, responsive My Shifts, and responsive Business views.
 
@@ -105,6 +109,9 @@ Migrations applied to the linked ShiftHue Supabase project:
 - `supabase/migrations/20260909070000_reviews_reports.sql` — private review/report tables, server-authorized writes, and side-scoped read state
 - `supabase/migrations/20260909080000_review_edit_window.sql` — locks review edits after 72 hours while keeping private reports available
 - `supabase/migrations/20260909090000_beta_analytics.sql` — first-party event storage, completion/publication timestamps, and admin-only funnel + beta metric RPCs
+- `supabase/migrations/20260909100000_business_onboarding_invites.sql` — workplace creation, private Manager invite lifecycle, Owner team management RPCs
+- `supabase/migrations/20260909101000_business_permissions_self_booking.sql` — standardized Owner/Manager operator permissions plus feed/backend self-book protection
+- `supabase/migrations/20260909102000_business_invite_read_fix.sql` — qualifies invite expiry reads after DB lint found an ambiguous PL/pgSQL output-column name
 
 The beta-only migrations exist to preserve remote migration history and should be replaced/cleaned up before public beta data is introduced.
 
@@ -112,7 +119,7 @@ The beta-only migrations exist to preserve remote migration history and should b
 
 Close the remaining beta-operational gaps:
 
-1. Proper Business onboarding/invite instead of beta/manual membership setup.
+1. Public-beta fixture cleanup + lightweight verification/admin concierge before introducing real business data.
 2. Waitlist/backup behavior for cancelled slots if beta demand shows frequent full-then-cancelled shifts.
 3. Admin moderation/concierge tooling for private reports after enough real beta cases exist.
 4. Add an analytics dashboard only after real beta data makes the required views clear.
