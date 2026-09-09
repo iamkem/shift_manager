@@ -1864,6 +1864,13 @@ input:focus-visible {
   font-size: 0.8rem;
 }
 
+.business-worker-school {
+  display: inline-block;
+  margin-top: 4px;
+  color: #89928d;
+  font-size: 0.74rem;
+}
+
 .business-worker-status {
   justify-self: end;
   background: #edf1ed;
@@ -1930,8 +1937,25 @@ input:focus-visible {
   line-height: 1.5;
 }
 
-.business-worker-card__footer .primary-button {
+.business-worker-card__actions {
+  display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.business-worker-card__footer .primary-button,
+.business-worker-card__footer .danger-button {
+  flex: 0 0 auto;
+}
+
+.danger-button--full {
+  width: 100%;
+}
+
+.no-show-modal .business-completion-modal__intro {
+  color: #755c55;
 }
 
 .business-completion-modal {
@@ -2285,7 +2309,12 @@ input:focus-visible {
     flex-direction: column;
   }
 
-  .business-worker-card__footer .primary-button {
+  .business-worker-card__actions {
+    width: 100%;
+  }
+
+  .business-worker-card__footer .primary-button,
+  .business-worker-card__footer .danger-button {
     width: 100%;
   }
 

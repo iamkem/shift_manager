@@ -61,4 +61,7 @@ export interface ShiftBooking {
   checkedInAt?: string
   checkedOutAt?: string
   cancelledAt?: string
+  cancellationSource?: 'worker' | 'business' | 'admin'
+  isLateCancellation?: boolean
+  noShowAt?: string
 }

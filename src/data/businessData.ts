@@ -47,6 +47,8 @@ export interface BusinessRosterRow {
   worker_display_name: string
   worker_completed_shifts: number
   worker_school: string | null
+  worker_recent_late_cancellations: number
+  worker_recent_no_shows: number
 }
 
 export interface BusinessMembership {
@@ -65,6 +67,8 @@ export interface BusinessRosterWorker {
   id: string
   displayName: string
   completedShifts: number
+  recentLateCancellations: number
+  recentNoShows: number
   school?: string
 }
 
@@ -126,6 +130,8 @@ export function mapBusinessRosterRow(row: BusinessRosterRow): BusinessRosterItem
       id: row.worker_id,
       displayName: row.worker_display_name,
       completedShifts: Math.max(row.worker_completed_shifts, 0),
+      recentLateCancellations: Math.max(row.worker_recent_late_cancellations, 0),
+      recentNoShows: Math.max(row.worker_recent_no_shows, 0),
       school: row.worker_school ?? undefined,
     },
   }
@@ -159,6 +165,13 @@ export async function fetchBusinessRoster(shiftId: string) {
 
 export async function completeBusinessBooking(bookingId: string) {
   const { error } = await getSupabaseClient().rpc('complete_business_booking', {
+    p_booking_id: bookingId,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function markBusinessNoShow(bookingId: string) {
+  const { error } = await getSupabaseClient().rpc('mark_business_no_show', {
     p_booking_id: bookingId,
   })
   if (error) throw new Error(error.message)
@@ -218,6 +231,12 @@ export function getBusinessErrorMessage(error: unknown) {
   }
   if (message.includes('BUSINESS_NOT_VERIFIED')) {
     return 'Nơi làm việc cần được xác minh trước khi đăng ca.'
+  }
+  if (message.includes('NO_SHOW_TOO_EARLY')) {
+    return 'Chỉ có thể ghi nhận vắng mặt sau 30 phút kể từ giờ bắt đầu ca.'
+  }
+  if (message.includes('NO_SHOW_LOCKED')) {
+    return 'Worker này đã có trạng thái tham gia nên không thể ghi nhận vắng mặt.'
   }
   if (message.includes('SHIFT_ALREADY_STARTED')) {
     return 'Ca đã bắt đầu nên không thể chỉnh sửa nữa.'

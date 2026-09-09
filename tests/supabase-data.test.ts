@@ -65,6 +65,25 @@ test('maps attendance timing errors into worker-friendly copy', () => {
   )
 })
 
+test('maps worker reliability fields from booking rows', () => {
+  const item = mapMyBookingRow({
+    booking_id: 'booking-2',
+    booking_status: 'cancelled',
+    booked_at: '2026-09-08T12:00:00.000Z',
+    confirmed_at: null,
+    checked_in_at: null,
+    checked_out_at: null,
+    cancelled_at: '2026-09-10T01:00:00.000Z',
+    cancellation_source: 'worker',
+    is_late_cancellation: true,
+    no_show_at: null,
+    ...openShiftRow,
+  })
+
+  assert.equal(item.booking.cancellationSource, 'worker')
+  assert.equal(item.booking.isLateCancellation, true)
+})
+
 test('maps worker cancellation errors into useful copy', () => {
   assert.equal(
     getCancellationErrorMessage(new Error('CANCELLATION_LOCKED')),

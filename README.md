@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **Worker/Business Cancellation → Safe Slot Reopen**.
+Current working slice: **Late Cancellation → No-show → Human-readable Reliability**.
 
-Workers can now cancel a future booked/confirmed shift, which safely returns capacity to the marketplace. Owners/managers can cancel a future published shift, atomically cancelling active bookings and removing the shift from the worker feed. Cancellation timestamps are preserved for later reliability/no-show rules.
+Worker cancellations are now classified as early or late using a 12-hour threshold, while business cancellations never count against worker reliability. Owners/managers can mark a worker as no-show after a 30-minute grace period when the worker never checked in. Business roster cards show concrete reliability signals from the last 90 days instead of an opaque score.
 
 ## Stack
 
@@ -75,7 +75,10 @@ VITE_SUPABASE_ANON_KEY=...
 - Worker cancellation is limited to future `booked`/`confirmed` bookings; cancelling a full shift reopens it for another worker.
 - Business cancellation is limited to owner/manager accounts and future published shifts; active bookings are cancelled atomically with the shift.
 - Destructive cancellation actions require an explicit confirmation modal on both worker and business flows.
-- Node test coverage for booking guards, attendance windows, cancellation rules, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
+- Worker cancellation stores `cancellation_source` and `is_late_cancellation`; cancellations inside 12 hours are surfaced as **Huỷ sát giờ**.
+- Owner/manager accounts can call `mark_business_no_show()` after a 30-minute grace period when a booked/confirmed worker never checked in.
+- Business roster reliability uses concrete 90-day signals: completed shifts, recent late cancellations, and recent no-shows. No synthetic reliability score is shown.
+- Node test coverage for booking guards, attendance windows, cancellation/reliability rules, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
 - Mobile booking bar, auth bottom sheet, attendance confirmation sheet, responsive My Shifts, and responsive Business views.
 
 Migrations applied to the linked ShiftHue Supabase project:
@@ -89,6 +92,7 @@ Migrations applied to the linked ShiftHue Supabase project:
 - `supabase/migrations/20260908165000_beta_test_business_access.sql` — gives the current beta tester membership on the business tied to the test booking
 - `supabase/migrations/20260908170000_business_shift_editor.sql` — owner/manager create/edit/publish RPC
 - `supabase/migrations/20260908172000_cancellation_flow.sql` — worker cancellation with slot reopening + business whole-shift cancellation
+- `supabase/migrations/20260909020000_worker_reliability.sql` — late-cancellation classification, no-show RPC, and 90-day reliability signals
 
 The beta-only migrations exist to preserve remote migration history and should be replaced/cleaned up before public beta data is introduced.
 
@@ -96,11 +100,10 @@ The beta-only migrations exist to preserve remote migration history and should b
 
 Close the remaining beta-operational gaps:
 
-1. Late-cancellation/no-show classification and reliability history.
-2. Waitlist/backup behavior for cancelled slots.
-3. Reviews/report issue after completion.
-4. Analytics events for feed → booking → attendance → completed worker-shift before public beta.
-5. Proper Business onboarding/invite instead of beta/manual membership setup.
+1. Waitlist/backup behavior for cancelled slots.
+2. Reviews/report issue after completion.
+3. Analytics events for feed → booking → attendance → completed worker-shift before public beta.
+4. Proper Business onboarding/invite instead of beta/manual membership setup.
 
 ## MVP principles
 

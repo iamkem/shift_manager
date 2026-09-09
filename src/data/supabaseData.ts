@@ -29,6 +29,9 @@ export interface MyBookingRow extends OpenShiftRow {
   checked_in_at: string | null
   checked_out_at: string | null
   cancelled_at: string | null
+  cancellation_source: 'worker' | 'business' | 'admin' | null
+  is_late_cancellation: boolean
+  no_show_at: string | null
 }
 
 export interface ShiftFeedItem {
@@ -83,6 +86,9 @@ export function mapMyBookingRow(row: MyBookingRow): MyBookingItem {
       checkedInAt: row.checked_in_at ?? undefined,
       checkedOutAt: row.checked_out_at ?? undefined,
       cancelledAt: row.cancelled_at ?? undefined,
+      cancellationSource: row.cancellation_source ?? undefined,
+      isLateCancellation: row.is_late_cancellation,
+      noShowAt: row.no_show_at ?? undefined,
     },
   }
 }

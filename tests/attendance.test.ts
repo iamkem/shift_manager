@@ -88,6 +88,23 @@ test('checked-in shift allows check-out after shift start', () => {
   assert.equal(action.label, 'Check-out')
 })
 
+test('late-cancelled shift tells worker it was recorded as late', () => {
+  const action = getWorkerShiftAction({
+    shift,
+    booking: {
+      ...booking,
+      status: 'cancelled',
+      cancelledAt: '2026-09-10T10:00:00+07:00',
+      cancellationSource: 'worker',
+      isLateCancellation: true,
+    },
+    now: new Date('2026-09-10T10:05:00+07:00'),
+  })
+
+  assert.equal(action.label, 'Huỷ sát giờ')
+  assert.equal(action.hint, 'Ca này được ghi nhận là huỷ sát giờ.')
+})
+
 test('checked-out shift waits for business completion confirmation', () => {
   const action = getWorkerShiftAction({
     shift,

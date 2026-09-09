@@ -7,6 +7,7 @@ import { CancellationModal } from './components/CancellationModal.tsx'
 import { BusinessDashboard } from './components/BusinessDashboard.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
+import { NoShowModal } from './components/NoShowModal.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
 import {
   cancelBusinessShift,
@@ -15,6 +16,7 @@ import {
   fetchBusinessShifts,
   fetchMyBusinesses,
   getBusinessErrorMessage,
+  markBusinessNoShow,
   saveBusinessShift,
   type BusinessMembership,
   type BusinessRosterItem,
@@ -71,7 +73,11 @@ const bookingStatusLabels: Record<ShiftBooking['status'], string> = {
 }
 
 function getBookingStatusLabel(booking: ShiftBooking) {
-  return booking.checkedOutAt ? 'Đã check-out' : bookingStatusLabels[booking.status]
+  if (booking.checkedOutAt) return 'Đã check-out'
+  if (booking.status === 'cancelled' && booking.cancellationSource === 'worker' && booking.isLateCancellation) {
+    return 'Huỷ sát giờ'
+  }
+  return bookingStatusLabels[booking.status]
 }
 
 function usePathname() {
@@ -124,6 +130,9 @@ export function App() {
   const [businessCompletionItem, setBusinessCompletionItem] = useState<BusinessRosterItem | null>(null)
   const [businessCompletionSubmitting, setBusinessCompletionSubmitting] = useState(false)
   const [businessCompletionError, setBusinessCompletionError] = useState<string | null>(null)
+  const [businessNoShowItem, setBusinessNoShowItem] = useState<BusinessRosterItem | null>(null)
+  const [businessNoShowSubmitting, setBusinessNoShowSubmitting] = useState(false)
+  const [businessNoShowError, setBusinessNoShowError] = useState<string | null>(null)
   const [workerCancellationItem, setWorkerCancellationItem] = useState<MyBookingItem | null>(null)
   const [workerCancellationSubmitting, setWorkerCancellationSubmitting] = useState(false)
   const [workerCancellationError, setWorkerCancellationError] = useState<string | null>(null)
@@ -409,6 +418,32 @@ export function App() {
     }
   }
 
+  function handleBusinessNoShowRequest(item: BusinessRosterItem) {
+    setBusinessNoShowError(null)
+    setBusinessNoShowItem(item)
+  }
+
+  async function handleConfirmBusinessNoShow() {
+    if (!businessNoShowItem || !businessRosterShiftId || !selectedBusinessId) return
+
+    setBusinessNoShowSubmitting(true)
+    setBusinessNoShowError(null)
+
+    try {
+      await markBusinessNoShow(businessNoShowItem.booking.id)
+      await Promise.all([
+        refreshBusinessShifts(selectedBusinessId),
+        refreshBusinessRoster(businessRosterShiftId),
+        refreshMyBookings(),
+      ])
+      setBusinessNoShowItem(null)
+    } catch (error) {
+      setBusinessNoShowError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessNoShowSubmitting(false)
+    }
+  }
+
   function handleBusinessCancellationRequest(shift: BusinessShiftSummary) {
     setBusinessCancellationError(null)
     setBusinessCancellationShift(shift)
@@ -474,6 +509,7 @@ export function App() {
       setBusinessShifts([])
       setBusinessRoster([])
       setBusinessCompletionItem(null)
+      setBusinessNoShowItem(null)
       setWorkerCancellationItem(null)
       setBusinessCancellationShift(null)
       setBusinessShiftEditorError(null)
@@ -657,6 +693,8 @@ export function App() {
               navigate(`/business/shifts/${businessRosterShiftId}/edit`)
             }}
             onComplete={handleBusinessCompletionRequest}
+            canMarkNoShow={['owner', 'manager'].includes(selectedBusinessMembership?.memberRole ?? '')}
+            onMarkNoShow={handleBusinessNoShowRequest}
             onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
             onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
           />
@@ -767,6 +805,22 @@ export function App() {
             }
           }}
           onConfirm={() => void handleConfirmBusinessCancellation()}
+        />
+      ) : null}
+
+      {businessNoShowItem && selectedBusinessShift ? (
+        <NoShowModal
+          item={businessNoShowItem}
+          shift={selectedBusinessShift}
+          isSubmitting={businessNoShowSubmitting}
+          errorMessage={businessNoShowError}
+          onClose={() => {
+            if (!businessNoShowSubmitting) {
+              setBusinessNoShowItem(null)
+              setBusinessNoShowError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmBusinessNoShow()}
         />
       ) : null}
 

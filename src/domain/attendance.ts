@@ -95,10 +95,20 @@ export function getWorkerShiftAction({
   }
 
   if (booking.status === 'cancelled') {
+    if (booking.cancellationSource === 'worker' && booking.isLateCancellation) {
+      return {
+        kind: 'none',
+        label: 'Huỷ sát giờ',
+        hint: 'Ca này được ghi nhận là huỷ sát giờ.',
+      }
+    }
+
     return {
       kind: 'none',
       label: 'Đã huỷ',
-      hint: 'Bạn đã huỷ ca này.',
+      hint: booking.cancellationSource === 'business'
+        ? 'Nơi làm việc đã huỷ ca này.'
+        : 'Bạn đã huỷ ca này.',
     }
   }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Shift } from '../domain/models.ts'
 import { formatShiftDate, formatShiftTimeRange } from '../domain/presentation.ts'
+import { getCancellationTiming } from '../domain/reliability.ts'
 
 interface CancellationModalProps {
   mode: 'worker' | 'business'
@@ -33,8 +34,13 @@ export function CancellationModal({
   }, [isSubmitting, onClose])
 
   const isWorker = mode === 'worker'
+  const workerCancellationTiming = isWorker
+    ? getCancellationTiming({ startsAt: shift.startsAt, cancelledAt: new Date().toISOString() })
+    : null
   const body = isWorker
-    ? 'Chỗ của bạn sẽ được trả lại để worker khác có thể đặt. Lịch sử huỷ vẫn được lưu để ShiftHuế xử lý reliability ở giai đoạn tiếp theo.'
+    ? workerCancellationTiming === 'late'
+      ? 'Bạn đang huỷ trong vòng 12 giờ trước ca. Chỗ sẽ được trả lại cho worker khác và lần huỷ này sẽ được ghi nhận là huỷ sát giờ trong reliability 90 ngày.'
+      : 'Chỗ của bạn sẽ được trả lại để worker khác có thể đặt. Huỷ sớm không ảnh hưởng reliability.'
     : affectedWorkers > 0
       ? `Ca này đang có ${affectedWorkers} worker giữ chỗ. Khi huỷ, các booking đang hoạt động cũng sẽ được huỷ và ca biến mất khỏi danh sách đang mở.`
       : 'Ca sẽ bị đóng và biến mất khỏi danh sách đang mở. Thao tác này chỉ áp dụng cho ca đã đăng và chưa bắt đầu.'

@@ -62,10 +62,14 @@ test('maps roster worker and booking lifecycle', () => {
     worker_display_name: 'Kem',
     worker_completed_shifts: 4,
     worker_school: null,
+    worker_recent_late_cancellations: 1,
+    worker_recent_no_shows: 2,
   })
 
   assert.equal(item.worker.displayName, 'Kem')
   assert.equal(item.worker.completedShifts, 4)
+  assert.equal(item.worker.recentLateCancellations, 1)
+  assert.equal(item.worker.recentNoShows, 2)
   assert.equal(item.booking.checkedOutAt, '2026-09-08T17:55:00.000Z')
 })
 
@@ -92,6 +96,17 @@ test('maps business shift edit errors into useful copy', () => {
   assert.equal(
     getBusinessErrorMessage(new Error('BUSINESS_NOT_VERIFIED')),
     'Nơi làm việc cần được xác minh trước khi đăng ca.',
+  )
+})
+
+test('maps business no-show errors into useful copy', () => {
+  assert.equal(
+    getBusinessErrorMessage(new Error('NO_SHOW_TOO_EARLY')),
+    'Chỉ có thể ghi nhận vắng mặt sau 30 phút kể từ giờ bắt đầu ca.',
+  )
+  assert.equal(
+    getBusinessErrorMessage(new Error('NO_SHOW_LOCKED')),
+    'Worker này đã có trạng thái tham gia nên không thể ghi nhận vắng mặt.',
   )
 })
 

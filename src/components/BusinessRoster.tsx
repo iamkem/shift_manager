@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import type { BusinessRosterItem, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCompletionState } from '../domain/businessCompletion.ts'
 import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
+import { getNoShowEligibility, summarizeReliability } from '../domain/reliability.ts'
 
 interface BusinessRosterProps {
   shift: BusinessShiftSummary
@@ -11,6 +13,8 @@ interface BusinessRosterProps {
   onBack: () => void
   onEdit: () => void
   onComplete: (item: BusinessRosterItem) => void
+  canMarkNoShow: boolean
+  onMarkNoShow: (item: BusinessRosterItem) => void
   onCancel: () => void
   onRetry: () => void
 }
@@ -31,10 +35,18 @@ export function BusinessRoster({
   onBack,
   onEdit,
   onComplete,
+  canMarkNoShow,
+  onMarkNoShow,
   onCancel,
   onRetry,
 }: BusinessRosterProps) {
-  const now = new Date()
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
+
   const canEdit = (
     ['draft', 'open', 'filled'].includes(shift.shift.status)
     && new Date(shift.shift.startsAt).getTime() > now.getTime()
@@ -97,6 +109,17 @@ export function BusinessRoster({
         <div className="business-roster-list">
           {items.map((item) => {
             const completion = getBusinessCompletionState(item.booking)
+            const noShowEligibility = getNoShowEligibility({
+              startsAt: shift.shift.startsAt,
+              bookingStatus: item.booking.status,
+              checkedInAt: item.booking.checkedInAt,
+              now,
+            })
+            const reliabilitySummary = summarizeReliability({
+              completedShifts: item.worker.completedShifts,
+              recentLateCancellations: item.worker.recentLateCancellations,
+              recentNoShows: item.worker.recentNoShows,
+            })
 
             return (
               <article className="business-worker-card" key={item.booking.id}>
@@ -106,10 +129,8 @@ export function BusinessRoster({
                   </div>
                   <div>
                     <h2>{item.worker.displayName}</h2>
-                    <p>
-                      {item.worker.completedShifts} ca đã hoàn thành
-                      {item.worker.school ? ` · ${item.worker.school}` : ''}
-                    </p>
+                    <p>{reliabilitySummary}</p>
+                    {item.worker.school ? <span className="business-worker-school">{item.worker.school}</span> : null}
                   </div>
                   <span className={`business-worker-status business-worker-status--${item.booking.status}`}>
                     {completion.label}
@@ -124,11 +145,18 @@ export function BusinessRoster({
 
                 <div className="business-worker-card__footer">
                   <p>{completion.detail}</p>
-                  {completion.canComplete ? (
-                    <button className="primary-button" type="button" onClick={() => onComplete(item)}>
-                      Xác nhận hoàn thành
-                    </button>
-                  ) : null}
+                  <div className="business-worker-card__actions">
+                    {completion.canComplete ? (
+                      <button className="primary-button" type="button" onClick={() => onComplete(item)}>
+                        Xác nhận hoàn thành
+                      </button>
+                    ) : null}
+                    {canMarkNoShow && noShowEligibility.allowed ? (
+                      <button className="danger-button" type="button" onClick={() => onMarkNoShow(item)}>
+                        Ghi nhận vắng mặt
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </article>
             )
