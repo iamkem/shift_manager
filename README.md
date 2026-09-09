@@ -8,9 +8,9 @@ Foundation repository for the ShiftHuế MVP: a hyperlocal short-shift marketpla
 
 Foundation base: `v0.1.0-foundation` (`93f768c`)
 
-Current working slice: **Reviews & Reports → Two-sided Trust Capture**.
+Current working slice: **Beta Analytics → Funnel Instrumentation**.
 
-Completed worker-shifts now support private two-sided feedback. Workers can review the workplace or report an issue; business owners/managers can review the worker or submit a private report. Reviews use simple human-readable sentiment + tags rather than star scores, stay editable for 72 hours from the first submission, then become fixed; reports remain independent and private.
+ShiftHuế now records a narrow first-party funnel without adding a third-party analytics SDK. Only feed views, shift-detail views, and booking-CTA activations are client events; booking/attendance/completion metrics continue to come from authoritative marketplace data. Admin-only aggregate RPCs expose funnel and beta metrics for later operational analysis, while no analytics dashboard UI is included yet.
 
 ## Stack
 
@@ -82,7 +82,11 @@ VITE_SUPABASE_ANON_KEY=...
 - Workers can privately report business issues and owners/managers can privately report worker issues; one report is allowed per booking + actor side, with no automatic reliability penalty or suspension.
 - Review/report authorization is RPC-owned, validates legitimate dual-role accounts through `p_actor_side`, and derives the target side server-side rather than trusting client target IDs.
 - Worker `Ca của tôi` and business roster expose only the current side's own review/report state; cross-side review content remains hidden.
-- Node test coverage for booking guards, attendance windows, cancellation/reliability rules, trust validation, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
+- First-party beta analytics records only `feed_viewed`, `shift_viewed`, and `booking_cta_clicked`, with a random browser session that rotates after 30 minutes of inactivity.
+- Analytics writes are best-effort and never block navigation, auth, booking, or attendance flows; raw `analytics_events` rows are not directly readable by normal clients.
+- `shift_bookings.completed_at` stores exact future completion time and `shifts.published_at` stores first publication time; historical beta rows use conservative backfills where source timestamps exist.
+- Admin-only `get_beta_funnel()` and `get_beta_metrics()` provide the stable funnel plus completed worker-shifts, conversion, reliability, fill-rate, and repeat-behavior metrics without adding an analytics dashboard yet.
+- Node test coverage for analytics session/event contracts, booking guards, attendance windows, cancellation/reliability rules, trust validation, business completion rules, business shift validation, auth validation, Supabase/business row mapping, and user-facing error copy.
 - Mobile booking bar, auth bottom sheet, attendance confirmation sheet, responsive My Shifts, and responsive Business views.
 
 Migrations applied to the linked ShiftHue Supabase project:
@@ -100,6 +104,7 @@ Migrations applied to the linked ShiftHue Supabase project:
 - `supabase/migrations/20260909050000_beta_test_no_show_window.sql` — beta-only no-show E2E fixture
 - `supabase/migrations/20260909070000_reviews_reports.sql` — private review/report tables, server-authorized writes, and side-scoped read state
 - `supabase/migrations/20260909080000_review_edit_window.sql` — locks review edits after 72 hours while keeping private reports available
+- `supabase/migrations/20260909090000_beta_analytics.sql` — first-party event storage, completion/publication timestamps, and admin-only funnel + beta metric RPCs
 
 The beta-only migrations exist to preserve remote migration history and should be replaced/cleaned up before public beta data is introduced.
 
@@ -107,10 +112,10 @@ The beta-only migrations exist to preserve remote migration history and should b
 
 Close the remaining beta-operational gaps:
 
-1. Analytics events for feed → booking → attendance → completed worker-shift before public beta.
-2. Proper Business onboarding/invite instead of beta/manual membership setup.
-3. Waitlist/backup behavior for cancelled slots if beta demand shows frequent full-then-cancelled shifts.
-4. Admin moderation/concierge tooling for private reports after enough real beta cases exist.
+1. Proper Business onboarding/invite instead of beta/manual membership setup.
+2. Waitlist/backup behavior for cancelled slots if beta demand shows frequent full-then-cancelled shifts.
+3. Admin moderation/concierge tooling for private reports after enough real beta cases exist.
+4. Add an analytics dashboard only after real beta data makes the required views clear.
 
 ## MVP principles
 
