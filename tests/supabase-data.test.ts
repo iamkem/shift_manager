@@ -84,6 +84,31 @@ test('maps worker reliability fields from booking rows', () => {
   assert.equal(item.booking.isLateCancellation, true)
 })
 
+test('maps worker-authored trust state from completed booking rows', () => {
+  const item = mapMyBookingRow({
+    booking_id: 'booking-3',
+    booking_status: 'completed',
+    booked_at: '2026-09-08T12:00:00.000Z',
+    confirmed_at: '2026-09-08T13:00:00.000Z',
+    checked_in_at: '2026-09-10T10:20:00.000Z',
+    checked_out_at: '2026-09-10T14:55:00.000Z',
+    cancelled_at: null,
+    cancellation_source: null,
+    is_late_cancellation: false,
+    no_show_at: null,
+    review_sentiment: 'good',
+    review_tags: ['paid_as_agreed'],
+    review_comment: 'Thanh toán nhanh.',
+    has_report: true,
+    ...openShiftRow,
+  })
+
+  assert.equal(item.booking.trust?.review?.sentiment, 'good')
+  assert.deepEqual(item.booking.trust?.review?.tags, ['paid_as_agreed'])
+  assert.equal(item.booking.trust?.review?.comment, 'Thanh toán nhanh.')
+  assert.equal(item.booking.trust?.hasReport, true)
+})
+
 test('maps worker cancellation errors into useful copy', () => {
   assert.equal(
     getCancellationErrorMessage(new Error('CANCELLATION_LOCKED')),

@@ -7,6 +7,7 @@ import type {
   ShiftStatus,
 } from '../domain/models.ts'
 import type { ShiftMutationInput } from '../domain/businessShiftForm.ts'
+import type { ReviewSentiment } from '../domain/trust.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface BusinessMembershipRow {
@@ -49,6 +50,10 @@ export interface BusinessRosterRow {
   worker_school: string | null
   worker_recent_late_cancellations: number
   worker_recent_no_shows: number
+  review_sentiment?: ReviewSentiment | null
+  review_tags?: string[] | null
+  review_comment?: string | null
+  has_report?: boolean
 }
 
 export interface BusinessMembership {
@@ -125,6 +130,16 @@ export function mapBusinessRosterRow(row: BusinessRosterRow): BusinessRosterItem
       confirmedAt: row.confirmed_at ?? undefined,
       checkedInAt: row.checked_in_at ?? undefined,
       checkedOutAt: row.checked_out_at ?? undefined,
+      trust: {
+        review: row.review_sentiment
+          ? {
+              sentiment: row.review_sentiment,
+              tags: row.review_tags ?? [],
+              comment: row.review_comment ?? undefined,
+            }
+          : undefined,
+        hasReport: Boolean(row.has_report),
+      },
     },
     worker: {
       id: row.worker_id,

@@ -1,4 +1,5 @@
 import type { Business, BookingStatus, JobType, Shift, ShiftBooking, ShiftStatus } from '../domain/models.ts'
+import type { ReviewSentiment } from '../domain/trust.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface OpenShiftRow {
@@ -32,6 +33,10 @@ export interface MyBookingRow extends OpenShiftRow {
   cancellation_source: 'worker' | 'business' | 'admin' | null
   is_late_cancellation: boolean
   no_show_at: string | null
+  review_sentiment?: ReviewSentiment | null
+  review_tags?: string[] | null
+  review_comment?: string | null
+  has_report?: boolean
 }
 
 export interface ShiftFeedItem {
@@ -89,6 +94,16 @@ export function mapMyBookingRow(row: MyBookingRow): MyBookingItem {
       cancellationSource: row.cancellation_source ?? undefined,
       isLateCancellation: row.is_late_cancellation,
       noShowAt: row.no_show_at ?? undefined,
+      trust: {
+        review: row.review_sentiment
+          ? {
+              sentiment: row.review_sentiment,
+              tags: row.review_tags ?? [],
+              comment: row.review_comment ?? undefined,
+            }
+          : undefined,
+        hasReport: Boolean(row.has_report),
+      },
     },
   }
 }

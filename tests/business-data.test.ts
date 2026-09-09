@@ -73,6 +73,31 @@ test('maps roster worker and booking lifecycle', () => {
   assert.equal(item.booking.checkedOutAt, '2026-09-08T17:55:00.000Z')
 })
 
+test('maps business-authored trust state from roster rows', () => {
+  const item = mapBusinessRosterRow({
+    booking_id: 'booking-2',
+    booking_status: 'completed',
+    booked_at: '2026-09-08T10:00:00.000Z',
+    confirmed_at: '2026-09-08T11:00:00.000Z',
+    checked_in_at: '2026-09-08T13:45:00.000Z',
+    checked_out_at: '2026-09-08T17:55:00.000Z',
+    worker_id: 'worker-1',
+    worker_display_name: 'Kem',
+    worker_completed_shifts: 4,
+    worker_school: null,
+    worker_recent_late_cancellations: 1,
+    worker_recent_no_shows: 2,
+    review_sentiment: 'okay',
+    review_tags: ['on_time'],
+    review_comment: null,
+    has_report: false,
+  })
+
+  assert.equal(item.booking.trust?.review?.sentiment, 'okay')
+  assert.deepEqual(item.booking.trust?.review?.tags, ['on_time'])
+  assert.equal(item.booking.trust?.hasReport, false)
+})
+
 test('maps business completion errors into useful copy', () => {
   assert.equal(
     getBusinessErrorMessage(new Error('CHECK_OUT_REQUIRED')),
