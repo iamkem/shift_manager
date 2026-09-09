@@ -1,3 +1,5 @@
+import type { BookingTrustState } from './trust.ts'
+
 export type UserRole = 'worker' | 'business' | 'admin'
 
 export type JobType =
@@ -64,4 +66,5 @@ export interface ShiftBooking {
   cancellationSource?: 'worker' | 'business' | 'admin'
   isLateCancellation?: boolean
   noShowAt?: string
+  trust?: BookingTrustState
 }
