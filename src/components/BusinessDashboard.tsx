@@ -16,6 +16,7 @@ interface BusinessDashboardProps {
   onRetry: () => void
   incomingInvites?: BusinessIncomingInvite[]
   acceptingInviteId?: string | null
+  incomingInviteErrorMessage?: string | null
   onAcceptInvite?: (invite: BusinessIncomingInvite) => void
   teamPanel?: ReactNode
 }
@@ -47,6 +48,7 @@ export function BusinessDashboard({
   onRetry,
   incomingInvites = [],
   acceptingInviteId = null,
+  incomingInviteErrorMessage,
   onAcceptInvite,
   teamPanel,
 }: BusinessDashboardProps) {
@@ -118,6 +120,7 @@ export function BusinessDashboard({
         <BusinessIncomingInvites
           invites={incomingInvites}
           acceptingInviteId={acceptingInviteId}
+          errorMessage={incomingInviteErrorMessage}
           onAccept={onAcceptInvite}
         />
       ) : null}

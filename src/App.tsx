@@ -3,10 +3,15 @@ import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
 import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
 import { BusinessCompletionModal } from './components/BusinessCompletionModal.tsx'
-import { CancellationModal } from './components/CancellationModal.tsx'
+import { BusinessCreateModal } from './components/BusinessCreateModal.tsx'
 import { BusinessDashboard } from './components/BusinessDashboard.tsx'
+import { BusinessInviteModal } from './components/BusinessInviteModal.tsx'
+import { BusinessOnboarding } from './components/BusinessOnboarding.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
+import { BusinessTeamActionModal, type BusinessTeamAction } from './components/BusinessTeamActionModal.tsx'
+import { BusinessTeamPanel } from './components/BusinessTeamPanel.tsx'
+import { CancellationModal } from './components/CancellationModal.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
 import { ReviewModal } from './components/ReviewModal.tsx'
@@ -25,6 +30,20 @@ import {
   type BusinessShiftSummary,
 } from './data/businessData.ts'
 import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
+import {
+  acceptBusinessInvite,
+  createBusiness,
+  fetchBusinessPendingInvites,
+  fetchBusinessTeam,
+  fetchMyBusinessInvites,
+  getBusinessOnboardingErrorMessage,
+  inviteBusinessManager,
+  removeBusinessManager,
+  revokeBusinessInvite,
+  type BusinessIncomingInvite,
+  type BusinessPendingInvite,
+  type BusinessTeamMember,
+} from './data/businessOnboardingData.ts'
 import {
   bookShift,
   cancelWorkerBooking,
@@ -51,6 +70,11 @@ import {
 import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
 import { getWorkerCancellationState } from './domain/cancellation.ts'
+import {
+  filterBusinessOperatorMemberships,
+  getBusinessCapabilities,
+  type BusinessCreateValues,
+} from './domain/businessOnboarding.ts'
 import {
   toShiftMutationInput,
   type BusinessShiftFormValues,
@@ -168,6 +192,23 @@ export function App() {
   const [businessCancellationError, setBusinessCancellationError] = useState<string | null>(null)
   const [businessShiftEditorSubmitting, setBusinessShiftEditorSubmitting] = useState(false)
   const [businessShiftEditorError, setBusinessShiftEditorError] = useState<string | null>(null)
+  const [incomingBusinessInvites, setIncomingBusinessInvites] = useState<BusinessIncomingInvite[]>([])
+  const [incomingBusinessInvitesLoading, setIncomingBusinessInvitesLoading] = useState(false)
+  const [incomingBusinessInvitesError, setIncomingBusinessInvitesError] = useState<string | null>(null)
+  const [acceptingBusinessInviteId, setAcceptingBusinessInviteId] = useState<string | null>(null)
+  const [businessCreateOpen, setBusinessCreateOpen] = useState(false)
+  const [businessCreateSubmitting, setBusinessCreateSubmitting] = useState(false)
+  const [businessCreateError, setBusinessCreateError] = useState<string | null>(null)
+  const [businessTeam, setBusinessTeam] = useState<BusinessTeamMember[]>([])
+  const [businessTeamLoading, setBusinessTeamLoading] = useState(false)
+  const [businessTeamError, setBusinessTeamError] = useState<string | null>(null)
+  const [businessPendingInvites, setBusinessPendingInvites] = useState<BusinessPendingInvite[]>([])
+  const [businessInviteOpen, setBusinessInviteOpen] = useState(false)
+  const [businessInviteSubmitting, setBusinessInviteSubmitting] = useState(false)
+  const [businessInviteError, setBusinessInviteError] = useState<string | null>(null)
+  const [businessTeamAction, setBusinessTeamAction] = useState<BusinessTeamAction | null>(null)
+  const [businessTeamActionSubmitting, setBusinessTeamActionSubmitting] = useState(false)
+  const [businessTeamActionError, setBusinessTeamActionError] = useState<string | null>(null)
   const [trustReviewTarget, setTrustReviewTarget] = useState<TrustTarget | null>(null)
   const [trustReviewSubmitting, setTrustReviewSubmitting] = useState(false)
   const [trustReviewError, setTrustReviewError] = useState<string | null>(null)
@@ -203,18 +244,52 @@ export function App() {
     setBusinessMembershipsLoading(true)
     try {
       const memberships = await fetchMyBusinesses()
+      const operators = filterBusinessOperatorMemberships(memberships)
       setBusinessMemberships(memberships)
       setSelectedBusinessId((current) => {
-        if (current && memberships.some((membership) => membership.business.id === current)) {
+        if (current && operators.some((membership) => membership.business.id === current)) {
           return current
         }
-        return memberships[0]?.business.id ?? null
+        return operators[0]?.business.id ?? null
       })
+      return memberships
     } catch {
       setBusinessMemberships([])
       setSelectedBusinessId(null)
+      return []
     } finally {
       setBusinessMembershipsLoading(false)
+    }
+  }, [])
+
+  const refreshIncomingBusinessInvites = useCallback(async () => {
+    setIncomingBusinessInvitesLoading(true)
+    setIncomingBusinessInvitesError(null)
+    try {
+      setIncomingBusinessInvites(await fetchMyBusinessInvites())
+    } catch (error) {
+      setIncomingBusinessInvitesError(getBusinessOnboardingErrorMessage(error))
+    } finally {
+      setIncomingBusinessInvitesLoading(false)
+    }
+  }, [])
+
+  const refreshBusinessTeamData = useCallback(async (businessId: string) => {
+    setBusinessTeamLoading(true)
+    setBusinessTeamError(null)
+    try {
+      const [team, pendingInvites] = await Promise.all([
+        fetchBusinessTeam(businessId),
+        fetchBusinessPendingInvites(businessId),
+      ])
+      setBusinessTeam(team)
+      setBusinessPendingInvites(pendingInvites)
+    } catch (error) {
+      setBusinessTeam([])
+      setBusinessPendingInvites([])
+      setBusinessTeamError(getBusinessOnboardingErrorMessage(error))
+    } finally {
+      setBusinessTeamLoading(false)
     }
   }, [])
 
@@ -274,11 +349,18 @@ export function App() {
       setSelectedBusinessId(null)
       setBusinessShifts([])
       setBusinessRoster([])
+      setIncomingBusinessInvites([])
+      setBusinessTeam([])
+      setBusinessPendingInvites([])
       return
     }
 
-    void Promise.all([refreshMyBookings(), refreshBusinessMemberships()])
-  }, [refreshBusinessMemberships, refreshMyBookings, session])
+    void Promise.all([
+      refreshMyBookings(),
+      refreshBusinessMemberships(),
+      refreshIncomingBusinessInvites(),
+    ])
+  }, [refreshBusinessMemberships, refreshIncomingBusinessInvites, refreshMyBookings, session])
 
   const isBusinessCreateRoute = pathname === '/business/shifts/new'
   const businessEditMatch = pathname.match(/^\/business\/shifts\/([^/]+)\/edit$/)
@@ -287,30 +369,61 @@ export function App() {
   const businessRosterShiftId = businessRosterMatch?.[1] ?? null
   const businessContextShiftId = businessEditShiftId ?? businessRosterShiftId
 
-  useEffect(() => {
-    if (!session || !selectedBusinessId || !pathname.startsWith('/business')) return
-    void refreshBusinessShifts(selectedBusinessId)
-  }, [pathname, refreshBusinessShifts, selectedBusinessId, session])
+  const operatorMemberships = useMemo(
+    () => filterBusinessOperatorMemberships(businessMemberships),
+    [businessMemberships],
+  )
+
+  const selectedBusinessMembership = useMemo(
+    () => operatorMemberships.find((membership) => membership.business.id === selectedBusinessId)
+      ?? operatorMemberships[0],
+    [operatorMemberships, selectedBusinessId],
+  )
+
+  const selectedBusinessCapabilities = useMemo(
+    () => selectedBusinessMembership
+      ? getBusinessCapabilities({
+          memberRole: selectedBusinessMembership.memberRole,
+          isVerified: selectedBusinessMembership.business.isVerified,
+        })
+      : null,
+    [selectedBusinessMembership],
+  )
 
   useEffect(() => {
-    if (!session || !businessRosterShiftId) {
+    if (
+      !session
+      || !selectedBusinessId
+      || !pathname.startsWith('/business')
+      || !selectedBusinessCapabilities?.canOperate
+    ) return
+    void refreshBusinessShifts(selectedBusinessId)
+  }, [pathname, refreshBusinessShifts, selectedBusinessCapabilities?.canOperate, selectedBusinessId, session])
+
+  useEffect(() => {
+    if (!session || !businessRosterShiftId || !selectedBusinessCapabilities?.canOperate) {
       setBusinessRoster([])
       return
     }
     void refreshBusinessRoster(businessRosterShiftId)
-  }, [businessRosterShiftId, refreshBusinessRoster, session])
+  }, [businessRosterShiftId, refreshBusinessRoster, selectedBusinessCapabilities?.canOperate, session])
+
+  useEffect(() => {
+    if (!session || !selectedBusinessId || !selectedBusinessCapabilities?.canManageTeam) {
+      setBusinessTeam([])
+      setBusinessPendingInvites([])
+      setBusinessTeamError(null)
+      return
+    }
+
+    void refreshBusinessTeamData(selectedBusinessId)
+  }, [refreshBusinessTeamData, selectedBusinessCapabilities?.canManageTeam, selectedBusinessId, session])
 
   const selectedBusinessShift = useMemo(
     () => businessContextShiftId
       ? businessShifts.find((item) => item.shift.id === businessContextShiftId)
       : undefined,
     [businessContextShiftId, businessShifts],
-  )
-
-  const selectedBusinessMembership = useMemo(
-    () => businessMemberships.find((membership) => membership.business.id === selectedBusinessId)
-      ?? businessMemberships[0],
-    [businessMemberships, selectedBusinessId],
   )
 
   const selectedItem = useMemo(() => {
@@ -646,6 +759,84 @@ export function App() {
     }
   }
 
+  async function handleCreateBusiness(values: BusinessCreateValues) {
+    setBusinessCreateSubmitting(true)
+    setBusinessCreateError(null)
+
+    try {
+      const businessId = await createBusiness(values)
+      await Promise.all([
+        refreshBusinessMemberships(),
+        refreshFeed(),
+      ])
+      setSelectedBusinessId(businessId)
+      setBusinessShifts([])
+      setBusinessCreateOpen(false)
+      navigate('/business')
+    } catch (error) {
+      setBusinessCreateError(getBusinessOnboardingErrorMessage(error))
+    } finally {
+      setBusinessCreateSubmitting(false)
+    }
+  }
+
+  async function handleAcceptBusinessInvite(invite: BusinessIncomingInvite) {
+    setAcceptingBusinessInviteId(invite.id)
+    setIncomingBusinessInvitesError(null)
+
+    try {
+      const businessId = await acceptBusinessInvite(invite.id)
+      await Promise.all([
+        refreshIncomingBusinessInvites(),
+        refreshBusinessMemberships(),
+        refreshFeed(),
+      ])
+      setSelectedBusinessId(businessId)
+      setBusinessShifts([])
+      navigate('/business')
+    } catch (error) {
+      setIncomingBusinessInvitesError(getBusinessOnboardingErrorMessage(error))
+    } finally {
+      setAcceptingBusinessInviteId(null)
+    }
+  }
+
+  async function handleInviteBusinessManager(email: string) {
+    if (!selectedBusinessId) return
+
+    setBusinessInviteSubmitting(true)
+    setBusinessInviteError(null)
+    try {
+      await inviteBusinessManager(selectedBusinessId, email)
+      await refreshBusinessTeamData(selectedBusinessId)
+      setBusinessInviteOpen(false)
+    } catch (error) {
+      setBusinessInviteError(getBusinessOnboardingErrorMessage(error))
+    } finally {
+      setBusinessInviteSubmitting(false)
+    }
+  }
+
+  async function handleConfirmBusinessTeamAction() {
+    if (!selectedBusinessId || !businessTeamAction) return
+
+    setBusinessTeamActionSubmitting(true)
+    setBusinessTeamActionError(null)
+    try {
+      if (businessTeamAction.kind === 'revoke_invite') {
+        await revokeBusinessInvite(businessTeamAction.inviteId)
+      } else {
+        await removeBusinessManager(selectedBusinessId, businessTeamAction.managerUserId)
+      }
+      await refreshBusinessTeamData(selectedBusinessId)
+      setBusinessTeamAction(null)
+    } catch (error) {
+      setBusinessTeamActionError(getBusinessOnboardingErrorMessage(error))
+    } finally {
+      setBusinessTeamActionSubmitting(false)
+    }
+  }
+
   async function handleSignOut() {
     try {
       await getSupabaseClient().auth.signOut()
@@ -662,6 +853,15 @@ export function App() {
       setWorkerCancellationItem(null)
       setBusinessCancellationShift(null)
       setBusinessShiftEditorError(null)
+      setIncomingBusinessInvites([])
+      setBusinessCreateOpen(false)
+      setBusinessCreateError(null)
+      setBusinessTeam([])
+      setBusinessPendingInvites([])
+      setBusinessInviteOpen(false)
+      setBusinessInviteError(null)
+      setBusinessTeamAction(null)
+      setBusinessTeamActionError(null)
       setTrustReviewTarget(null)
       setTrustReportTarget(null)
       navigate('/')
@@ -691,15 +891,13 @@ export function App() {
               >
                 Ca của tôi
               </button>
-              {businessMemberships.length > 0 ? (
-                <button
-                  className={pathname.startsWith('/business') ? 'topbar-link topbar-link--active' : 'topbar-link'}
-                  type="button"
-                  onClick={() => navigate('/business')}
-                >
-                  Doanh nghiệp
-                </button>
-              ) : null}
+              <button
+                className={pathname.startsWith('/business') ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                type="button"
+                onClick={() => navigate('/business')}
+              >
+                Doanh nghiệp
+              </button>
               <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
                 <span>{session.user.email?.charAt(0).toUpperCase() ?? 'W'}</span>
                 <span className="account-button__label">Đăng xuất</span>
@@ -743,24 +941,72 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Dành cho nơi làm việc</p>
             <h1>Đăng nhập để quản lý ca.</h1>
-            <p>Tài khoản được cấp quyền doanh nghiệp sẽ thấy dashboard và roster tại đây.</p>
+            <p>Một tài khoản ShiftHuế có thể vừa tìm ca vừa quản lý nơi làm việc.</p>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
-        ) : businessMembershipsLoading ? (
+        ) : businessMembershipsLoading || incomingBusinessInvitesLoading ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Khu vực doanh nghiệp</p>
             <h1>Đang tải nơi làm việc…</h1>
           </main>
+        ) : operatorMemberships.length === 0 ? (
+          <BusinessOnboarding
+            incomingInvites={incomingBusinessInvites}
+            acceptingInviteId={acceptingBusinessInviteId}
+            inviteErrorMessage={incomingBusinessInvitesError}
+            onCreateBusiness={() => {
+              setBusinessCreateError(null)
+              setBusinessCreateOpen(true)
+            }}
+            onAcceptInvite={(invite) => void handleAcceptBusinessInvite(invite)}
+          />
         ) : (
           <BusinessDashboard
-            memberships={businessMemberships}
+            memberships={operatorMemberships}
             selectedBusinessId={selectedBusinessId}
             shifts={businessShifts}
             loading={businessShiftsLoading}
             errorMessage={businessShiftsError}
+            incomingInvites={incomingBusinessInvites}
+            acceptingInviteId={acceptingBusinessInviteId}
+            incomingInviteErrorMessage={incomingBusinessInvitesError}
+            onAcceptInvite={(invite) => void handleAcceptBusinessInvite(invite)}
+            teamPanel={selectedBusinessCapabilities?.canManageTeam ? (
+              <BusinessTeamPanel
+                team={businessTeam}
+                pendingInvites={businessPendingInvites}
+                loading={businessTeamLoading}
+                errorMessage={businessTeamError}
+                onInvite={() => {
+                  setBusinessInviteError(null)
+                  setBusinessInviteOpen(true)
+                }}
+                onRevokeInvite={(invite) => {
+                  setBusinessTeamActionError(null)
+                  setBusinessTeamAction({
+                    kind: 'revoke_invite',
+                    inviteId: invite.id,
+                    label: invite.invitedEmail,
+                  })
+                }}
+                onRemoveManager={(member) => {
+                  setBusinessTeamActionError(null)
+                  setBusinessTeamAction({
+                    kind: 'remove_manager',
+                    managerUserId: member.userId,
+                    label: member.displayName,
+                  })
+                }}
+                onRetry={() => {
+                  if (selectedBusinessId) void refreshBusinessTeamData(selectedBusinessId)
+                }}
+              />
+            ) : undefined}
             onSelectBusiness={(businessId) => {
               setSelectedBusinessId(businessId)
               setBusinessShifts([])
+              setBusinessTeam([])
+              setBusinessPendingInvites([])
             }}
             onOpenShift={(shiftId) => navigate(`/business/shifts/${shiftId}`)}
             onCreateShift={() => {
@@ -784,7 +1030,7 @@ export function App() {
             <p className="eyebrow">Tạo ca mới</p>
             <h1>Đang tải nơi làm việc…</h1>
           </main>
-        ) : selectedBusinessMembership ? (
+        ) : selectedBusinessMembership && selectedBusinessCapabilities?.canOperate ? (
           <BusinessShiftEditor
             membership={selectedBusinessMembership}
             isSubmitting={businessShiftEditorSubmitting}
@@ -806,7 +1052,7 @@ export function App() {
             <h1>Đăng nhập để chỉnh ca.</h1>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
-        ) : selectedBusinessShift && selectedBusinessMembership ? (
+        ) : selectedBusinessShift && selectedBusinessMembership && selectedBusinessCapabilities?.canOperate ? (
           <BusinessShiftEditor
             membership={selectedBusinessMembership}
             shift={selectedBusinessShift}
@@ -834,7 +1080,7 @@ export function App() {
             <h1>Đăng nhập để xem roster.</h1>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
-        ) : selectedBusinessShift ? (
+        ) : selectedBusinessShift && selectedBusinessCapabilities?.canOperate ? (
           <BusinessRoster
             shift={selectedBusinessShift}
             items={businessRoster}
@@ -846,9 +1092,9 @@ export function App() {
               navigate(`/business/shifts/${businessRosterShiftId}/edit`)
             }}
             onComplete={handleBusinessCompletionRequest}
-            canMarkNoShow={['owner', 'manager'].includes(selectedBusinessMembership?.memberRole ?? '')}
+            canMarkNoShow={Boolean(selectedBusinessCapabilities?.canOperate)}
             onMarkNoShow={handleBusinessNoShowRequest}
-            canManageTrust={['owner', 'manager'].includes(selectedBusinessMembership?.memberRole ?? '')}
+            canManageTrust={Boolean(selectedBusinessCapabilities?.canOperate)}
             onReview={handleBusinessReviewRequest}
             onReport={handleBusinessReportRequest}
             onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
@@ -894,6 +1140,50 @@ export function App() {
         <AuthModal
           onClose={() => setAuthOpen(false)}
           onAuthenticated={handleAuthenticated}
+        />
+      ) : null}
+
+      {businessCreateOpen ? (
+        <BusinessCreateModal
+          isSubmitting={businessCreateSubmitting}
+          errorMessage={businessCreateError}
+          onClose={() => {
+            if (!businessCreateSubmitting) {
+              setBusinessCreateOpen(false)
+              setBusinessCreateError(null)
+            }
+          }}
+          onSubmit={(values) => void handleCreateBusiness(values)}
+        />
+      ) : null}
+
+      {businessInviteOpen && selectedBusinessMembership ? (
+        <BusinessInviteModal
+          businessName={selectedBusinessMembership.business.name}
+          isSubmitting={businessInviteSubmitting}
+          errorMessage={businessInviteError}
+          onClose={() => {
+            if (!businessInviteSubmitting) {
+              setBusinessInviteOpen(false)
+              setBusinessInviteError(null)
+            }
+          }}
+          onSubmit={(email) => void handleInviteBusinessManager(email)}
+        />
+      ) : null}
+
+      {businessTeamAction ? (
+        <BusinessTeamActionModal
+          action={businessTeamAction}
+          isSubmitting={businessTeamActionSubmitting}
+          errorMessage={businessTeamActionError}
+          onClose={() => {
+            if (!businessTeamActionSubmitting) {
+              setBusinessTeamAction(null)
+              setBusinessTeamActionError(null)
+            }
+          }}
+          onConfirm={() => void handleConfirmBusinessTeamAction()}
         />
       ) : null}
 

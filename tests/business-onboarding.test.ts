@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  filterBusinessOperatorMemberships,
   getBusinessCapabilities,
   isBusinessInviteExpired,
   isBusinessOperatorRole,
@@ -40,6 +41,13 @@ test('legacy member is not a beta business operator', () => {
 
 test('manager invite email is normalized', () => {
   assert.equal(normalizeManagerInviteEmail('  Manager@Example.COM '), 'manager@example.com')
+})
+
+test('legacy member membership is excluded from beta operator workplaces', () => {
+  assert.deepEqual(filterBusinessOperatorMemberships([
+    { id: 'a', memberRole: 'member' },
+    { id: 'b', memberRole: 'manager' },
+  ]), [{ id: 'b', memberRole: 'manager' }])
 })
 
 test('invite is expired at its exact server deadline', () => {

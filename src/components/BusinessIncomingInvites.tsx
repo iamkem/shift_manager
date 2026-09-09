@@ -4,6 +4,7 @@ import { isBusinessInviteExpired } from '../domain/businessOnboarding.ts'
 interface BusinessIncomingInvitesProps {
   invites: BusinessIncomingInvite[]
   acceptingInviteId: string | null
+  errorMessage?: string | null
   onAccept: (invite: BusinessIncomingInvite) => void
 }
 
@@ -19,6 +20,7 @@ function formatInviteExpiry(expiresAt: string) {
 export function BusinessIncomingInvites({
   invites,
   acceptingInviteId,
+  errorMessage,
   onAccept,
 }: BusinessIncomingInvitesProps) {
   if (invites.length === 0) return null
@@ -31,6 +33,8 @@ export function BusinessIncomingInvites({
           <h2>Tham gia nơi làm việc</h2>
         </div>
       </div>
+
+      {errorMessage ? <p className="form-message form-message--error">{errorMessage}</p> : null}
 
       <div className="business-invite-list">
         {invites.map((invite) => {

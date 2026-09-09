@@ -4,6 +4,7 @@ import { BusinessIncomingInvites } from './BusinessIncomingInvites.tsx'
 interface BusinessOnboardingProps {
   incomingInvites: BusinessIncomingInvite[]
   acceptingInviteId: string | null
+  inviteErrorMessage?: string | null
   onCreateBusiness: () => void
   onAcceptInvite: (invite: BusinessIncomingInvite) => void
 }
@@ -11,6 +12,7 @@ interface BusinessOnboardingProps {
 export function BusinessOnboarding({
   incomingInvites,
   acceptingInviteId,
+  inviteErrorMessage,
   onCreateBusiness,
   onAcceptInvite,
 }: BusinessOnboardingProps) {
@@ -32,6 +34,7 @@ export function BusinessOnboarding({
       <BusinessIncomingInvites
         invites={incomingInvites}
         acceptingInviteId={acceptingInviteId}
+        errorMessage={inviteErrorMessage}
         onAccept={onAcceptInvite}
       />
     </main>

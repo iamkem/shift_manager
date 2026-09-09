@@ -18,6 +18,10 @@ export function isBusinessOperatorRole(role: string): role is BusinessOperatorRo
   return role === 'owner' || role === 'manager'
 }
 
+export function filterBusinessOperatorMemberships<T extends { memberRole: string }>(items: T[]): T[] {
+  return items.filter((item) => isBusinessOperatorRole(item.memberRole))
+}
+
 export function getBusinessCapabilities({
   memberRole,
   isVerified,
