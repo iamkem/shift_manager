@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
 import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
@@ -24,6 +24,7 @@ import {
   type BusinessRosterItem,
   type BusinessShiftSummary,
 } from './data/businessData.ts'
+import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
 import {
   bookShift,
   cancelWorkerBooking,
@@ -43,6 +44,10 @@ import {
   getTrustErrorMessage,
   saveBookingReview,
 } from './data/trustData.ts'
+import {
+  getBookingCtaAnalyticsEvent,
+  resolveRouteAnalyticsEvent,
+} from './domain/analytics.ts'
 import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
 import { getWorkerCancellationState } from './domain/cancellation.ts'
@@ -122,6 +127,7 @@ function usePathname() {
 
 export function App() {
   const { pathname, navigate } = usePathname()
+  const analyticsRouteKeyRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
   const [filter, setFilter] = useState<ShiftFilter>('all')
@@ -316,6 +322,18 @@ export function App() {
       ?? myBookings.find((item) => item.shift.id === id)
   }, [feedItems, myBookings, pathname])
 
+  useEffect(() => {
+    const resolved = resolveRouteAnalyticsEvent({
+      previousKey: analyticsRouteKeyRef.current,
+      pathname,
+      feedReady: !feedLoading && !feedError,
+      shiftId: selectedItem?.shift.id,
+    })
+
+    analyticsRouteKeyRef.current = resolved.nextKey
+    if (resolved.event) trackAnalyticsEventBestEffort(resolved.event)
+  }, [feedError, feedLoading, pathname, selectedItem?.shift.id])
+
   const ownBookingRecords = useMemo(
     () => myBookings.map((item) => item.booking),
     [myBookings],
@@ -330,6 +348,7 @@ export function App() {
 
   function handleBookRequest(item: ShiftFeedItem) {
     setBookingError(null)
+    trackAnalyticsEventBestEffort(getBookingCtaAnalyticsEvent(item.shift.id))
     if (!session) {
       setPendingBooking(item)
       setAuthOpen(true)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   ANALYTICS_SESSION_TIMEOUT_MS,
+  getBookingCtaAnalyticsEvent,
   resolveAnalyticsSession,
   resolveRouteAnalyticsEvent,
 } from '../src/domain/analytics.ts'
@@ -67,4 +68,11 @@ test('leaving tracked routes clears route key so returning records a new activat
     pathname: '/my-shifts',
     feedReady: true,
   }), { nextKey: null })
+})
+
+test('booking CTA analytics contains only event name and shift id', () => {
+  assert.deepEqual(getBookingCtaAnalyticsEvent('shift-1'), {
+    eventName: 'booking_cta_clicked',
+    shiftId: 'shift-1',
+  })
 })

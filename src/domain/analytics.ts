@@ -29,6 +29,13 @@ export function resolveAnalyticsSession({
   }
 }
 
+export function getBookingCtaAnalyticsEvent(shiftId: string) {
+  return {
+    eventName: 'booking_cta_clicked' as const,
+    shiftId,
+  }
+}
+
 export function resolveRouteAnalyticsEvent({
   previousKey,
   pathname,
