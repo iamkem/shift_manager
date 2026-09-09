@@ -2624,6 +2624,182 @@ input:focus-visible {
   }
 }
 
+.business-onboarding-page {
+  display: grid;
+  gap: 28px;
+}
+
+.business-onboarding-hero,
+.business-invites,
+.business-team-panel {
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  background: var(--surface-color);
+  padding: 24px;
+}
+
+.business-onboarding-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.business-onboarding-hero h1,
+.business-form-modal h2,
+.business-team-action-modal h2 {
+  margin: 6px 0 10px;
+}
+
+.business-onboarding-hero p,
+.business-form-modal__intro,
+.business-form-modal__note,
+.business-team-action-modal p {
+  color: var(--muted-text-color);
+}
+
+.business-invite-list,
+.business-team-list,
+.business-team-invites {
+  display: grid;
+  gap: 12px;
+}
+
+.business-invite-card,
+.business-team-member,
+.business-team-invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 16px;
+  background: var(--background-color);
+}
+
+.business-invite-card h3 {
+  margin: 6px 0 4px;
+}
+
+.business-invite-card p,
+.business-invite-card small,
+.business-team-member span,
+.business-team-invite span,
+.business-team-invites p {
+  color: var(--muted-text-color);
+}
+
+.business-invite-card__role {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.verification-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted-text-color);
+  background: var(--background-color);
+}
+
+.business-form-modal,
+.business-team-action-modal {
+  position: relative;
+  width: min(520px, calc(100vw - 32px));
+  border-radius: 24px;
+  background: var(--surface-color);
+  padding: 28px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+}
+
+.business-form-modal__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.business-form-modal__form {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.business-form-modal__form label {
+  display: grid;
+  gap: 7px;
+}
+
+.business-form-modal__form label > span {
+  font-weight: 700;
+}
+
+.business-form-modal__note {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.business-team-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
+}
+
+.business-team-member > div:nth-child(2),
+.business-team-invite > div {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+
+.business-team-invites {
+  align-content: start;
+}
+
+.business-team-invites__heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.business-team-action-modal__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media (max-width: 720px) {
+  .business-onboarding-hero,
+  .business-invite-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .business-onboarding-hero .primary-button,
+  .business-invite-card .primary-button {
+    width: 100%;
+  }
+
+  .business-team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .business-form-modal,
+  .business-team-action-modal {
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 25px 18px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

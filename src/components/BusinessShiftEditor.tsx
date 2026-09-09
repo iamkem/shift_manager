@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
+import { getBusinessCapabilities } from '../domain/businessOnboarding.ts'
 import {
   getBusinessShiftFormError,
   shiftToBusinessShiftFormValues,
@@ -55,6 +56,11 @@ export function BusinessShiftEditor({
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const isPublished = shift?.shift.status === 'open' || shift?.shift.status === 'filled'
+  const capabilities = getBusinessCapabilities({
+    memberRole: membership.memberRole,
+    isVerified: membership.business.isVerified,
+  })
+  const canSubmitPrimary = isPublished || capabilities.canPublish
   const isLocked = Boolean(
     shift && (
       shift.shift.status === 'in_progress'
@@ -272,7 +278,9 @@ export function BusinessShiftEditor({
               <span>
                 {isPublished
                   ? 'Lưu thay đổi sẽ cập nhật thông tin ca đang đăng.'
-                  : 'Lưu nháp để hoàn thiện sau, hoặc đăng ca khi đã sẵn sàng.'}
+                  : capabilities.canPublish
+                    ? 'Lưu nháp để hoàn thiện sau, hoặc đăng ca khi đã sẵn sàng.'
+                    : 'Chờ ShiftHuế xác minh để đăng ca. Bạn vẫn có thể lưu nháp.'}
               </span>
             </div>
             <div className="business-editor-actions__buttons">
@@ -286,7 +294,7 @@ export function BusinessShiftEditor({
                   {isSubmitting ? 'Đang lưu…' : 'Lưu nháp'}
                 </button>
               ) : null}
-              <button className="primary-button" type="submit" disabled={isSubmitting}>
+              <button className="primary-button" type="submit" disabled={isSubmitting || !canSubmitPrimary}>
                 {isSubmitting
                   ? 'Đang lưu…'
                   : isPublished

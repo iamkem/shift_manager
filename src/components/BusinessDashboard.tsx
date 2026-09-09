@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
+import type { BusinessIncomingInvite } from '../data/businessOnboardingData.ts'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
+import { BusinessIncomingInvites } from './BusinessIncomingInvites.tsx'
 
 interface BusinessDashboardProps {
   memberships: BusinessMembership[]
@@ -11,6 +14,10 @@ interface BusinessDashboardProps {
   onOpenShift: (shiftId: string) => void
   onCreateShift: () => void
   onRetry: () => void
+  incomingInvites?: BusinessIncomingInvite[]
+  acceptingInviteId?: string | null
+  onAcceptInvite?: (invite: BusinessIncomingInvite) => void
+  teamPanel?: ReactNode
 }
 
 const memberRoleLabels: Record<string, string> = {
@@ -38,6 +45,10 @@ export function BusinessDashboard({
   onOpenShift,
   onCreateShift,
   onRetry,
+  incomingInvites = [],
+  acceptingInviteId = null,
+  onAcceptInvite,
+  teamPanel,
 }: BusinessDashboardProps) {
   const selectedMembership = memberships.find(
     (membership) => membership.business.id === selectedBusinessId,
@@ -71,7 +82,9 @@ export function BusinessDashboard({
             <h1>{selectedMembership.business.name}</h1>
             {selectedMembership.business.isVerified ? (
               <span className="verified-badge">✓ Đã xác minh</span>
-            ) : null}
+            ) : (
+              <span className="verification-pending-badge">Chờ xác minh</span>
+            )}
           </div>
           <p>
             {selectedMembership.business.address} · {memberRoleLabels[selectedMembership.memberRole] ?? selectedMembership.memberRole}
@@ -100,6 +113,14 @@ export function BusinessDashboard({
           </button>
         </div>
       </section>
+
+      {onAcceptInvite ? (
+        <BusinessIncomingInvites
+          invites={incomingInvites}
+          acceptingInviteId={acceptingInviteId}
+          onAccept={onAcceptInvite}
+        />
+      ) : null}
 
       <section className="business-metrics" aria-label="Tổng quan ca">
         <div>
@@ -174,6 +195,8 @@ export function BusinessDashboard({
           </div>
         )}
       </section>
+
+      {teamPanel}
     </main>
   )
 }
