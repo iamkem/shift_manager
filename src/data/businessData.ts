@@ -53,6 +53,7 @@ export interface BusinessRosterRow {
   review_sentiment?: ReviewSentiment | null
   review_tags?: string[] | null
   review_comment?: string | null
+  review_created_at?: string | null
   has_report?: boolean
 }
 
@@ -136,6 +137,7 @@ export function mapBusinessRosterRow(row: BusinessRosterRow): BusinessRosterItem
               sentiment: row.review_sentiment,
               tags: row.review_tags ?? [],
               comment: row.review_comment ?? undefined,
+              createdAt: row.review_created_at ?? undefined,
             }
           : undefined,
         hasReport: Boolean(row.has_report),

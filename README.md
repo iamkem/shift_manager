@@ -10,7 +10,7 @@ Foundation base: `v0.1.0-foundation` (`93f768c`)
 
 Current working slice: **Reviews & Reports → Two-sided Trust Capture**.
 
-Completed worker-shifts now support private two-sided feedback. Workers can review the workplace or report an issue; business owners/managers can review the worker or submit a private report. Reviews use simple human-readable sentiment + tags rather than star scores, while reports stay private and never change reliability or account access automatically.
+Completed worker-shifts now support private two-sided feedback. Workers can review the workplace or report an issue; business owners/managers can review the worker or submit a private report. Reviews use simple human-readable sentiment + tags rather than star scores, stay editable for 72 hours from the first submission, then become fixed; reports remain independent and private.
 
 ## Stack
 
@@ -78,7 +78,7 @@ VITE_SUPABASE_ANON_KEY=...
 - Worker cancellation stores `cancellation_source` and `is_late_cancellation`; cancellations inside 12 hours are surfaced as **Huỷ sát giờ**.
 - Owner/manager accounts can call `mark_business_no_show()` after a 30-minute grace period when a booked/confirmed worker never checked in.
 - Business roster reliability uses concrete 90-day signals: completed shifts, recent late cancellations, and recent no-shows. No synthetic reliability score is shown.
-- Completed bookings expose two-sided reviews using `Tốt / Ổn / Có vấn đề`, side-specific tags, and an optional comment; existing reviews can be edited during beta.
+- Completed bookings expose two-sided reviews using `Tốt / Ổn / Có vấn đề`, side-specific tags, and an optional comment; reviews can be edited for 72 hours from their original `created_at`, and edits never reset that window.
 - Workers can privately report business issues and owners/managers can privately report worker issues; one report is allowed per booking + actor side, with no automatic reliability penalty or suspension.
 - Review/report authorization is RPC-owned, validates legitimate dual-role accounts through `p_actor_side`, and derives the target side server-side rather than trusting client target IDs.
 - Worker `Ca của tôi` and business roster expose only the current side's own review/report state; cross-side review content remains hidden.
@@ -99,6 +99,7 @@ Migrations applied to the linked ShiftHue Supabase project:
 - `supabase/migrations/20260909020000_worker_reliability.sql` — late-cancellation classification, no-show RPC, and 90-day reliability signals
 - `supabase/migrations/20260909050000_beta_test_no_show_window.sql` — beta-only no-show E2E fixture
 - `supabase/migrations/20260909070000_reviews_reports.sql` — private review/report tables, server-authorized writes, and side-scoped read state
+- `supabase/migrations/20260909080000_review_edit_window.sql` — locks review edits after 72 hours while keeping private reports available
 
 The beta-only migrations exist to preserve remote migration history and should be replaced/cleaned up before public beta data is introduced.
 

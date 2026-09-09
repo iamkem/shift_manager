@@ -7,6 +7,7 @@ export interface BookingReviewState {
   sentiment: ReviewSentiment
   tags: string[]
   comment?: string
+  createdAt?: string
 }
 
 export interface BookingTrustState {
@@ -121,23 +122,34 @@ export function validateReportInput({
   return null
 }
 
-export function getReviewActionLabel(review?: BookingReviewState) {
-  return review ? 'Đã đánh giá · Chỉnh sửa' : 'Đánh giá'
+const REVIEW_EDIT_WINDOW_MS = 72 * 60 * 60 * 1000
+
+export function isReviewEditable(review: BookingReviewState, now = new Date()) {
+  if (!review.createdAt) return false
+  return now.getTime() < new Date(review.createdAt).getTime() + REVIEW_EDIT_WINDOW_MS
+}
+
+export function getReviewActionLabel(review?: BookingReviewState, now = new Date()) {
+  if (!review) return 'Đánh giá'
+  return isReviewEditable(review, now) ? 'Đã đánh giá · Chỉnh sửa' : 'Đã đánh giá'
 }
 
 export function getTrustActionState({
   bookingStatus,
   trust,
+  now = new Date(),
 }: {
   bookingStatus: BookingStatus
   trust?: BookingTrustState
+  now?: Date
 }) {
   const completed = bookingStatus === 'completed'
   const hasReport = trust?.hasReport ?? false
+  const canEditReview = trust?.review ? isReviewEditable(trust.review, now) : true
 
   return {
-    canReview: completed,
-    reviewLabel: getReviewActionLabel(trust?.review),
+    canReview: completed && canEditReview,
+    reviewLabel: getReviewActionLabel(trust?.review, now),
     canReport: completed && !hasReport,
     reportLabel: hasReport ? 'Đã gửi báo cáo' : 'Báo vấn đề',
   }

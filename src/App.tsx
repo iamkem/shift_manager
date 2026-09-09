@@ -1327,6 +1327,7 @@ function MyShiftsPage({
             const trustAction = getTrustActionState({
               bookingStatus: item.booking.status,
               trust: item.booking.trust,
+              now,
             })
             const statusModifier = item.booking.checkedOutAt ? 'checked_out' : item.booking.status
 
@@ -1380,16 +1381,20 @@ function MyShiftsPage({
                   </div>
                 </div>
 
-                {trustAction.canReview ? (
+                {item.booking.status === 'completed' ? (
                   <div className="trust-action-row trust-action-row--worker">
                     <div>
                       <strong>Phản hồi sau ca</strong>
                       <span>Đánh giá nơi làm việc hoặc báo vấn đề nếu cần.</span>
                     </div>
                     <div className="trust-action-row__buttons">
-                      <button className="secondary-button" type="button" onClick={() => onReview(item)}>
-                        {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá nơi làm việc'}
-                      </button>
+                      {trustAction.canReview ? (
+                        <button className="secondary-button" type="button" onClick={() => onReview(item)}>
+                          {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá nơi làm việc'}
+                        </button>
+                      ) : item.booking.trust?.review ? (
+                        <span className="trust-action-row__submitted">{trustAction.reviewLabel}</span>
+                      ) : null}
                       {trustAction.canReport ? (
                         <button className="secondary-button" type="button" onClick={() => onReport(item)}>
                           Báo vấn đề

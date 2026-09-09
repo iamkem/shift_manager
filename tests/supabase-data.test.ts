@@ -99,6 +99,7 @@ test('maps worker-authored trust state from completed booking rows', () => {
     review_sentiment: 'good',
     review_tags: ['paid_as_agreed'],
     review_comment: 'Thanh toán nhanh.',
+    review_created_at: '2026-09-09T03:00:00.000Z',
     has_report: true,
     ...openShiftRow,
   })
@@ -106,6 +107,7 @@ test('maps worker-authored trust state from completed booking rows', () => {
   assert.equal(item.booking.trust?.review?.sentiment, 'good')
   assert.deepEqual(item.booking.trust?.review?.tags, ['paid_as_agreed'])
   assert.equal(item.booking.trust?.review?.comment, 'Thanh toán nhanh.')
+  assert.equal(item.booking.trust?.review?.createdAt, '2026-09-09T03:00:00.000Z')
   assert.equal(item.booking.trust?.hasReport, true)
 })
 

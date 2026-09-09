@@ -13,6 +13,13 @@ test('maps trust access and lifecycle errors into useful copy', () => {
   )
 })
 
+test('maps expired review edit window into useful copy', () => {
+  assert.equal(
+    getTrustErrorMessage(new Error('REVIEW_EDIT_WINDOW_CLOSED')),
+    'Đánh giá đã được giữ nguyên sau 72 giờ và không thể chỉnh sửa nữa.',
+  )
+})
+
 test('maps report submission errors into useful copy', () => {
   assert.equal(
     getTrustErrorMessage(new Error('REPORT_ALREADY_SUBMITTED')),

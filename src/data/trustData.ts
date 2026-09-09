@@ -44,6 +44,9 @@ export function getTrustErrorMessage(error: unknown) {
   if (message.includes('TRUST_ACCESS_DENIED')) {
     return 'Bạn không có quyền đánh giá hoặc báo vấn đề cho ca này.'
   }
+  if (message.includes('REVIEW_EDIT_WINDOW_CLOSED')) {
+    return 'Đánh giá đã được giữ nguyên sau 72 giờ và không thể chỉnh sửa nữa.'
+  }
   if (message.includes('REPORT_ALREADY_SUBMITTED')) {
     return 'Bạn đã gửi báo cáo cho ca này rồi.'
   }

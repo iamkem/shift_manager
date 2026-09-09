@@ -67,9 +67,37 @@ test('report category is validated by interaction side', () => {
   }), 'INVALID_REPORT_CATEGORY')
 })
 
-test('existing review switches CTA to edit state', () => {
-  assert.equal(getReviewActionLabel({ sentiment: 'good', tags: [] }), 'Đã đánh giá · Chỉnh sửa')
-  assert.equal(getReviewActionLabel(undefined), 'Đánh giá')
+test('existing review stays editable during the first 72 hours', () => {
+  const review = {
+    sentiment: 'good' as const,
+    tags: [],
+    createdAt: '2026-09-09T10:00:00+07:00',
+  }
+
+  assert.equal(
+    getReviewActionLabel(review, new Date('2026-09-12T09:59:59+07:00')),
+    'Đã đánh giá · Chỉnh sửa',
+  )
+})
+
+test('review becomes fixed after 72 hours without disabling report', () => {
+  const state = getTrustActionState({
+    bookingStatus: 'completed',
+    trust: {
+      review: {
+        sentiment: 'good',
+        tags: [],
+        createdAt: '2026-09-09T10:00:00+07:00',
+      },
+      hasReport: false,
+    },
+    now: new Date('2026-09-12T10:00:00+07:00'),
+  })
+
+  assert.equal(state.canReview, false)
+  assert.equal(state.reviewLabel, 'Đã đánh giá')
+  assert.equal(state.canReport, true)
+  assert.equal(state.reportLabel, 'Báo vấn đề')
 })
 
 test('completed booking exposes trust actions', () => {
@@ -88,9 +116,14 @@ test('submitted report becomes a quiet terminal action state', () => {
   const state = getTrustActionState({
     bookingStatus: 'completed',
     trust: {
-      review: { sentiment: 'good', tags: [] },
+      review: {
+        sentiment: 'good',
+        tags: [],
+        createdAt: '2026-09-09T10:00:00+07:00',
+      },
       hasReport: true,
     },
+    now: new Date('2026-09-10T10:00:00+07:00'),
   })
 
   assert.equal(state.reviewLabel, 'Đã đánh giá · Chỉnh sửa')

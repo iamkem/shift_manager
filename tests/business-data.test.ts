@@ -90,11 +90,13 @@ test('maps business-authored trust state from roster rows', () => {
     review_sentiment: 'okay',
     review_tags: ['on_time'],
     review_comment: null,
+    review_created_at: '2026-09-09T03:00:00.000Z',
     has_report: false,
   })
 
   assert.equal(item.booking.trust?.review?.sentiment, 'okay')
   assert.deepEqual(item.booking.trust?.review?.tags, ['on_time'])
+  assert.equal(item.booking.trust?.review?.createdAt, '2026-09-09T03:00:00.000Z')
   assert.equal(item.booking.trust?.hasReport, false)
 })
 

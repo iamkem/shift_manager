@@ -130,6 +130,7 @@ export function BusinessRoster({
             const trustAction = getTrustActionState({
               bookingStatus: item.booking.status,
               trust: item.booking.trust,
+              now,
             })
 
             return (
@@ -170,16 +171,20 @@ export function BusinessRoster({
                   </div>
                 </div>
 
-                {canManageTrust && trustAction.canReview ? (
+                {canManageTrust && item.booking.status === 'completed' ? (
                   <div className="trust-action-row trust-action-row--business">
                     <div>
                       <strong>Phản hồi sau ca</strong>
                       <span>Đánh giá worker hoặc báo vấn đề nếu cần.</span>
                     </div>
                     <div className="trust-action-row__buttons">
-                      <button className="secondary-button" type="button" onClick={() => onReview(item)}>
-                        {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá worker'}
-                      </button>
+                      {trustAction.canReview ? (
+                        <button className="secondary-button" type="button" onClick={() => onReview(item)}>
+                          {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá worker'}
+                        </button>
+                      ) : item.booking.trust?.review ? (
+                        <span className="trust-action-row__submitted">{trustAction.reviewLabel}</span>
+                      ) : null}
                       {trustAction.canReport ? (
                         <button className="secondary-button" type="button" onClick={() => onReport(item)}>
                           Báo vấn đề
