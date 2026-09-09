@@ -275,7 +275,7 @@ Server flow:
 1. require auth;
 2. lock invite row;
 3. require `status = 'pending'`;
-4. reject/mark expired when `expires_at <= now()`;
+4. reject with `BUSINESS_INVITE_EXPIRED` when `expires_at <= now()`; stale pending rows are persisted as `expired` by invite-read and invite-create RPCs, because an exception inside acceptance would roll back an in-function status update;
 5. compare normalized JWT email with `invited_email`;
 6. reject on mismatch;
 7. if caller already has `owner`, preserve Owner; if caller has legacy `member`, upgrade to `manager`; otherwise insert `manager`; an existing Manager membership makes the invite effectively already satisfied and must not create a duplicate membership;
