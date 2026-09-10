@@ -18,6 +18,27 @@ export function validateOtpToken(token: string): string | null {
   return /^\d{6}$/.test(token) ? null : 'OTP_INVALID'
 }
 
+export function getPhoneVerificationStepCopy(
+  step: 'phone' | 'otp',
+  requiredActionLabel?: string,
+) {
+  if (step === 'otp') {
+    return {
+      eyebrow: 'Xác thực số điện thoại',
+      title: 'Nhập mã xác thực',
+      intro: 'Nhập mã 6 số ShiftHuế vừa gửi tới số điện thoại của bạn.',
+    }
+  }
+
+  return {
+    eyebrow: 'Một bước để tăng độ tin cậy',
+    title: requiredActionLabel
+      ? `Xác thực số điện thoại để ${requiredActionLabel}`
+      : 'Xác thực số điện thoại',
+    intro: 'ShiftHuế chỉ dùng bước này để xác nhận bạn đang kiểm soát số điện thoại đã nhập.',
+  }
+}
+
 export function getPhoneVerificationErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
   const normalized = message.toLowerCase()

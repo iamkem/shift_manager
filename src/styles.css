@@ -1244,6 +1244,127 @@ input:focus-visible {
   color: #356343;
 }
 
+.phone-verification-modal {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: min(760px, calc(100vh - 40px));
+  overflow-y: auto;
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.phone-verification-modal__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.phone-verification-modal h2 {
+  margin: 9px 42px 0 0;
+  font-size: clamp(1.75rem, 5vw, 2.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.phone-verification-modal__intro {
+  margin: 14px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.phone-verification-form {
+  display: grid;
+  gap: 15px;
+  margin-top: 22px;
+}
+
+.phone-verification-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 760;
+}
+
+.phone-verification-form input {
+  width: 100%;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.phone-verification-form input::placeholder {
+  color: #a3aba5;
+}
+
+.phone-verification-form small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.phone-verification-destination {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.phone-verification-destination span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.phone-verification-destination strong {
+  grid-column: 1;
+  letter-spacing: 0.02em;
+}
+
+.phone-verification-link {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.phone-verification-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.phone-verification-resend {
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.phone-verification-resend:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .attendance-modal,
 .cancellation-modal {
   position: relative;
@@ -1513,6 +1634,7 @@ input:focus-visible {
   }
 
   .auth-modal,
+  .phone-verification-modal,
   .attendance-modal,
   .cancellation-modal {
     width: 100%;

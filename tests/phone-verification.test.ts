@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   getPhoneVerificationErrorMessage,
+  getPhoneVerificationStepCopy,
   isPhoneVerified,
   normalizeVietnamPhone,
   validateOtpToken,
@@ -49,4 +50,12 @@ test('maps rate-limit and expired OTP errors into concise Vietnamese', () => {
     getPhoneVerificationErrorMessage(new Error('Token has expired')),
     'Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.',
   )
+})
+
+test('phone verification step copy reflects the gated action', () => {
+  assert.equal(
+    getPhoneVerificationStepCopy('phone', 'đặt ca').title,
+    'Xác thực số điện thoại để đặt ca',
+  )
+  assert.equal(getPhoneVerificationStepCopy('otp').title, 'Nhập mã xác thực')
 })
