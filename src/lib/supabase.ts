@@ -6,6 +6,8 @@ export interface SupabaseErrorLike {
 export interface AppUser {
   id: string
   email?: string
+  phone?: string
+  phone_confirmed_at?: string
   user_metadata?: Record<string, unknown>
 }
 
@@ -43,6 +45,9 @@ export interface SupabaseClientLike {
       password: string
       options?: { data?: Record<string, unknown> }
     }) => Promise<AuthResult>
+    updateUser: (attributes: { phone: string }) => Promise<AuthResult>
+    verifyOtp: (params: { phone: string; token: string; type: 'phone_change' }) => Promise<AuthResult>
+    getUser: () => Promise<{ data: { user: AppUser | null }; error: SupabaseErrorLike | null }>
     signOut: () => Promise<{ error: SupabaseErrorLike | null }>
   }
   rpc: (name: string, args?: Record<string, unknown>) => Promise<RpcResult>
