@@ -1,0 +1,56 @@
+export interface PhoneVerificationUser {
+  phone?: string
+  phoneConfirmedAt?: string
+}
+
+export function normalizeVietnamPhone(input: string): string | null {
+  const digits = input.replace(/\D/g, '')
+  const national = digits.startsWith('84') ? `0${digits.slice(2)}` : digits
+  if (!/^0\d{9}$/.test(national)) return null
+  return `+84${national.slice(1)}`
+}
+
+export function isPhoneVerified(user: PhoneVerificationUser | null): boolean {
+  return Boolean(user?.phone && user.phoneConfirmedAt)
+}
+
+export function validateOtpToken(token: string): string | null {
+  return /^\d{6}$/.test(token) ? null : 'OTP_INVALID'
+}
+
+export function getPhoneVerificationErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  const normalized = message.toLowerCase()
+
+  if (
+    normalized.includes('already registered')
+    || normalized.includes('already been registered')
+    || normalized.includes('phone number already')
+    || normalized.includes('phone already')
+  ) {
+    return 'Số điện thoại này chưa thể dùng. Hãy thử số khác hoặc liên hệ ShiftHuế.'
+  }
+
+  if (normalized.includes('rate limit') || normalized.includes('too many')) {
+    return 'Bạn vừa yêu cầu mã xác thực. Hãy đợi một chút rồi thử lại.'
+  }
+
+  if (normalized.includes('expired')) {
+    return 'Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.'
+  }
+
+  if (
+    normalized.includes('invalid otp')
+    || normalized.includes('token is invalid')
+    || normalized.includes('invalid token')
+    || message.includes('OTP_INVALID')
+  ) {
+    return 'Mã xác thực chưa đúng. Hãy kiểm tra và thử lại.'
+  }
+
+  if (message.includes('PHONE_INVALID')) {
+    return 'Số điện thoại chưa đúng. Hãy nhập số di động Việt Nam.'
+  }
+
+  return 'Chưa thể xác thực số điện thoại lúc này. Vui lòng thử lại.'
+}
