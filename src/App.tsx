@@ -13,6 +13,7 @@ import { BusinessTeamActionModal, type BusinessTeamAction } from './components/B
 import { BusinessTeamPanel } from './components/BusinessTeamPanel.tsx'
 import { CancellationModal } from './components/CancellationModal.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
+import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
 import { ReviewModal } from './components/ReviewModal.tsx'
 import { ShiftCard } from './components/ShiftCard.tsx'
@@ -44,6 +45,9 @@ import {
   type BusinessPendingInvite,
   type BusinessTeamMember,
 } from './data/businessOnboardingData.ts'
+import {
+  getCurrentPhoneVerificationState,
+} from './data/phoneVerificationData.ts'
 import {
   bookShift,
   cancelWorkerBooking,
@@ -80,6 +84,13 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { JobType, ShiftBooking } from './domain/models.ts'
+import {
+  getPhoneRequiredActionLabel,
+  isPhoneVerificationRequiredError,
+  PHONE_ONBOARDING_STORAGE_KEY,
+  shouldResumePhoneOnboarding,
+  type PhoneGatedAction,
+} from './domain/phoneVerification.ts'
 import {
   getTrustActionState,
   type BookingReviewState,
@@ -162,6 +173,7 @@ export function App() {
   const [feedError, setFeedError] = useState<string | null>(null)
   const [myBookingsError, setMyBookingsError] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
+  const [phoneGateAction, setPhoneGateAction] = useState<PhoneGatedAction | null>(null)
   const [pendingBooking, setPendingBooking] = useState<ShiftFeedItem | null>(null)
   const [bookingItem, setBookingItem] = useState<ShiftFeedItem | null>(null)
   const [bookingSubmitting, setBookingSubmitting] = useState(false)
@@ -343,7 +355,47 @@ export function App() {
   }, [refreshFeed])
 
   useEffect(() => {
+    if (!session) return
+
+    let markerUserId: string | null = null
+    try {
+      markerUserId = window.localStorage.getItem(PHONE_ONBOARDING_STORAGE_KEY)
+    } catch {
+      return
+    }
+
+    if (markerUserId !== session.user.id) return
+
+    let active = true
+    void getCurrentPhoneVerificationState()
+      .then((state) => {
+        if (!active) return
+
+        if (state.verified) {
+          try {
+            window.localStorage.removeItem(PHONE_ONBOARDING_STORAGE_KEY)
+          } catch {
+            // Local persistence is only a UX resume aid.
+          }
+          return
+        }
+
+        if (shouldResumePhoneOnboarding(markerUserId, session.user.id, state.verified)) {
+          setPhoneGateAction((current) => current ?? { kind: 'complete_signup_phone' })
+        }
+      })
+      .catch(() => {
+        // A transient Auth read must not bypass later server-side phone gates.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [session?.user.id])
+
+  useEffect(() => {
     if (!session) {
+      setPhoneGateAction(null)
       setMyBookings([])
       setBusinessMemberships([])
       setSelectedBusinessId(null)
@@ -459,22 +511,88 @@ export function App() {
     [attendanceItem],
   )
 
-  function handleBookRequest(item: ShiftFeedItem) {
-    setBookingError(null)
-    trackAnalyticsEventBestEffort(getBookingCtaAnalyticsEvent(item.shift.id))
+  async function performPhoneGatedAction(action: PhoneGatedAction) {
+    if (action.kind === 'complete_signup_phone') return
+
+    if (action.kind === 'book_shift') {
+      const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
+      if (item) {
+        setBookingError(null)
+        setBookingItem(item)
+      }
+      return
+    }
+
+    if (action.kind === 'create_business') {
+      setBusinessCreateError(null)
+      setBusinessCreateOpen(true)
+      return
+    }
+
+    const invite = incomingBusinessInvites.find((candidate) => candidate.id === action.inviteId)
+    if (invite) await performAcceptBusinessInvite(invite)
+  }
+
+  async function requestPhoneGatedAction(action: PhoneGatedAction) {
     if (!session) {
-      setPendingBooking(item)
+      if (action.kind === 'book_shift') {
+        const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
+        if (item) setPendingBooking(item)
+      }
       setAuthOpen(true)
       return
     }
-    setBookingItem(item)
+
+    try {
+      const state = await getCurrentPhoneVerificationState()
+      if (!state.verified) {
+        setPhoneGateAction(action)
+        return
+      }
+    } catch {
+      // Let the authoritative RPC decide when the verification-state read is unavailable.
+    }
+
+    await performPhoneGatedAction(action)
   }
 
-  function handleAuthenticated() {
-    if (pendingBooking) {
-      setBookingItem(pendingBooking)
-      setPendingBooking(null)
+  async function handlePhoneVerified() {
+    const action = phoneGateAction
+    if (!action) return
+
+    try {
+      const { data } = await getSupabaseClient().auth.getSession()
+      if (data.session) setSession(data.session)
+    } catch {
+      // The server-side gate reads auth.users directly; session refresh is best-effort UX state.
     }
+
+    if (session) {
+      try {
+        if (window.localStorage.getItem(PHONE_ONBOARDING_STORAGE_KEY) === session.user.id) {
+          window.localStorage.removeItem(PHONE_ONBOARDING_STORAGE_KEY)
+        }
+      } catch {
+        // Local persistence is only a UX resume aid.
+      }
+    }
+
+    setPhoneGateAction(null)
+    await performPhoneGatedAction(action)
+  }
+
+  useEffect(() => {
+    if (!session || !pendingBooking) return
+
+    const item = pendingBooking
+    setPendingBooking(null)
+    void requestPhoneGatedAction({ kind: 'book_shift', shiftId: item.shift.id })
+  }, [session?.user.id, pendingBooking])
+
+  function handleBookRequest(item: ShiftFeedItem) {
+    setBookingError(null)
+    trackAnalyticsEventBestEffort(getBookingCtaAnalyticsEvent(item.shift.id))
+    void requestPhoneGatedAction({ kind: 'book_shift', shiftId: item.shift.id })
   }
 
   async function handleConfirmBooking(item: ShiftFeedItem) {
@@ -486,7 +604,12 @@ export function App() {
       await Promise.all([refreshFeed(), refreshMyBookings()])
       setBookingItem(null)
     } catch (error) {
-      setBookingError(getBookingErrorMessage(error))
+      if (isPhoneVerificationRequiredError(error)) {
+        setBookingError(null)
+        setPhoneGateAction({ kind: 'book_shift', shiftId: item.shift.id })
+      } else {
+        setBookingError(getBookingErrorMessage(error))
+      }
     } finally {
       setBookingSubmitting(false)
     }
@@ -774,13 +897,18 @@ export function App() {
       setBusinessCreateOpen(false)
       navigate('/business')
     } catch (error) {
-      setBusinessCreateError(getBusinessOnboardingErrorMessage(error))
+      if (isPhoneVerificationRequiredError(error)) {
+        setBusinessCreateError(null)
+        setPhoneGateAction({ kind: 'create_business' })
+      } else {
+        setBusinessCreateError(getBusinessOnboardingErrorMessage(error))
+      }
     } finally {
       setBusinessCreateSubmitting(false)
     }
   }
 
-  async function handleAcceptBusinessInvite(invite: BusinessIncomingInvite) {
+  async function performAcceptBusinessInvite(invite: BusinessIncomingInvite) {
     setAcceptingBusinessInviteId(invite.id)
     setIncomingBusinessInvitesError(null)
 
@@ -795,10 +923,19 @@ export function App() {
       setBusinessShifts([])
       navigate('/business')
     } catch (error) {
-      setIncomingBusinessInvitesError(getBusinessOnboardingErrorMessage(error))
+      if (isPhoneVerificationRequiredError(error)) {
+        setIncomingBusinessInvitesError(null)
+        setPhoneGateAction({ kind: 'accept_business_invite', inviteId: invite.id })
+      } else {
+        setIncomingBusinessInvitesError(getBusinessOnboardingErrorMessage(error))
+      }
     } finally {
       setAcceptingBusinessInviteId(null)
     }
+  }
+
+  function handleAcceptBusinessInvite(invite: BusinessIncomingInvite) {
+    void requestPhoneGatedAction({ kind: 'accept_business_invite', inviteId: invite.id })
   }
 
   async function handleInviteBusinessManager(email: string) {
@@ -842,6 +979,8 @@ export function App() {
       await getSupabaseClient().auth.signOut()
     } finally {
       setSession(null)
+      setPhoneGateAction(null)
+      setPendingBooking(null)
       setMyBookings([])
       setAttendanceItem(null)
       setBusinessMemberships([])
@@ -955,8 +1094,7 @@ export function App() {
             acceptingInviteId={acceptingBusinessInviteId}
             inviteErrorMessage={incomingBusinessInvitesError}
             onCreateBusiness={() => {
-              setBusinessCreateError(null)
-              setBusinessCreateOpen(true)
+              void requestPhoneGatedAction({ kind: 'create_business' })
             }}
             onAcceptInvite={(invite) => void handleAcceptBusinessInvite(invite)}
           />
@@ -1137,10 +1275,7 @@ export function App() {
       )}
 
       {authOpen ? (
-        <AuthModal
-          onClose={() => setAuthOpen(false)}
-          onAuthenticated={handleAuthenticated}
-        />
+        <AuthModal onClose={() => setAuthOpen(false)} />
       ) : null}
 
       {businessCreateOpen ? (
@@ -1318,6 +1453,14 @@ export function App() {
             }
           }}
           onSubmit={(input) => void handleCreateTrustReport(input)}
+        />
+      ) : null}
+
+      {session && phoneGateAction ? (
+        <PhoneVerificationModal
+          requiredActionLabel={getPhoneRequiredActionLabel(phoneGateAction)}
+          onClose={() => setPhoneGateAction(null)}
+          onVerified={() => void handlePhoneVerified()}
         />
       ) : null}
     </div>

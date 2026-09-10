@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { validateAuthForm, type AuthMode } from '../domain/auth.ts'
+import { PHONE_ONBOARDING_STORAGE_KEY } from '../domain/phoneVerification.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 interface AuthModalProps {
@@ -90,11 +91,21 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
         return
       }
 
+      if (data.user?.id) {
+        try {
+          window.localStorage.setItem(PHONE_ONBOARDING_STORAGE_KEY, data.user.id)
+        } catch {
+          // Local persistence is only a UX resume aid; server phone gates remain authoritative.
+        }
+      }
+
       if (data.session) {
         onAuthenticated?.()
         onClose()
       } else {
-        setSuccessMessage('Tài khoản đã được tạo. Kiểm tra email để xác nhận rồi quay lại đăng nhập nhé.')
+        setSuccessMessage(
+          'Tài khoản đã được tạo. Xác nhận email rồi đăng nhập lại; ShiftHuế sẽ tiếp tục bước xác thực số điện thoại.',
+        )
       }
     } catch {
       setErrorMessage('Không kết nối được với ShiftHuế. Vui lòng thử lại.')
