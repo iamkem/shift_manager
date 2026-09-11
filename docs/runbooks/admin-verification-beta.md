@@ -102,7 +102,7 @@ The scheduled request must:
 - include `x-cleanup-secret` whose value comes from Vault;
 - never hard-code either credential in source or scheduler SQL text.
 
-Recommended schedule for beta: once daily.
+Recommended schedule for beta: once daily. The migration creates the cron job but the follow-up guard leaves it disabled by default; enable it only after both Vault credentials are configured and a manual cleanup invocation succeeds.
 
 ## 9. Retention smoke test
 
