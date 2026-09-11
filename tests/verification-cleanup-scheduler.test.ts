@@ -34,3 +34,14 @@ test('cleanup scheduler is disabled by the follow-up guard until Vault is config
   assert.match(guardSql, /cron\.alter_job/i)
   assert.match(guardSql, /active\s*=>\s*false/i)
 })
+
+test('cleanup scheduler allows enough time for storage deletion on a cold invocation', () => {
+  const timeoutSql = fs.readFileSync(
+    new URL('../supabase/migrations/20260909114000_verification_cleanup_scheduler_timeout.sql', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(timeoutSql, /cron\.alter_job/i)
+  assert.match(timeoutSql, /timeout_milliseconds\s*:=\s*20000/i)
+  assert.match(timeoutSql, /cleanup-business-verification-evidence/i)
+})
