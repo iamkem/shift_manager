@@ -33,6 +33,18 @@ interface RpcResult {
   error: SupabaseErrorLike | null
 }
 
+interface MfaFactorLike {
+  id: string
+  status?: string
+  factor_type?: string
+  friendly_name?: string
+}
+
+interface MfaResult<T> {
+  data: T
+  error: SupabaseErrorLike | null
+}
+
 export interface SupabaseClientLike {
   auth: {
     getSession: () => Promise<SessionResult>
@@ -48,6 +60,29 @@ export interface SupabaseClientLike {
     updateUser: (attributes: { phone: string }) => Promise<AuthResult>
     verifyOtp: (params: { phone: string; token: string; type: 'phone_change' }) => Promise<AuthResult>
     getUser: () => Promise<{ data: { user: AppUser | null }; error: SupabaseErrorLike | null }>
+    mfa: {
+      listFactors: () => Promise<MfaResult<{ all?: MfaFactorLike[]; totp?: MfaFactorLike[] }>>
+      getAuthenticatorAssuranceLevel: () => Promise<MfaResult<{
+        currentLevel?: 'aal1' | 'aal2' | null
+        nextLevel?: 'aal1' | 'aal2' | null
+      }>>
+      enroll: (params: {
+        factorType: 'totp'
+        friendlyName: 'ShiftHuế Admin'
+      }) => Promise<MfaResult<{
+        id: string
+        type?: string
+        friendly_name?: string
+        status?: string
+        totp?: { qr_code?: string; secret?: string; uri?: string }
+      }>>
+      challenge: (params: { factorId: string }) => Promise<MfaResult<{ id: string }>>
+      verify: (params: {
+        factorId: string
+        challengeId: string
+        code: string
+      }) => Promise<MfaResult<unknown>>
+    }
     signOut: () => Promise<{ error: SupabaseErrorLike | null }>
   }
   rpc: (name: string, args?: Record<string, unknown>) => Promise<RpcResult>
