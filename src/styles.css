@@ -594,6 +594,13 @@ input:focus-visible {
   white-space: nowrap;
 }
 
+.workplace-card__verification-note {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
 .booking-panel {
   position: sticky;
   top: 96px;

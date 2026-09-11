@@ -2159,6 +2159,11 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
               <p>Nơi làm việc</p>
               <strong>{business.name}</strong>
               <span>{business.address}</span>
+              {business.isVerified ? (
+                <small className="workplace-card__verification-note">
+                  ShiftHuế đã kiểm tra thông tin nơi làm việc và quyền quản lý của tài khoản tuyển dụng.
+                </small>
+              ) : null}
             </div>
             {business.isVerified ? <span className="verified-badge">✓ Đã xác minh</span> : null}
           </section>
@@ -2337,18 +2342,22 @@ function MyShiftsPage({
                   </div>
                 </div>
 
-                {item.booking.status === 'completed' ? (
+                {item.booking.status === 'completed' || trustAction.canReport || item.booking.trust?.hasReport ? (
                   <div className="trust-action-row trust-action-row--worker">
                     <div>
-                      <strong>Phản hồi sau ca</strong>
-                      <span>Đánh giá nơi làm việc hoặc báo vấn đề nếu cần.</span>
+                      <strong>{item.booking.status === 'completed' ? 'Phản hồi sau ca' : 'An toàn & hỗ trợ'}</strong>
+                      <span>
+                        {item.booking.status === 'completed'
+                          ? 'Đánh giá nơi làm việc hoặc báo vấn đề nếu cần.'
+                          : 'Nếu nơi làm việc yêu cầu chuyển tiền, đặt cọc hoặc có điều bất thường, hãy báo cho ShiftHuế.'}
+                      </span>
                     </div>
                     <div className="trust-action-row__buttons">
-                      {trustAction.canReview ? (
+                      {item.booking.status === 'completed' && trustAction.canReview ? (
                         <button className="secondary-button" type="button" onClick={() => onReview(item)}>
                           {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá nơi làm việc'}
                         </button>
-                      ) : item.booking.trust?.review ? (
+                      ) : item.booking.status === 'completed' && item.booking.trust?.review ? (
                         <span className="trust-action-row__submitted">{trustAction.reviewLabel}</span>
                       ) : null}
                       {trustAction.canReport ? (

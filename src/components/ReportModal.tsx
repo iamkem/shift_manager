@@ -62,11 +62,11 @@ export function ReportModal({
           {isWorker ? `Có vấn đề với ${subjectName}?` : `Có vấn đề với ${subjectName}?`}
         </h2>
         <p className="trust-modal__intro">
-          Báo cáo này chỉ được ShiftHuế dùng để kiểm tra và xử lý thủ công. Nó không tự động làm giảm reliability hay khóa tài khoản.
+          ShiftHuế sẽ xem lại báo cáo này trước khi xử lý. Báo cáo không tự động khóa hay hạ uy tín tài khoản.
         </p>
 
         <div className="trust-modal__summary">
-          <span>Ca đã hoàn thành</span>
+          <span>Ca liên quan</span>
           <strong>{shiftTitle}</strong>
         </div>
 

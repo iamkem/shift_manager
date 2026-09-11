@@ -54,6 +54,7 @@ const reportCategories: Record<TrustSide, TrustOption[]> = {
     { value: 'work_mismatch', label: 'Công việc khác mô tả' },
     { value: 'safety', label: 'An toàn' },
     { value: 'behavior', label: 'Ứng xử' },
+    { value: 'deposit_request', label: 'Yêu cầu chuyển tiền / đặt cọc' },
     { value: 'other', label: 'Khác' },
   ],
   business: [
@@ -113,7 +114,7 @@ export function validateReportInput({
   category,
   details,
 }: ValidateReportInput): string | null {
-  if (bookingStatus !== 'completed') return 'BOOKING_NOT_COMPLETED'
+  if (side === 'business' && bookingStatus !== 'completed') return 'BOOKING_NOT_COMPLETED'
 
   const allowedCategories = new Set(reportCategories[side].map((option) => option.value))
   if (!allowedCategories.has(category)) return 'INVALID_REPORT_CATEGORY'
@@ -150,7 +151,7 @@ export function getTrustActionState({
   return {
     canReview: completed && canEditReview,
     reviewLabel: getReviewActionLabel(trust?.review, now),
-    canReport: completed && !hasReport,
+    canReport: !hasReport,
     reportLabel: hasReport ? 'Đã gửi báo cáo' : 'Báo vấn đề',
   }
 }

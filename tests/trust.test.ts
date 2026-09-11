@@ -67,6 +67,27 @@ test('report category is validated by interaction side', () => {
   }), 'INVALID_REPORT_CATEGORY')
 })
 
+test('worker can report a deposit request before the shift is completed', () => {
+  assert.ok(getReportOptions('worker').some((option) => (
+    option.value === 'deposit_request' && option.label === 'Yêu cầu chuyển tiền / đặt cọc'
+  )))
+  assert.equal(validateReportInput({
+    side: 'worker',
+    bookingStatus: 'confirmed',
+    category: 'deposit_request',
+    details: '',
+  }), null)
+})
+
+test('business reporting remains completion-only', () => {
+  assert.equal(validateReportInput({
+    side: 'business',
+    bookingStatus: 'confirmed',
+    category: 'behavior',
+    details: '',
+  }), 'BOOKING_NOT_COMPLETED')
+})
+
 test('existing review stays editable during the first 72 hours', () => {
   const review = {
     sentiment: 'good' as const,
@@ -131,14 +152,14 @@ test('submitted report becomes a quiet terminal action state', () => {
   assert.equal(state.reportLabel, 'Đã gửi báo cáo')
 })
 
-test('non-completed booking hides trust actions', () => {
+test('worker booking can report before or after completion while review stays completion-only', () => {
   assert.deepEqual(getTrustActionState({
-    bookingStatus: 'no_show',
+    bookingStatus: 'confirmed',
     trust: { hasReport: false },
   }), {
     canReview: false,
     reviewLabel: 'Đánh giá',
-    canReport: false,
+    canReport: true,
     reportLabel: 'Báo vấn đề',
   })
 })

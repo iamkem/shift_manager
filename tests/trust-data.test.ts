@@ -5,7 +5,7 @@ import { getTrustErrorMessage } from '../src/data/trustData.ts'
 test('maps trust access and lifecycle errors into useful copy', () => {
   assert.equal(
     getTrustErrorMessage(new Error('BOOKING_NOT_COMPLETED')),
-    'Chỉ có thể đánh giá hoặc báo vấn đề sau khi ca đã hoàn thành.',
+    'Phản hồi này chỉ có thể gửi sau khi ca đã hoàn thành.',
   )
   assert.equal(
     getTrustErrorMessage(new Error('TRUST_ACCESS_DENIED')),

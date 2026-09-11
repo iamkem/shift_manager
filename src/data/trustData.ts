@@ -39,7 +39,7 @@ export function getTrustErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('BOOKING_NOT_COMPLETED')) {
-    return 'Chỉ có thể đánh giá hoặc báo vấn đề sau khi ca đã hoàn thành.'
+    return 'Phản hồi này chỉ có thể gửi sau khi ca đã hoàn thành.'
   }
   if (message.includes('TRUST_ACCESS_DENIED')) {
     return 'Bạn không có quyền đánh giá hoặc báo vấn đề cho ca này.'

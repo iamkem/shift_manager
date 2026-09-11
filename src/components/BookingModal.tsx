@@ -81,7 +81,7 @@ export function BookingModal({
         >
           {isSubmitting ? 'Đang giữ chỗ…' : 'Xác nhận đặt ca'}
         </button>
-        <p className="booking-modal__note">Bạn không phải trả phí để đặt ca.</p>
+        <p className="booking-modal__note">Bạn không cần trả tiền hoặc đặt cọc để nhận ca trên ShiftHuế.</p>
       </section>
     </div>
   )
