@@ -51,6 +51,20 @@ export interface SupabaseClientLike {
     signOut: () => Promise<{ error: SupabaseErrorLike | null }>
   }
   rpc: (name: string, args?: Record<string, unknown>) => Promise<RpcResult>
+  storage: {
+    from: (bucket: string) => {
+      upload: (
+        path: string,
+        file: File,
+        options?: { contentType?: string; upsert?: boolean },
+      ) => Promise<{ data: unknown; error: SupabaseErrorLike | null }>
+      remove: (paths: string[]) => Promise<{ data: unknown; error: SupabaseErrorLike | null }>
+      createSignedUrl: (
+        path: string,
+        expiresIn: number,
+      ) => Promise<{ data: { signedUrl?: string } | null; error: SupabaseErrorLike | null }>
+    }
+  }
 }
 
 interface SupabaseGlobal {
