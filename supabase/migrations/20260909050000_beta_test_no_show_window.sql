@@ -20,7 +20,7 @@ begin
   limit 1;
 
   if v_user_id is null or v_business_id is null then
-    raise exception 'BETA_TEST_BUSINESS_MEMBER_NOT_FOUND';
+    return;
   end if;
 
   insert into public.shifts (
