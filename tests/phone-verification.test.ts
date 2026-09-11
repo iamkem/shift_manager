@@ -68,6 +68,10 @@ test('phone-gated actions expose concise Vietnamese labels', () => {
   assert.equal(getPhoneRequiredActionLabel({ kind: 'book_shift', shiftId: 's1' }), 'đặt ca')
   assert.equal(getPhoneRequiredActionLabel({ kind: 'create_business' }), 'tạo nơi làm việc')
   assert.equal(
+    getPhoneRequiredActionLabel({ kind: 'open_business_verification', businessId: 'b1' }),
+    'xác minh nơi làm việc',
+  )
+  assert.equal(
     getPhoneRequiredActionLabel({ kind: 'accept_business_invite', inviteId: 'i1' }),
     'nhận quyền quản lý',
   )

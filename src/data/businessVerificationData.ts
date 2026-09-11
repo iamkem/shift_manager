@@ -265,6 +265,16 @@ export function mapBusinessVerificationContext(data: unknown): BusinessVerificat
   }
 }
 
+export function resolveEnsuredBusinessVerificationContext(
+  caseId: string,
+  context: BusinessVerificationContext | null,
+): BusinessVerificationContext {
+  if (!context || context.caseId !== caseId) {
+    throw new Error('VERIFICATION_CONTEXT_NOT_READY')
+  }
+  return context
+}
+
 export async function ensureBusinessVerificationCase(businessId: string): Promise<string> {
   const { data, error } = await getSupabaseClient().rpc('get_or_create_business_verification_case', {
     p_business_id: businessId,
@@ -282,6 +292,14 @@ export async function fetchBusinessVerificationContext(
   })
   if (error) throw new Error(error.message)
   return mapBusinessVerificationContext(data)
+}
+
+export async function ensureAndFetchBusinessVerificationContext(
+  businessId: string,
+): Promise<BusinessVerificationContext> {
+  const caseId = await ensureBusinessVerificationCase(businessId)
+  const context = await fetchBusinessVerificationContext(businessId)
+  return resolveEnsuredBusinessVerificationContext(caseId, context)
 }
 
 export async function uploadBusinessVerificationEvidence({
@@ -344,6 +362,25 @@ export async function createBusinessVerificationEvidencePreview(
   if (error) throw new Error(error.message)
   if (!data?.signedUrl) throw new Error('VERIFICATION_EVIDENCE_PREVIEW_FAILED')
   return data.signedUrl
+}
+
+export function getBusinessVerificationErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+
+  if (message.includes('VERIFICATION_EVIDENCE_FILE_TOO_LARGE')) return 'Mỗi file tối đa 10 MB.'
+  if (message.includes('VERIFICATION_EVIDENCE_FILE_INVALID')) return 'Chỉ dùng file PDF, JPG hoặc PNG.'
+  if (message.includes('BUSINESS_OWNER_REQUIRED')) return 'Chỉ Chủ nơi làm việc mới có thể quản lý phần xác minh.'
+  if (message.includes('PHONE_VERIFICATION_REQUIRED')) return 'Xác thực số điện thoại trước khi tiếp tục.'
+  if (message.includes('VERIFICATION_CASE_NOT_EDITABLE')) return 'Hồ sơ đang được kiểm tra nên chưa thể chỉnh sửa lúc này.'
+  if (message.includes('VERIFICATION_IDENTITY_NOT_REQUESTED')) return 'Chỉ gửi giấy tờ danh tính khi ShiftHuế yêu cầu bổ sung.'
+  if (message.includes('EVIDENCE_ALREADY_SUBMITTED')) return 'File này đã nằm trong hồ sơ đã gửi nên không thể bỏ.'
+  if (message.includes('VERIFICATION_EVIDENCE_INVALID')) return 'Có file chưa sẵn sàng để gửi. Hãy kiểm tra lại.'
+  if (message.includes('VERIFICATION_CONTEXT_NOT_READY')) return 'Chưa tải được phần xác minh. Vui lòng thử lại.'
+  if (message.includes('VERIFICATION_LEGAL_NAME_REQUIRED')) return 'Nhập tên đầy đủ của nơi làm việc.'
+  if (message.includes('VERIFICATION_ADDRESS_REQUIRED')) return 'Nhập địa chỉ nơi Worker sẽ đến làm.'
+  if (message.includes('VERIFICATION_AUTHORITY_PROOF_REQUIRED')) return 'Chọn ít nhất một cách để ShiftHuế xác nhận quyền tuyển người.'
+
+  return 'Chưa thể xử lý lúc này. Vui lòng thử lại.'
 }
 
 export async function submitBusinessVerification(

@@ -3,8 +3,10 @@ import test from 'node:test'
 import {
   buildPrepareEvidenceRpcArgs,
   buildSubmitVerificationRpcArgs,
+  getBusinessVerificationErrorMessage,
   getVerificationFileExtension,
   mapBusinessVerificationContext,
+  resolveEnsuredBusinessVerificationContext,
 } from '../src/data/businessVerificationData.ts'
 import type { BusinessVerificationFormValues } from '../src/domain/businessVerification.ts'
 
@@ -61,6 +63,46 @@ test('verification files larger than 10 MB are rejected locally', () => {
   assert.throws(
     () => getVerificationFileExtension({ type: 'application/pdf', size: 10 * 1024 * 1024 + 1 }),
     /VERIFICATION_EVIDENCE_FILE_TOO_LARGE/,
+  )
+})
+
+test('verification errors are mapped to natural user-facing copy', () => {
+  assert.equal(
+    getBusinessVerificationErrorMessage(new Error('VERIFICATION_EVIDENCE_FILE_TOO_LARGE')),
+    'Mỗi file tối đa 10 MB.',
+  )
+  assert.equal(
+    getBusinessVerificationErrorMessage(new Error('BUSINESS_OWNER_REQUIRED')),
+    'Chỉ Chủ nơi làm việc mới có thể quản lý phần xác minh.',
+  )
+  assert.equal(
+    getBusinessVerificationErrorMessage(new Error('VERIFICATION_CASE_NOT_EDITABLE')),
+    'Hồ sơ đang được kiểm tra nên chưa thể chỉnh sửa lúc này.',
+  )
+})
+
+test('ensured verification context must come back with the real server case id', () => {
+  const context = mapBusinessVerificationContext({
+    case_id: 'case-1',
+    status: 'draft',
+    current_submission_id: null,
+    decision_note: null,
+    business_id: 'business-1',
+    business_name: 'Mây Coffee',
+    business_address: '12 Lê Lợi',
+    contact_name: 'Kem',
+    contact_phone: '0905000000',
+    account_email: 'kem@example.com',
+    account_phone_masked: '+849•••••56',
+    account_phone_verified: true,
+    latest_submission: null,
+    evidence: [],
+  })
+
+  assert.equal(resolveEnsuredBusinessVerificationContext('case-1', context).status, 'draft')
+  assert.throws(
+    () => resolveEnsuredBusinessVerificationContext('case-1', null),
+    /VERIFICATION_CONTEXT_NOT_READY/,
   )
 })
 

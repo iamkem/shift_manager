@@ -11,6 +11,8 @@ import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
 import { BusinessTeamActionModal, type BusinessTeamAction } from './components/BusinessTeamActionModal.tsx'
 import { BusinessTeamPanel } from './components/BusinessTeamPanel.tsx'
+import { BusinessVerificationForm } from './components/BusinessVerificationForm.tsx'
+import { BusinessVerificationPanel } from './components/BusinessVerificationPanel.tsx'
 import { CancellationModal } from './components/CancellationModal.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
@@ -46,6 +48,17 @@ import {
   type BusinessTeamMember,
 } from './data/businessOnboardingData.ts'
 import {
+  createBusinessVerificationEvidencePreview,
+  ensureAndFetchBusinessVerificationContext,
+  fetchBusinessVerificationContext,
+  getBusinessVerificationErrorMessage,
+  removeUnsubmittedBusinessVerificationEvidence,
+  submitBusinessVerification,
+  uploadBusinessVerificationEvidence,
+  type BusinessVerificationContext,
+  type BusinessVerificationEvidence,
+} from './data/businessVerificationData.ts'
+import {
   getCurrentPhoneVerificationState,
 } from './data/phoneVerificationData.ts'
 import {
@@ -79,6 +92,10 @@ import {
   getBusinessCapabilities,
   type BusinessCreateValues,
 } from './domain/businessOnboarding.ts'
+import type {
+  BusinessVerificationFormValues,
+  VerificationEvidenceKind,
+} from './domain/businessVerification.ts'
 import {
   toShiftMutationInput,
   type BusinessShiftFormValues,
@@ -221,6 +238,13 @@ export function App() {
   const [businessTeamAction, setBusinessTeamAction] = useState<BusinessTeamAction | null>(null)
   const [businessTeamActionSubmitting, setBusinessTeamActionSubmitting] = useState(false)
   const [businessTeamActionError, setBusinessTeamActionError] = useState<string | null>(null)
+  const [businessVerificationContext, setBusinessVerificationContext] = useState<BusinessVerificationContext | null>(null)
+  const [businessVerificationLoading, setBusinessVerificationLoading] = useState(false)
+  const [businessVerificationError, setBusinessVerificationError] = useState<string | null>(null)
+  const [businessVerificationSubmitting, setBusinessVerificationSubmitting] = useState(false)
+  const [businessVerificationUploading, setBusinessVerificationUploading] = useState(false)
+  const [businessVerificationRemovingId, setBusinessVerificationRemovingId] = useState<string | null>(null)
+  const [businessVerificationPreviewingId, setBusinessVerificationPreviewingId] = useState<string | null>(null)
   const [trustReviewTarget, setTrustReviewTarget] = useState<TrustTarget | null>(null)
   const [trustReviewSubmitting, setTrustReviewSubmitting] = useState(false)
   const [trustReviewError, setTrustReviewError] = useState<string | null>(null)
@@ -302,6 +326,22 @@ export function App() {
       setBusinessTeamError(getBusinessOnboardingErrorMessage(error))
     } finally {
       setBusinessTeamLoading(false)
+    }
+  }, [])
+
+  const refreshBusinessVerification = useCallback(async (businessId: string) => {
+    setBusinessVerificationLoading(true)
+    setBusinessVerificationError(null)
+    try {
+      const context = await fetchBusinessVerificationContext(businessId)
+      setBusinessVerificationContext(context)
+      return context
+    } catch (error) {
+      setBusinessVerificationContext(null)
+      setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
+      return null
+    } finally {
+      setBusinessVerificationLoading(false)
     }
   }, [])
 
@@ -414,6 +454,7 @@ export function App() {
     ])
   }, [refreshBusinessMemberships, refreshIncomingBusinessInvites, refreshMyBookings, session])
 
+  const isBusinessVerificationRoute = pathname === '/business/verification'
   const isBusinessCreateRoute = pathname === '/business/shifts/new'
   const businessEditMatch = pathname.match(/^\/business\/shifts\/([^/]+)\/edit$/)
   const businessRosterMatch = pathname.match(/^\/business\/shifts\/([^/]+)$/)
@@ -471,6 +512,16 @@ export function App() {
     void refreshBusinessTeamData(selectedBusinessId)
   }, [refreshBusinessTeamData, selectedBusinessCapabilities?.canManageTeam, selectedBusinessId, session])
 
+  useEffect(() => {
+    if (!session || !selectedBusinessId || selectedBusinessMembership?.memberRole !== 'owner') {
+      setBusinessVerificationContext(null)
+      setBusinessVerificationError(null)
+      return
+    }
+
+    void refreshBusinessVerification(selectedBusinessId)
+  }, [refreshBusinessVerification, selectedBusinessId, selectedBusinessMembership?.memberRole, session])
+
   const selectedBusinessShift = useMemo(
     () => businessContextShiftId
       ? businessShifts.find((item) => item.shift.id === businessContextShiftId)
@@ -526,6 +577,26 @@ export function App() {
     if (action.kind === 'create_business') {
       setBusinessCreateError(null)
       setBusinessCreateOpen(true)
+      return
+    }
+
+    if (action.kind === 'open_business_verification') {
+      setBusinessVerificationLoading(true)
+      setBusinessVerificationError(null)
+      try {
+        const context = await ensureAndFetchBusinessVerificationContext(action.businessId)
+        setSelectedBusinessId(action.businessId)
+        setBusinessVerificationContext(context)
+        navigate('/business/verification')
+      } catch (error) {
+        if (isPhoneVerificationRequiredError(error)) {
+          setPhoneGateAction(action)
+        } else {
+          setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
+        }
+      } finally {
+        setBusinessVerificationLoading(false)
+      }
       return
     }
 
@@ -882,6 +953,80 @@ export function App() {
     }
   }
 
+  async function handleUploadBusinessVerificationEvidence(
+    kind: VerificationEvidenceKind,
+    file: File,
+  ) {
+    if (!selectedBusinessId) return
+
+    setBusinessVerificationUploading(true)
+    setBusinessVerificationError(null)
+    try {
+      await uploadBusinessVerificationEvidence({
+        businessId: selectedBusinessId,
+        kind,
+        file,
+      })
+      await refreshBusinessVerification(selectedBusinessId)
+    } catch (error) {
+      if (isPhoneVerificationRequiredError(error)) {
+        setPhoneGateAction({ kind: 'open_business_verification', businessId: selectedBusinessId })
+      } else {
+        setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
+      }
+    } finally {
+      setBusinessVerificationUploading(false)
+    }
+  }
+
+  async function handleRemoveBusinessVerificationEvidence(evidence: BusinessVerificationEvidence) {
+    if (!selectedBusinessId) return
+
+    setBusinessVerificationRemovingId(evidence.id)
+    setBusinessVerificationError(null)
+    try {
+      await removeUnsubmittedBusinessVerificationEvidence(evidence)
+      await refreshBusinessVerification(selectedBusinessId)
+    } catch (error) {
+      setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
+    } finally {
+      setBusinessVerificationRemovingId(null)
+    }
+  }
+
+  async function handlePreviewBusinessVerificationEvidence(evidence: BusinessVerificationEvidence) {
+    setBusinessVerificationPreviewingId(evidence.id)
+    setBusinessVerificationError(null)
+    try {
+      const url = await createBusinessVerificationEvidencePreview(evidence)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (error) {
+      setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
+    } finally {
+      setBusinessVerificationPreviewingId(null)
+    }
+  }
+
+  async function handleSubmitBusinessVerification(values: BusinessVerificationFormValues) {
+    if (!selectedBusinessId) return
+
+    setBusinessVerificationSubmitting(true)
+    setBusinessVerificationError(null)
+    try {
+      await submitBusinessVerification(selectedBusinessId, values)
+      await refreshBusinessVerification(selectedBusinessId)
+      navigate('/business')
+    } catch (error) {
+      if (isPhoneVerificationRequiredError(error)) {
+        setPhoneGateAction({ kind: 'open_business_verification', businessId: selectedBusinessId })
+      } else {
+        setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
+      }
+    } finally {
+      setBusinessVerificationSubmitting(false)
+    }
+  }
+
   async function handleCreateBusiness(values: BusinessCreateValues) {
     setBusinessCreateSubmitting(true)
     setBusinessCreateError(null)
@@ -1001,6 +1146,13 @@ export function App() {
       setBusinessInviteError(null)
       setBusinessTeamAction(null)
       setBusinessTeamActionError(null)
+      setBusinessVerificationContext(null)
+      setBusinessVerificationError(null)
+      setBusinessVerificationLoading(false)
+      setBusinessVerificationSubmitting(false)
+      setBusinessVerificationUploading(false)
+      setBusinessVerificationRemovingId(null)
+      setBusinessVerificationPreviewingId(null)
       setTrustReviewTarget(null)
       setTrustReportTarget(null)
       navigate('/')
@@ -1109,6 +1261,43 @@ export function App() {
             acceptingInviteId={acceptingBusinessInviteId}
             incomingInviteErrorMessage={incomingBusinessInvitesError}
             onAcceptInvite={(invite) => void handleAcceptBusinessInvite(invite)}
+            verificationPanel={selectedBusinessMembership?.memberRole === 'owner' ? (
+              businessVerificationLoading ? (
+                <section className="business-verification-panel">
+                  <div className="data-state"><strong>Đang tải phần xác minh…</strong></div>
+                </section>
+              ) : businessVerificationError ? (
+                <section className="business-verification-panel">
+                  <div className="data-state data-state--error">
+                    <strong>Chưa tải được phần xác minh</strong>
+                    <span>{businessVerificationError}</span>
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      onClick={() => {
+                        if (selectedBusinessId) void refreshBusinessVerification(selectedBusinessId)
+                      }}
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                <BusinessVerificationPanel
+                  status={businessVerificationContext?.status ?? 'draft'}
+                  isOwner
+                  decisionNote={businessVerificationContext?.decisionNote}
+                  onOpenVerification={() => {
+                    if (selectedBusinessId) {
+                      void requestPhoneGatedAction({
+                        kind: 'open_business_verification',
+                        businessId: selectedBusinessId,
+                      })
+                    }
+                  }}
+                />
+              )
+            ) : undefined}
             teamPanel={selectedBusinessCapabilities?.canManageTeam ? (
               <BusinessTeamPanel
                 team={businessTeam}
@@ -1145,6 +1334,8 @@ export function App() {
               setBusinessShifts([])
               setBusinessTeam([])
               setBusinessPendingInvites([])
+              setBusinessVerificationContext(null)
+              setBusinessVerificationError(null)
             }}
             onOpenShift={(shiftId) => navigate(`/business/shifts/${shiftId}`)}
             onCreateShift={() => {
@@ -1155,6 +1346,64 @@ export function App() {
               if (selectedBusinessId) void refreshBusinessShifts(selectedBusinessId)
             }}
           />
+        )
+      ) : isBusinessVerificationRoute ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Xác minh nơi làm việc</p>
+            <h1>Đăng nhập để tiếp tục.</h1>
+            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          </main>
+        ) : businessMembershipsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Xác minh nơi làm việc</p>
+            <h1>Đang tải nơi làm việc…</h1>
+          </main>
+        ) : selectedBusinessMembership?.memberRole !== 'owner' ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Xác minh nơi làm việc</p>
+            <h1>Chỉ Chủ nơi làm việc có thể quản lý phần này.</h1>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+          </main>
+        ) : businessVerificationLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Xác minh nơi làm việc</p>
+            <h1>Đang tải thông tin…</h1>
+          </main>
+        ) : businessVerificationContext ? (
+          <BusinessVerificationForm
+            context={businessVerificationContext}
+            isSubmitting={businessVerificationSubmitting}
+            isUploading={businessVerificationUploading}
+            removingEvidenceId={businessVerificationRemovingId}
+            previewingEvidenceId={businessVerificationPreviewingId}
+            errorMessage={businessVerificationError}
+            onBack={() => navigate('/business')}
+            onSubmit={(values) => void handleSubmitBusinessVerification(values)}
+            onUpload={(kind, file) => void handleUploadBusinessVerificationEvidence(kind, file)}
+            onRemoveEvidence={(evidence) => void handleRemoveBusinessVerificationEvidence(evidence)}
+            onPreviewEvidence={(evidence) => void handlePreviewBusinessVerificationEvidence(evidence)}
+          />
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Xác minh nơi làm việc</p>
+            <h1>Phần xác minh chưa sẵn sàng.</h1>
+            <p>{businessVerificationError ?? 'Mở lại phần xác minh để tiếp tục.'}</p>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => {
+                if (selectedBusinessId) {
+                  void requestPhoneGatedAction({
+                    kind: 'open_business_verification',
+                    businessId: selectedBusinessId,
+                  })
+                }
+              }}
+            >
+              Mở phần xác minh
+            </button>
+          </main>
         )
       ) : isBusinessCreateRoute ? (
         !session ? (

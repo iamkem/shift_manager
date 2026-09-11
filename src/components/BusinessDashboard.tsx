@@ -18,6 +18,7 @@ interface BusinessDashboardProps {
   acceptingInviteId?: string | null
   incomingInviteErrorMessage?: string | null
   onAcceptInvite?: (invite: BusinessIncomingInvite) => void
+  verificationPanel?: ReactNode
   teamPanel?: ReactNode
 }
 
@@ -50,6 +51,7 @@ export function BusinessDashboard({
   acceptingInviteId = null,
   incomingInviteErrorMessage,
   onAcceptInvite,
+  verificationPanel,
   teamPanel,
 }: BusinessDashboardProps) {
   const selectedMembership = memberships.find(
@@ -124,6 +126,8 @@ export function BusinessDashboard({
           onAccept={onAcceptInvite}
         />
       ) : null}
+
+      {verificationPanel}
 
       <section className="business-metrics" aria-label="Tổng quan ca">
         <div>
