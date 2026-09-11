@@ -2922,6 +2922,364 @@ input:focus-visible {
   }
 }
 
+.business-verification-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin-top: 24px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.business-verification-panel__main {
+  min-width: 0;
+}
+
+.business-verification-panel__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.business-verification-panel__title-row h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+.business-verification-panel__main > p:last-of-type {
+  margin: 8px 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.business-verification-panel__note,
+.business-verification-request-note {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 13px 15px;
+  border: 1px solid #ead8bb;
+  border-radius: 14px;
+  background: #fff8ec;
+}
+
+.business-verification-panel__note span,
+.business-verification-request-note p {
+  margin: 0;
+  color: #755f3f;
+  line-height: 1.5;
+}
+
+.business-verification-page {
+  padding: 38px 0 96px;
+}
+
+.business-verification-heading {
+  max-width: 760px;
+  margin-top: 24px;
+}
+
+.business-verification-heading h1 {
+  margin: 6px 0 12px;
+  font-size: clamp(2.2rem, 7vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+}
+
+.business-verification-heading > p:last-child {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.business-verification-request-note {
+  max-width: 760px;
+  margin-top: 24px;
+}
+
+.business-verification-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.business-verification-section {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.business-verification-section__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.business-verification-section__heading > span {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.business-verification-section__heading h2 {
+  margin: 1px 0 4px;
+  font-size: 1.3rem;
+  letter-spacing: -0.025em;
+}
+
+.business-verification-section__heading p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.business-verification-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.business-verification-fields--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.business-verification-fields--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.business-verification-fields label,
+.business-verification-field-full,
+.verification-evidence-uploader__controls label {
+  display: grid;
+  gap: 7px;
+  color: #405149;
+  font-size: 0.84rem;
+  font-weight: 730;
+}
+
+.business-verification-fields label > span small,
+.business-verification-field-full > span small {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.business-verification-form input:not([type='checkbox']):not([type='file']),
+.business-verification-form select,
+.business-verification-form textarea {
+  width: 100%;
+  border: 1px solid #d3dad3;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.business-verification-form input:not([type='checkbox']):not([type='file']),
+.business-verification-form select {
+  min-height: 48px;
+  padding: 0 13px;
+}
+
+.business-verification-form textarea {
+  padding: 12px 13px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.business-verification-contact-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 15px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+
+.business-verification-contact-card > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.business-verification-contact-card span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.business-verification-contact-card strong {
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.business-verification-checklist {
+  display: grid;
+  gap: 10px;
+}
+
+.business-verification-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  cursor: pointer;
+}
+
+.business-verification-checklist input {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--green);
+}
+
+.verification-evidence-uploader {
+  display: grid;
+  gap: 12px;
+}
+
+.verification-evidence-uploader__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.verification-file-button {
+  display: inline-flex !important;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid #c9d2ca;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--green-dark) !important;
+  cursor: pointer;
+}
+
+.verification-file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.verification-evidence-uploader__hint,
+.verification-evidence-uploader__empty,
+.verification-evidence-uploader__identity-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.verification-evidence-uploader__identity-note {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--warm);
+  color: #735c3e;
+}
+
+.verification-evidence-list {
+  display: grid;
+  gap: 10px;
+}
+
+.verification-evidence-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.verification-evidence-item > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.verification-evidence-item span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.verification-evidence-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.business-verification-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 2px 0;
+}
+
+.business-verification-submit-row p {
+  max-width: 600px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .business-verification-panel,
+  .business-verification-submit-row,
+  .verification-evidence-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .business-verification-panel .primary-button,
+  .business-verification-submit-row .primary-button {
+    width: 100%;
+  }
+
+  .business-verification-section {
+    padding: 20px 16px;
+  }
+
+  .business-verification-fields--two,
+  .business-verification-fields--three,
+  .business-verification-contact-card,
+  .verification-evidence-uploader__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .verification-evidence-item__actions {
+    width: 100%;
+  }
+
+  .verification-evidence-item__actions button {
+    flex: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

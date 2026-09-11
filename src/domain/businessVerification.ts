@@ -122,6 +122,15 @@ export function getVerificationEvidenceKindPresentation(
   return evidencePresentation[kind]
 }
 
+export function getBusinessVerificationPrimaryAction(
+  status: BusinessVerificationStatus,
+): string | null {
+  if (status === 'draft') return 'Yêu cầu xác minh'
+  if (status === 'needs_info') return 'Bổ sung thông tin'
+  if (status === 'rejected') return 'Gửi lại yêu cầu'
+  return null
+}
+
 export function canOwnerSubmitVerification(status: BusinessVerificationStatus): boolean {
   return status === 'draft' || status === 'needs_info' || status === 'rejected'
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   canOwnerSubmitVerification,
+  getBusinessVerificationPrimaryAction,
   getBusinessVerificationStatusPresentation,
   getVerificationEvidenceKindPresentation,
   validateBusinessVerificationForm,
@@ -80,4 +81,14 @@ test('identity evidence warns that it is only requested when ShiftHuế asks', (
     label: 'Giấy tờ xác nhận danh tính',
     description: 'Chỉ gửi khi ShiftHuế yêu cầu bổ sung cho hồ sơ này.',
   })
+})
+
+test('owner verification CTA follows editable case state', () => {
+  assert.equal(getBusinessVerificationPrimaryAction('draft'), 'Yêu cầu xác minh')
+  assert.equal(getBusinessVerificationPrimaryAction('needs_info'), 'Bổ sung thông tin')
+  assert.equal(getBusinessVerificationPrimaryAction('rejected'), 'Gửi lại yêu cầu')
+  assert.equal(getBusinessVerificationPrimaryAction('pending'), null)
+  assert.equal(getBusinessVerificationPrimaryAction('verified'), null)
+  assert.equal(getBusinessVerificationPrimaryAction('under_review'), null)
+  assert.equal(getBusinessVerificationPrimaryAction('revoked'), null)
 })
