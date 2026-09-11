@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildAdminCheckRpcArgs,
+  buildAdminDecisionRpcArgs,
+  buildAdminFlagRpcArgs,
   getAdminMfaGateMode,
   getAdminVerificationErrorMessage,
   mapAdminContextRow,
+  mapAdminVerificationListRow,
   type AdminMfaState,
 } from '../src/data/adminVerificationData.ts'
 
@@ -51,4 +55,53 @@ test('admin MFA gate mode separates enrollment, challenge and ready states', () 
   assert.equal(getAdminMfaGateMode({ isAdmin: true, aal: 'aal1', canReviewVerification: false }, aal1NoFactor), 'enroll')
   assert.equal(getAdminMfaGateMode({ isAdmin: true, aal: 'aal1', canReviewVerification: false }, aal1WithFactor), 'challenge')
   assert.equal(getAdminMfaGateMode({ isAdmin: true, aal: 'aal2', canReviewVerification: true }, { ...aal1WithFactor, currentLevel: 'aal2', nextLevel: 'aal2' }), 'ready')
+})
+
+test('maps admin verification queue row without evidence or private contact data', () => {
+  assert.deepEqual(mapAdminVerificationListRow({
+    case_id: 'c1',
+    business_id: 'b1',
+    business_name: 'Mây Coffee',
+    business_address: 'Huế',
+    case_status: 'pending',
+    latest_submitted_at: '2026-09-11T12:00:00Z',
+    owner_display_name: 'An',
+    owner_phone_verified: true,
+    open_report_count: 2,
+    has_open_deposit_report: true,
+    created_at: '2026-09-11T10:00:00Z',
+    updated_at: '2026-09-11T12:00:00Z',
+  }), {
+    caseId: 'c1',
+    businessId: 'b1',
+    businessName: 'Mây Coffee',
+    businessAddress: 'Huế',
+    caseStatus: 'pending',
+    latestSubmittedAt: '2026-09-11T12:00:00Z',
+    ownerDisplayName: 'An',
+    ownerPhoneVerified: true,
+    openReportCount: 2,
+    hasOpenDepositReport: true,
+    createdAt: '2026-09-11T10:00:00Z',
+    updatedAt: '2026-09-11T12:00:00Z',
+  })
+})
+
+test('admin review payload builders cannot send server-owned verification state', () => {
+  assert.deepEqual(buildAdminCheckRpcArgs('c1', 'business_exists', 'pass', 'Đã đối chiếu'), {
+    p_case_id: 'c1',
+    p_check_key: 'business_exists',
+    p_status: 'pass',
+    p_evidence_note: 'Đã đối chiếu',
+  })
+  assert.deepEqual(buildAdminFlagRpcArgs('c1', 'representation_unclear', 'critical', 'Cần làm rõ'), {
+    p_case_id: 'c1',
+    p_flag_type: 'representation_unclear',
+    p_severity: 'critical',
+    p_note: 'Cần làm rõ',
+  })
+  assert.deepEqual(buildAdminDecisionRpcArgs('c1', 'Ghi chú'), {
+    p_case_id: 'c1',
+    p_note: 'Ghi chú',
+  })
 })

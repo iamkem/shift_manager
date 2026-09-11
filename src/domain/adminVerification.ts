@@ -127,3 +127,11 @@ export function getAdminVerificationActions(status: BusinessVerificationStatus):
   if (status === 'revoked') return ['reopen']
   return []
 }
+
+export function groupAdminVerificationCases(items: AdminVerificationListItem[]) {
+  return {
+    actionable: items.filter((item) => item.caseStatus === 'pending' || item.caseStatus === 'under_review'),
+    waiting: items.filter((item) => item.caseStatus === 'needs_info' || item.caseStatus === 'draft'),
+    completed: items.filter((item) => item.caseStatus === 'verified' || item.caseStatus === 'rejected' || item.caseStatus === 'revoked'),
+  }
+}

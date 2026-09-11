@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AdminBusinessVerificationCase } from './components/AdminBusinessVerificationCase.tsx'
+import { AdminBusinessVerificationList } from './components/AdminBusinessVerificationList.tsx'
+import { AdminMfaGate } from './components/AdminMfaGate.tsx'
 import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
 import { AuthModal } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
@@ -33,6 +36,22 @@ import {
   type BusinessShiftSummary,
 } from './data/businessData.ts'
 import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
+import {
+  createAdminEvidencePreview,
+  createAdminVerificationFlag,
+  fetchAdminContext,
+  fetchAdminVerificationCase,
+  fetchAdminVerificationCases,
+  getAdminVerificationErrorMessage,
+  putAdminVerificationUnderReview,
+  rejectAdminVerification,
+  reopenAdminVerification,
+  requestAdminVerificationInfo,
+  resolveAdminVerificationFlag,
+  revokeAdminVerification,
+  setAdminVerificationCheck,
+  verifyAdminVerification,
+} from './data/adminVerificationData.ts'
 import {
   acceptBusinessInvite,
   createBusiness,
@@ -84,6 +103,14 @@ import {
   getBookingCtaAnalyticsEvent,
   resolveRouteAnalyticsEvent,
 } from './domain/analytics.ts'
+import type {
+  AdminVerificationAction,
+  AdminVerificationCaseDetail,
+  AdminVerificationListItem,
+  VerificationCheckKey,
+  VerificationCheckStatus,
+  VerificationFlagSeverity,
+} from './domain/adminVerification.ts'
 import { getWorkerShiftAction } from './domain/attendance.ts'
 import { getBookingGuard } from './domain/booking.ts'
 import { getWorkerCancellationState } from './domain/cancellation.ts'
@@ -177,6 +204,181 @@ function usePathname() {
   return { pathname, navigate }
 }
 
+function AdminVerificationArea({
+  pathname,
+  navigate,
+  onVerificationChanged,
+}: {
+  pathname: string
+  navigate: (path: string) => void
+  onVerificationChanged: () => void
+}) {
+  const detailMatch = pathname.match(/^\/admin\/businesses\/([^/]+)$/)
+  const caseId = detailMatch?.[1] ?? null
+  const [items, setItems] = useState<AdminVerificationListItem[]>([])
+  const [detail, setDetail] = useState<AdminVerificationCaseDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [mutationError, setMutationError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submittingCheckKey, setSubmittingCheckKey] = useState<VerificationCheckKey | null>(null)
+  const [previewingEvidenceId, setPreviewingEvidenceId] = useState<string | null>(null)
+
+  const refreshList = useCallback(async () => {
+    setLoading(true)
+    setErrorMessage(null)
+    try {
+      setItems(await fetchAdminVerificationCases())
+    } catch (error) {
+      setErrorMessage(getAdminVerificationErrorMessage(error))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const refreshDetail = useCallback(async (targetCaseId: string) => {
+    setLoading(true)
+    setErrorMessage(null)
+    try {
+      setDetail(await fetchAdminVerificationCase(targetCaseId))
+    } catch (error) {
+      setDetail(null)
+      setErrorMessage(getAdminVerificationErrorMessage(error))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    setMutationError(null)
+    if (caseId) void refreshDetail(caseId)
+    else void refreshList()
+  }, [caseId, refreshDetail, refreshList])
+
+  async function handleCheck(
+    key: VerificationCheckKey,
+    status: Exclude<VerificationCheckStatus, 'pending'>,
+    note: string,
+  ) {
+    if (!caseId) return
+    setSubmittingCheckKey(key)
+    setMutationError(null)
+    try {
+      await setAdminVerificationCheck(caseId, key, status, note)
+      await refreshDetail(caseId)
+    } catch (error) {
+      setMutationError(getAdminVerificationErrorMessage(error))
+    } finally {
+      setSubmittingCheckKey(null)
+    }
+  }
+
+  async function handleCreateFlag(flagType: string, severity: VerificationFlagSeverity, note: string) {
+    if (!caseId) return
+    setSubmitting(true)
+    setMutationError(null)
+    try {
+      await createAdminVerificationFlag(caseId, flagType, severity, note)
+      await refreshDetail(caseId)
+    } catch (error) {
+      setMutationError(getAdminVerificationErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleResolveFlag(flagId: string, note: string) {
+    if (!caseId) return
+    setSubmitting(true)
+    setMutationError(null)
+    try {
+      await resolveAdminVerificationFlag(flagId, note)
+      await refreshDetail(caseId)
+    } catch (error) {
+      setMutationError(getAdminVerificationErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleDecision(action: AdminVerificationAction, note: string) {
+    if (!caseId) return
+    setSubmitting(true)
+    setMutationError(null)
+    try {
+      if (action === 'request_info') await requestAdminVerificationInfo(caseId, note)
+      if (action === 'reject') await rejectAdminVerification(caseId, note)
+      if (action === 'verify') await verifyAdminVerification(caseId, note)
+      if (action === 'under_review') await putAdminVerificationUnderReview(caseId, note)
+      if (action === 'revoke') await revokeAdminVerification(caseId, note)
+      if (action === 'reopen') await reopenAdminVerification(caseId, note)
+      await Promise.all([refreshDetail(caseId), refreshList()])
+      onVerificationChanged()
+    } catch (error) {
+      setMutationError(getAdminVerificationErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handlePreviewEvidence(evidenceId: string, storagePath: string) {
+    setPreviewingEvidenceId(evidenceId)
+    setMutationError(null)
+    try {
+      const signedUrl = await createAdminEvidencePreview(storagePath)
+      const preview = window.open(signedUrl, '_blank', 'noopener,noreferrer')
+      if (preview) preview.opener = null
+    } catch (error) {
+      setMutationError(getAdminVerificationErrorMessage(error))
+    } finally {
+      setPreviewingEvidenceId(null)
+    }
+  }
+
+  if (!caseId) {
+    return (
+      <AdminBusinessVerificationList
+        items={items}
+        loading={loading}
+        errorMessage={errorMessage}
+        onOpen={(id) => navigate(`/admin/businesses/${id}`)}
+        onRetry={() => void refreshList()}
+      />
+    )
+  }
+
+  if (loading && !detail) {
+    return <main className="page-container empty-state"><p className="eyebrow">Hồ sơ xác minh</p><h1>Đang tải hồ sơ…</h1></main>
+  }
+
+  if (!detail) {
+    return (
+      <main className="page-container empty-state">
+        <p className="eyebrow">Hồ sơ xác minh</p>
+        <h1>Chưa mở được hồ sơ.</h1>
+        <p>{errorMessage}</p>
+        <button className="secondary-button" type="button" onClick={() => navigate('/admin/businesses')}>Về danh sách</button>
+      </main>
+    )
+  }
+
+  return (
+    <AdminBusinessVerificationCase
+      detail={detail}
+      mutationError={mutationError ?? errorMessage}
+      submitting={submitting}
+      submittingCheckKey={submittingCheckKey}
+      previewingEvidenceId={previewingEvidenceId}
+      onBack={() => navigate('/admin/businesses')}
+      onPreviewEvidence={(evidenceId, path) => void handlePreviewEvidence(evidenceId, path)}
+      onSaveCheck={(key, status, note) => void handleCheck(key, status, note)}
+      onCreateFlag={(flagType, severity, note) => void handleCreateFlag(flagType, severity, note)}
+      onResolveFlag={(flagId, note) => void handleResolveFlag(flagId, note)}
+      onDecision={(action, note) => void handleDecision(action, note)}
+    />
+  )
+}
+
 export function App() {
   const { pathname, navigate } = usePathname()
   const analyticsRouteKeyRef = useRef<string | null>(null)
@@ -251,6 +453,7 @@ export function App() {
   const [trustReportTarget, setTrustReportTarget] = useState<TrustTarget | null>(null)
   const [trustReportSubmitting, setTrustReportSubmitting] = useState(false)
   const [trustReportError, setTrustReportError] = useState<string | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   const refreshFeed = useCallback(async () => {
     setFeedLoading(true)
@@ -426,6 +629,26 @@ export function App() {
       })
       .catch(() => {
         // A transient Auth read must not bypass later server-side phone gates.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if (!session) {
+      setIsAdmin(false)
+      return
+    }
+
+    let active = true
+    void fetchAdminContext()
+      .then((context) => {
+        if (active) setIsAdmin(context.isAdmin)
+      })
+      .catch(() => {
+        if (active) setIsAdmin(false)
       })
 
     return () => {
@@ -1189,6 +1412,15 @@ export function App() {
               >
                 Doanh nghiệp
               </button>
+              {isAdmin ? (
+                <button
+                  className={pathname.startsWith('/admin') ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                  type="button"
+                  onClick={() => navigate('/admin/businesses')}
+                >
+                  Quản trị
+                </button>
+              ) : null}
               <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
                 <span>{session.user.email?.charAt(0).toUpperCase() ?? 'W'}</span>
                 <span className="account-button__label">Đăng xuất</span>
@@ -1227,6 +1459,29 @@ export function App() {
           onReview={handleWorkerReviewRequest}
           onReport={handleWorkerReportRequest}
         />
+      ) : pathname.startsWith('/admin/businesses') ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Khu vực quản trị</p>
+            <h1>Đăng nhập để tiếp tục.</h1>
+            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          </main>
+        ) : (
+          <AdminMfaGate>
+            <AdminVerificationArea
+              pathname={pathname}
+              navigate={navigate}
+              onVerificationChanged={() => {
+                void refreshFeed()
+                void refreshBusinessMemberships()
+                if (selectedBusinessId) {
+                  void refreshBusinessVerification(selectedBusinessId)
+                  void refreshBusinessShifts(selectedBusinessId)
+                }
+              }}
+            />
+          </AdminMfaGate>
+        )
       ) : pathname === '/business' ? (
         !session ? (
           <main className="page-container empty-state">

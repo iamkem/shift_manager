@@ -3280,6 +3280,496 @@ input:focus-visible {
   }
 }
 
+.admin-page,
+.admin-mfa-page {
+  padding: 38px 0 88px;
+}
+
+.admin-page-heading,
+.admin-case-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-page-heading h1,
+.admin-case-heading h1,
+.admin-mfa-card h1 {
+  margin: 5px 0 8px;
+  font-size: clamp(2rem, 6vw, 4.2rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.admin-page-heading p,
+.admin-case-heading p,
+.admin-mfa-card__intro,
+.admin-muted {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.admin-page-heading__count,
+.admin-status,
+.admin-risk-badge,
+.admin-check-state {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 760;
+}
+
+.admin-status--pending,
+.admin-status--under_review,
+.admin-check-state--pending {
+  background: var(--warm);
+  color: #765a32;
+}
+
+.admin-status--verified,
+.admin-check-state--pass {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.admin-status--rejected,
+.admin-status--revoked,
+.admin-check-state--fail,
+.admin-risk-badge {
+  background: #fff0ed;
+  color: #8a3d2d;
+}
+
+.admin-queue-section,
+.admin-review-section {
+  margin-top: 34px;
+}
+
+.admin-case-list,
+.admin-check-list,
+.admin-flag-list,
+.admin-submission-list,
+.admin-evidence-list,
+.admin-report-list,
+.admin-timeline {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-case-card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-case-card:hover {
+  transform: translateY(-2px);
+  border-color: #bfc9c0;
+  box-shadow: var(--shadow);
+}
+
+.admin-case-card__top,
+.admin-case-card__main,
+.admin-case-card__meta,
+.admin-case-heading__title,
+.admin-inline-status,
+.admin-check-card__heading,
+.admin-check-card__actions,
+.admin-submission-card__heading,
+.admin-decision-panel,
+.admin-decision-panel__actions,
+.admin-decision-modal__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-case-card__top,
+.admin-case-card__main,
+.admin-case-heading__title,
+.admin-check-card__heading,
+.admin-submission-card__heading,
+.admin-decision-panel {
+  justify-content: space-between;
+}
+
+.admin-case-card__main h3,
+.admin-check-card h3,
+.admin-review-card h2,
+.admin-review-section h2,
+.admin-decision-panel h2,
+.admin-decision-modal h2,
+.admin-mfa-enrollment h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+
+.admin-case-card__main p,
+.admin-case-card__main span,
+.admin-case-card__meta,
+.admin-check-card small,
+.admin-flag-card span,
+.admin-evidence-card span,
+.admin-submission-card span,
+.admin-submission-card dt,
+.admin-timeline span,
+.admin-timeline small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.admin-case-card__meta {
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-back-button {
+  margin-bottom: 18px;
+}
+
+.admin-case-heading__contact,
+.admin-review-card,
+.admin-check-card,
+.admin-submission-card,
+.admin-flag-card,
+.admin-evidence-card,
+.admin-report-card,
+.admin-notice,
+.admin-decision-panel,
+.admin-mfa-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.admin-case-heading__contact {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  padding: 15px 17px;
+}
+
+.admin-case-heading__contact span,
+.admin-case-heading__contact small {
+  color: var(--muted);
+}
+
+.admin-notice {
+  margin-top: 20px;
+  padding: 16px 18px;
+  background: var(--warm);
+}
+
+.admin-notice p {
+  margin: 5px 0 0;
+}
+
+.admin-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.admin-review-card {
+  padding: 18px;
+}
+
+.admin-review-card h2 {
+  margin: 4px 0 8px;
+  font-size: 1.2rem;
+}
+
+.admin-inline-status {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+
+.admin-check-card,
+.admin-submission-card,
+.admin-flag-card,
+.admin-report-card {
+  padding: 17px;
+}
+
+.admin-check-card label,
+.admin-flag-create,
+.admin-flag-card__resolve,
+.admin-decision-modal label,
+.admin-mfa-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.admin-check-card label > span,
+.admin-decision-modal label > span,
+.admin-mfa-form label > span {
+  font-size: 0.82rem;
+  font-weight: 720;
+}
+
+.admin-check-card textarea,
+.admin-flag-create textarea,
+.admin-flag-create select,
+.admin-flag-card__resolve input,
+.admin-decision-modal textarea,
+.admin-mfa-form input {
+  width: 100%;
+  border: 1px solid #d3dad3;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.admin-check-card textarea,
+.admin-flag-create textarea,
+.admin-decision-modal textarea {
+  padding: 11px 12px;
+  resize: vertical;
+}
+
+.admin-flag-create select,
+.admin-flag-card__resolve input,
+.admin-mfa-form input {
+  min-height: 46px;
+  padding: 0 12px;
+}
+
+.admin-check-card__actions,
+.admin-decision-panel__actions,
+.admin-decision-modal__actions {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.admin-submission-card--current {
+  border-color: #a9bbaa;
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.admin-submission-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 15px 0 0;
+}
+
+.admin-submission-card dl > div {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-submission-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-evidence-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.admin-evidence-card > div,
+.admin-flag-card > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-flag-card--critical {
+  background: #fff8f6;
+  border-color: #e8c8c0;
+}
+
+.admin-flag-card__resolve,
+.admin-flag-create {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  margin-top: 12px;
+}
+
+.admin-flag-create {
+  grid-template-columns: minmax(180px, 0.9fr) minmax(130px, 0.5fr) minmax(0, 1.6fr) auto;
+  padding: 16px;
+  border: 1px dashed #cbd3cc;
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+
+.admin-report-card p,
+.admin-flag-card p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+
+.admin-decision-panel {
+  align-items: flex-end;
+  margin-top: 34px;
+  padding: 20px;
+  background: var(--surface-soft);
+}
+
+.admin-decision-panel p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.admin-timeline > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(120px, 0.7fr) 1fr;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-decision-modal {
+  width: min(520px, calc(100vw - 32px));
+  padding: 26px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
+}
+
+.admin-decision-modal > p:not(.eyebrow) {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.admin-decision-summary {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.admin-mfa-page {
+  display: grid;
+  place-items: start center;
+}
+
+.admin-mfa-card {
+  width: min(620px, 100%);
+  padding: 28px;
+}
+
+.admin-mfa-enrollment {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.admin-mfa-enrollment img {
+  width: min(230px, 100%);
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.admin-mfa-secret {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.admin-mfa-secret span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.admin-mfa-secret strong {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.84rem;
+}
+
+.admin-mfa-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+@media (max-width: 720px) {
+  .admin-page-heading,
+  .admin-case-heading,
+  .admin-decision-panel,
+  .admin-case-card__main,
+  .admin-check-card__heading,
+  .admin-submission-card__heading,
+  .admin-evidence-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-review-grid,
+  .admin-submission-card dl,
+  .admin-flag-create,
+  .admin-flag-card__resolve,
+  .admin-timeline > div {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-case-heading__contact {
+    width: 100%;
+  }
+
+  .admin-check-card__actions,
+  .admin-decision-panel__actions,
+  .admin-decision-modal__actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .admin-check-card__actions button,
+  .admin-decision-panel__actions button,
+  .admin-decision-modal__actions button,
+  .admin-evidence-card button {
+    flex: 1;
+  }
+
+  .admin-decision-modal {
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    padding: 24px 18px calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

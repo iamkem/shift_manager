@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   getAdminVerificationActions,
   getVerificationEligibility,
+  groupAdminVerificationCases,
   type AdminVerificationCaseDetail,
 } from '../src/domain/adminVerification.ts'
 
@@ -94,4 +95,33 @@ test('admin action visibility follows verification lifecycle', () => {
   assert.deepEqual(getAdminVerificationActions('under_review'), ['request_info', 'revoke', 'verify'])
   assert.deepEqual(getAdminVerificationActions('revoked'), ['reopen'])
   assert.deepEqual(getAdminVerificationActions('rejected'), [])
+})
+
+test('admin queue groups cases into actionable, waiting and completed sections', () => {
+  const makeItem = (status: AdminVerificationCaseDetail['case']['status']) => ({
+    caseId: status,
+    businessId: `b-${status}`,
+    businessName: status,
+    businessAddress: 'Huế',
+    caseStatus: status,
+    latestSubmittedAt: null,
+    ownerDisplayName: 'Owner',
+    ownerPhoneVerified: true,
+    openReportCount: 0,
+    hasOpenDepositReport: false,
+    createdAt: '',
+    updatedAt: '',
+  })
+  const grouped = groupAdminVerificationCases([
+    makeItem('pending'),
+    makeItem('under_review'),
+    makeItem('needs_info'),
+    makeItem('draft'),
+    makeItem('verified'),
+    makeItem('rejected'),
+    makeItem('revoked'),
+  ])
+  assert.deepEqual(grouped.actionable.map((item) => item.caseStatus), ['pending', 'under_review'])
+  assert.deepEqual(grouped.waiting.map((item) => item.caseStatus), ['needs_info', 'draft'])
+  assert.deepEqual(grouped.completed.map((item) => item.caseStatus), ['verified', 'rejected', 'revoked'])
 })
