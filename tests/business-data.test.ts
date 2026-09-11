@@ -64,12 +64,15 @@ test('maps roster worker and booking lifecycle', () => {
     worker_school: null,
     worker_recent_late_cancellations: 1,
     worker_recent_no_shows: 2,
+    worker_phone_verified: true,
   })
 
   assert.equal(item.worker.displayName, 'Kem')
   assert.equal(item.worker.completedShifts, 4)
   assert.equal(item.worker.recentLateCancellations, 1)
   assert.equal(item.worker.recentNoShows, 2)
+  assert.equal(item.worker.phoneVerified, true)
+  assert.equal('phone' in item.worker, false)
   assert.equal(item.booking.checkedOutAt, '2026-09-08T17:55:00.000Z')
 })
 

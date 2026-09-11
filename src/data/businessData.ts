@@ -51,6 +51,7 @@ export interface BusinessRosterRow {
   worker_school: string | null
   worker_recent_late_cancellations: number
   worker_recent_no_shows: number
+  worker_phone_verified: boolean
   review_sentiment?: ReviewSentiment | null
   review_tags?: string[] | null
   review_comment?: string | null
@@ -76,6 +77,7 @@ export interface BusinessRosterWorker {
   completedShifts: number
   recentLateCancellations: number
   recentNoShows: number
+  phoneVerified: boolean
   school?: string
 }
 
@@ -150,6 +152,7 @@ export function mapBusinessRosterRow(row: BusinessRosterRow): BusinessRosterItem
       completedShifts: Math.max(row.worker_completed_shifts, 0),
       recentLateCancellations: Math.max(row.worker_recent_late_cancellations, 0),
       recentNoShows: Math.max(row.worker_recent_no_shows, 0),
+      phoneVerified: Boolean(row.worker_phone_verified),
       school: row.worker_school ?? undefined,
     },
   }
