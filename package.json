@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "qa:seed": "node scripts/seed-ui-audit.mjs",
+    "qa:dev": "node scripts/dev-ui-audit.mjs",
     "test": "node --test tests/*.test.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
