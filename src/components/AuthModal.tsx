@@ -10,15 +10,15 @@ interface AuthModalProps {
 
 function getAuthErrorMessage(message: string) {
   if (message.toLowerCase().includes('invalid login credentials')) {
-    return 'Email hoặc mật khẩu chưa đúng.'
+    return 'Email hoặc mật khẩu không đúng.'
   }
   if (message.toLowerCase().includes('user already registered')) {
     return 'Email này đã được đăng ký.'
   }
   if (message.toLowerCase().includes('password')) {
-    return 'Mật khẩu chưa đáp ứng yêu cầu. Hãy thử mật khẩu dài hơn.'
+    return 'Mật khẩu chưa đủ mạnh. Hãy dùng mật khẩu dài hơn.'
   }
-  return 'Chưa thể tiếp tục lúc này. Vui lòng thử lại.'
+  return 'Chưa thể tiếp tục. Vui lòng thử lại.'
 }
 
 export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
@@ -104,7 +104,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
         onClose()
       } else {
         setSuccessMessage(
-          'Tài khoản đã được tạo. Hãy xác nhận email, sau đó đăng nhập để tiếp tục.',
+          'Đăng ký thành công. Hãy kiểm tra email để xác nhận tài khoản, rồi đăng nhập.',
         )
       }
     } catch {
@@ -133,14 +133,11 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           ×
         </button>
 
-        <p className="eyebrow">{mode === 'login' ? 'Mừng bạn quay lại' : 'Bắt đầu với ShiftHuế'}</p>
-        <h2 id="auth-modal-title">
-          {mode === 'login' ? 'Đăng nhập ShiftHuế' : 'Tạo tài khoản'}
-        </h2>
+        <h2 id="auth-modal-title">{mode === 'login' ? 'Đăng nhập' : 'Đăng ký tài khoản'}</h2>
         <p className="auth-modal__intro">
           {mode === 'login'
-            ? 'Đăng nhập để đặt ca, xem lịch làm hoặc quản lý nơi làm việc của bạn.'
-            : 'Chỉ cần tên, email và mật khẩu. Không cần CV, không mất phí.'}
+            ? 'Nhập email và mật khẩu để tiếp tục.'
+            : 'Tạo tài khoản để tìm ca hoặc quản lý nơi làm việc.'}
         </p>
 
         <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký">
@@ -163,11 +160,11 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'signup' ? (
             <label>
-              <span>Tên hiển thị</span>
+              <span>Tên của bạn</span>
               <input
                 type="text"
                 autoComplete="name"
-                placeholder="Ví dụ: Kem"
+                placeholder="Nhập tên của bạn"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 disabled={isSubmitting}
@@ -207,7 +204,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
               ? 'Đang xử lý…'
               : mode === 'login'
                 ? 'Đăng nhập'
-                : 'Tạo tài khoản'}
+                : 'Đăng ký'}
           </button>
         </form>
       </section>

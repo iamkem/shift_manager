@@ -13,7 +13,7 @@ export function validateAuthForm(input: AuthFormInput): string | null {
   }
 
   if (input.mode === 'signup' && !input.displayName.trim()) {
-    return 'Nhập tên bạn muốn hiển thị trên ShiftHuế.'
+    return 'Nhập tên của bạn để tiếp tục.'
   }
 
   return null

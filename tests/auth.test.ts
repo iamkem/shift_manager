@@ -12,7 +12,7 @@ test('login requires both email and password', () => {
 test('signup requires a display name', () => {
   assert.equal(
     validateAuthForm({ mode: 'signup', email: 'kem@example.com', password: 'secret123', displayName: '  ' }),
-    'Nhập tên bạn muốn hiển thị trên ShiftHuế.',
+    'Nhập tên của bạn để tiếp tục.',
   )
 })
 
