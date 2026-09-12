@@ -5,6 +5,9 @@ import test from 'node:test'
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const authSource = readFileSync(new URL('../src/components/AuthModal.tsx', import.meta.url), 'utf8')
 const phoneSource = readFileSync(new URL('../src/domain/phoneVerification.ts', import.meta.url), 'utf8')
+const businessOnboardingSource = readFileSync(new URL('../src/components/BusinessOnboarding.tsx', import.meta.url), 'utf8')
+const businessCreateSource = readFileSync(new URL('../src/components/BusinessCreateModal.tsx', import.meta.url), 'utf8')
+const businessInvitesSource = readFileSync(new URL('../src/components/BusinessIncomingInvites.tsx', import.meta.url), 'utf8')
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 
 test('E1 auth and phone copy avoids technical or machine-translated wording', () => {
@@ -36,4 +39,27 @@ test('E1 mobile shell keeps navigation compact on small screens', () => {
   assert.match(stylesSource, /@media \(max-width: 760px\)[\s\S]*\.topbar\s*\{[\s\S]*height:\s*64px/)
   assert.match(stylesSource, /@media \(max-width: 430px\)[\s\S]*\.topbar-link[\s\S]*font-size:/)
   assert.match(stylesSource, /@media \(max-width: 430px\)[\s\S]*\.brand\s*>\s*span:last-child[\s\S]*display:\s*none/)
+})
+
+test('E1 entry states avoid English product jargon and system-like copy', () => {
+  assert.doesNotMatch(appSource, /Về dashboard|Roster ca làm|xem roster|Không mở được roster|Một chút nhé/)
+  assert.doesNotMatch(appSource, /Phần xác minh chưa sẵn sàng|Khu vực doanh nghiệp/)
+  assert.match(appSource, /Quay lại nơi làm việc/)
+  assert.match(appSource, /Danh sách người làm/)
+})
+
+test('E1 loading and error states use short actionable Vietnamese', () => {
+  assert.doesNotMatch(appSource, /ShiftHuế đang lấy những ca còn chỗ/)
+  assert.doesNotMatch(appSource, /Chưa tải được các ca bạn đã đặt/)
+  assert.match(appSource, /Đang tải các ca đang mở/)
+  assert.match(appSource, /Vui lòng thử lại sau một chút/)
+})
+
+test('E1 workplace onboarding is direct and avoids translated product language', () => {
+  assert.doesNotMatch(businessOnboardingSource, /Tuyển người theo từng ca|worker/)
+  assert.match(businessOnboardingSource, /Tạo nơi làm việc/)
+  assert.match(businessOnboardingSource, /xác minh nơi làm việc trước khi đăng ca/)
+  assert.doesNotMatch(businessCreateSource, /Bắt đầu với ShiftHuế|Ví dụ:/)
+  assert.match(businessCreateSource, /Nhập tên nơi làm việc/)
+  assert.doesNotMatch(businessInvitesSource, /Được mời làm Quản lý|Lời mời vừa hết hạn|Mời bởi/)
 })

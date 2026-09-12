@@ -20,10 +20,10 @@ export function BusinessOnboarding({
     <main className="page-container business-onboarding-page">
       <section className="business-onboarding-hero">
         <div>
-          <p className="eyebrow">Dành cho nơi làm việc</p>
-          <h1>Tuyển người theo từng ca</h1>
+          <p className="eyebrow">Nơi làm việc</p>
+          <h1>Tạo nơi làm việc</h1>
           <p>
-            Tạo nơi làm việc để bắt đầu quản lý ca. ShiftHuế sẽ xác minh trước khi ca được đăng công khai cho worker.
+            Thêm thông tin nơi làm việc để tạo và quản lý ca. Bạn cần xác minh nơi làm việc trước khi đăng ca.
           </p>
         </div>
         <button className="primary-button" type="button" onClick={onCreateBusiness}>

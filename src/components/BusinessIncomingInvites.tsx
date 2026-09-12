@@ -44,14 +44,14 @@ export function BusinessIncomingInvites({
           return (
             <article className="business-invite-card" key={invite.id}>
               <div>
-                <span className="business-invite-card__role">Được mời làm Quản lý</span>
+                <span className="business-invite-card__role">Bạn được mời làm quản lý</span>
                 <h3>{invite.businessName}</h3>
                 <p>{invite.businessAddress}</p>
                 <small>
                   {expired
-                    ? 'Lời mời vừa hết hạn.'
-                    : `Có hiệu lực đến ${formatInviteExpiry(invite.expiresAt)}`}
-                  {invite.inviterDisplayName ? ` · Mời bởi ${invite.inviterDisplayName}` : ''}
+                    ? 'Lời mời đã hết hạn.'
+                    : `Hết hạn lúc ${formatInviteExpiry(invite.expiresAt)}`}
+                  {invite.inviterDisplayName ? ` · Người mời: ${invite.inviterDisplayName}` : ''}
                 </small>
               </div>
               <button
@@ -60,7 +60,7 @@ export function BusinessIncomingInvites({
                 disabled={expired || accepting}
                 onClick={() => onAccept(invite)}
               >
-                {accepting ? 'Đang tham gia…' : expired ? 'Đã hết hạn' : 'Chấp nhận'}
+                {accepting ? 'Đang tham gia…' : expired ? 'Đã hết hạn' : 'Tham gia'}
               </button>
             </article>
           )

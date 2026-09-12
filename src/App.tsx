@@ -473,7 +473,7 @@ export function App() {
     try {
       setMyBookings(await fetchMyBookings())
     } catch {
-      setMyBookingsError('Chưa tải được các ca bạn đã đặt.')
+      setMyBookingsError('Vui lòng thử lại sau một chút.')
     } finally {
       setMyBookingsLoading(false)
     }
@@ -1462,8 +1462,8 @@ export function App() {
       ) : pathname.startsWith('/admin/businesses') ? (
         !session ? (
           <main className="page-container empty-state">
-            <p className="eyebrow">Khu vực quản trị</p>
-            <h1>Đăng nhập để tiếp tục.</h1>
+            <p className="eyebrow">Quản trị</p>
+            <h1>Bạn cần đăng nhập</h1>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
         ) : (
@@ -1485,9 +1485,9 @@ export function App() {
       ) : pathname === '/business' ? (
         !session ? (
           <main className="page-container empty-state">
-            <p className="eyebrow">Dành cho nơi làm việc</p>
-            <h1>Đăng nhập để quản lý ca.</h1>
-            <p>Một tài khoản ShiftHuế có thể vừa tìm ca vừa quản lý nơi làm việc.</p>
+            <p className="eyebrow">Nơi làm việc</p>
+            <h1>Đăng nhập để quản lý nơi làm việc</h1>
+            <p>Tạo ca, quản lý người làm và theo dõi các ca đã đăng.</p>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
         ) : businessMembershipsLoading || incomingBusinessInvitesLoading ? (
@@ -1519,12 +1519,12 @@ export function App() {
             verificationPanel={selectedBusinessMembership?.memberRole === 'owner' ? (
               businessVerificationLoading ? (
                 <section className="business-verification-panel">
-                  <div className="data-state"><strong>Đang tải phần xác minh…</strong></div>
+                  <div className="data-state"><strong>Đang tải thông tin xác minh…</strong></div>
                 </section>
               ) : businessVerificationError ? (
                 <section className="business-verification-panel">
                   <div className="data-state data-state--error">
-                    <strong>Chưa tải được phần xác minh</strong>
+                    <strong>Chưa tải được thông tin xác minh</strong>
                     <span>{businessVerificationError}</span>
                     <button
                       className="secondary-button"
@@ -1617,8 +1617,8 @@ export function App() {
         ) : selectedBusinessMembership?.memberRole !== 'owner' ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Xác minh nơi làm việc</p>
-            <h1>Chỉ Chủ nơi làm việc có thể quản lý phần này.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+            <h1>Chỉ chủ nơi làm việc mới có thể quản lý phần này.</h1>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
           </main>
         ) : businessVerificationLoading ? (
           <main className="page-container empty-state">
@@ -1642,8 +1642,8 @@ export function App() {
         ) : (
           <main className="page-container empty-state">
             <p className="eyebrow">Xác minh nơi làm việc</p>
-            <h1>Phần xác minh chưa sẵn sàng.</h1>
-            <p>{businessVerificationError ?? 'Mở lại phần xác minh để tiếp tục.'}</p>
+            <h1>Chưa mở được phần xác minh</h1>
+            <p>{businessVerificationError ?? 'Vui lòng thử lại.'}</p>
             <button
               className="primary-button"
               type="button"
@@ -1656,7 +1656,7 @@ export function App() {
                 }
               }}
             >
-              Mở phần xác minh
+              Thử lại
             </button>
           </main>
         )
@@ -1684,14 +1684,14 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Tạo ca mới</p>
             <h1>Bạn chưa có quyền tạo ca.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
       ) : businessEditShiftId ? (
         !session ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Chỉnh sửa ca</p>
-            <h1>Đăng nhập để chỉnh ca.</h1>
+            <h1>Đăng nhập để chỉnh sửa ca</h1>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
         ) : selectedBusinessShift && selectedBusinessMembership && selectedBusinessCapabilities?.canOperate ? (
@@ -1712,14 +1712,14 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Không chỉnh được ca</p>
             <h1>Ca này không thuộc nơi làm việc của bạn.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
       ) : businessRosterShiftId ? (
         !session ? (
           <main className="page-container empty-state">
-            <p className="eyebrow">Roster ca làm</p>
-            <h1>Đăng nhập để xem roster.</h1>
+            <p className="eyebrow">Danh sách người làm</p>
+            <h1>Đăng nhập để xem danh sách người làm</h1>
             <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
           </main>
         ) : selectedBusinessShift && selectedBusinessCapabilities?.canOperate ? (
@@ -1744,14 +1744,14 @@ export function App() {
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
           <main className="page-container empty-state">
-            <p className="eyebrow">Roster ca làm</p>
+            <p className="eyebrow">Danh sách người làm</p>
             <h1>Đang tải ca…</h1>
           </main>
         ) : (
           <main className="page-container empty-state">
-            <p className="eyebrow">Không mở được roster</p>
+            <p className="eyebrow">Danh sách người làm</p>
             <h1>Ca này không thuộc nơi làm việc của bạn.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Về dashboard</button>
+            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
       ) : selectedItem ? (
@@ -1764,14 +1764,14 @@ export function App() {
         />
       ) : feedLoading ? (
         <main className="page-container empty-state">
-          <p className="eyebrow">Đang tải ca</p>
-          <h1>Một chút nhé…</h1>
+          <p className="eyebrow">Ca làm</p>
+          <h1>Đang tải thông tin ca…</h1>
         </main>
       ) : (
         <main className="page-container empty-state">
           <p className="eyebrow">Không tìm thấy ca</p>
-          <h1>Ca này không còn ở đây.</h1>
-          <p>Có thể ca đã đủ người hoặc đường dẫn đã cũ. Quay lại để xem những ca đang mở.</p>
+          <h1>Không tìm thấy ca này</h1>
+          <p>Ca có thể đã đủ người hoặc không còn mở. Quay lại để xem các ca khác.</p>
           <button className="primary-button" type="button" onClick={() => navigate('/')}>
             Xem ca đang mở
           </button>
@@ -2033,8 +2033,7 @@ function ShiftFeed({
 
         {loading ? (
           <div className="data-state">
-            <strong>Đang tìm ca gần bạn…</strong>
-            <span>ShiftHuế đang lấy những ca còn chỗ.</span>
+            <strong>Đang tải các ca đang mở…</strong>
           </div>
         ) : errorMessage ? (
           <div className="data-state data-state--error">
@@ -2044,8 +2043,8 @@ function ShiftFeed({
           </div>
         ) : visibleItems.length === 0 ? (
           <div className="data-state">
-            <strong>Chưa có ca phù hợp bộ lọc này</strong>
-            <span>Thử chọn loại công việc khác nhé.</span>
+            <strong>Không có ca phù hợp với bộ lọc này</strong>
+            <span>Thử chọn loại công việc khác.</span>
           </div>
         ) : (
           <div className="shift-list">
@@ -2240,8 +2239,7 @@ function MyShiftsPage({
     return (
       <main className="page-container empty-state">
         <p className="eyebrow">Ca của tôi</p>
-        <h1>Đăng nhập để xem ca đã đặt.</h1>
-        <p>ShiftHuế lưu các ca của bạn theo tài khoản để bạn có thể quay lại bất cứ lúc nào.</p>
+        <h1>Đăng nhập để xem các ca bạn đã đặt</h1>
         <button className="primary-button" type="button" onClick={onLogin}>Đăng nhập</button>
       </main>
     )
@@ -2259,17 +2257,17 @@ function MyShiftsPage({
       </section>
 
       {loading ? (
-        <div className="data-state"><strong>Đang tải lịch của bạn…</strong></div>
+        <div className="data-state"><strong>Đang tải ca của bạn…</strong></div>
       ) : errorMessage ? (
         <div className="data-state data-state--error">
-          <strong>Chưa tải được lịch</strong>
+          <strong>Chưa tải được ca của bạn</strong>
           <span>{errorMessage}</span>
           <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
         </div>
       ) : items.length === 0 ? (
         <div className="data-state my-shifts-empty">
           <strong>Bạn chưa đặt ca nào</strong>
-          <span>Khi đặt ca đầu tiên, lịch làm sẽ xuất hiện ở đây.</span>
+          <span>Các ca bạn đặt sẽ xuất hiện ở đây.</span>
           <button className="primary-button" type="button" onClick={onBrowse}>Xem ca đang mở</button>
         </div>
       ) : (

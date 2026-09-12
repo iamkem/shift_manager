@@ -59,14 +59,13 @@ export function BusinessCreateModal({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <button className="icon-button business-form-modal__close" type="button" onClick={onClose} disabled={isSubmitting} aria-label="Đóng">×</button>
-        <p className="eyebrow">Bắt đầu với ShiftHuế</p>
         <h2 id="business-create-title">Tạo nơi làm việc</h2>
-        <p className="business-form-modal__intro">Bạn có thể tạo ca nháp ngay. ShiftHuế sẽ xác minh nơi làm việc trước khi cho đăng ca công khai.</p>
+        <p className="business-form-modal__intro">Bạn có thể tạo ca nháp ngay. Nơi làm việc cần được xác minh trước khi đăng ca.</p>
 
         <form className="business-form-modal__form" onSubmit={handleSubmit}>
           <label>
             <span>Tên nơi làm việc</span>
-            <input value={values.name} onChange={(event) => updateField('name', event.target.value)} placeholder="Ví dụ: Mây Coffee" disabled={isSubmitting} />
+            <input value={values.name} onChange={(event) => updateField('name', event.target.value)} placeholder="Nhập tên nơi làm việc" disabled={isSubmitting} />
           </label>
           <label>
             <span>Địa chỉ</span>
