@@ -461,7 +461,7 @@ export function App() {
     try {
       setFeedItems(await fetchOpenShifts())
     } catch {
-      setFeedError('Chưa tải được danh sách ca. Kiểm tra kết nối Supabase rồi thử lại.')
+      setFeedError('Chưa tải được danh sách ca. Vui lòng thử lại sau một chút.')
     } finally {
       setFeedLoading(false)
     }
@@ -590,7 +590,7 @@ export function App() {
       }).data.subscription
     } catch {
       setAuthReady(true)
-      setFeedError('Cấu hình Supabase chưa sẵn sàng.')
+      setFeedError('ShiftHuế chưa kết nối được lúc này. Vui lòng thử lại sau.')
       setFeedLoading(false)
     }
 
@@ -1410,7 +1410,7 @@ export function App() {
                 type="button"
                 onClick={() => navigate('/business')}
               >
-                Doanh nghiệp
+                Nơi làm việc
               </button>
               {isAdmin ? (
                 <button
@@ -1492,7 +1492,7 @@ export function App() {
           </main>
         ) : businessMembershipsLoading || incomingBusinessInvitesLoading ? (
           <main className="page-container empty-state">
-            <p className="eyebrow">Khu vực doanh nghiệp</p>
+            <p className="eyebrow">Nơi làm việc</p>
             <h1>Đang tải nơi làm việc…</h1>
           </main>
         ) : operatorMemberships.length === 0 ? (

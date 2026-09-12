@@ -155,7 +155,7 @@ export function PhoneVerificationModal({
               </div>
 
               <label>
-                <span>Mã xác thực</span>
+                <span>Mã xác minh</span>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -177,8 +177,8 @@ export function PhoneVerificationModal({
             {isSubmitting
               ? 'Đang xử lý…'
               : step === 'phone'
-                ? 'Gửi mã xác thực'
-                : 'Xác nhận số điện thoại'}
+                ? 'Gửi mã'
+                : 'Xác minh số điện thoại'}
           </button>
 
           {step === 'otp' ? (

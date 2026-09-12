@@ -1174,7 +1174,8 @@ input:focus-visible {
 }
 
 .auth-modal__intro {
-  margin: 14px 0 0;
+  max-width: 38ch;
+  margin: 12px 0 0;
   color: #667169;
   line-height: 1.6;
 }
@@ -1277,7 +1278,8 @@ input:focus-visible {
 }
 
 .phone-verification-modal__intro {
-  margin: 14px 0 0;
+  max-width: 38ch;
+  margin: 12px 0 0;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -1636,6 +1638,11 @@ input:focus-visible {
 }
 
 @media (max-width: 760px) {
+  .topbar {
+    width: min(1120px, calc(100% - 24px));
+    height: 64px;
+  }
+
   .topbar__location {
     display: none;
   }
@@ -1682,6 +1689,14 @@ input:focus-visible {
 }
 
 @media (max-width: 430px) {
+  .brand {
+    gap: 0;
+  }
+
+  .brand > span:last-child {
+    display: none;
+  }
+
   .brand__mark {
     width: 31px;
     height: 31px;
@@ -1689,16 +1704,16 @@ input:focus-visible {
   }
 
   .topbar__right {
-    gap: 6px;
+    gap: 4px;
   }
 
   .topbar-link {
-    padding: 0 10px;
-    font-size: 0.8rem;
+    padding: 0 7px;
+    font-size: 0.74rem;
   }
 
   .account-button {
-    padding-right: 5px;
+    padding-right: 4px;
   }
 
   .account-button__label {

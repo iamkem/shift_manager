@@ -104,7 +104,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
         onClose()
       } else {
         setSuccessMessage(
-          'Tài khoản đã được tạo. Xác nhận email rồi đăng nhập lại; ShiftHuế sẽ tiếp tục bước xác thực số điện thoại.',
+          'Tài khoản đã được tạo. Hãy xác nhận email, sau đó đăng nhập để tiếp tục.',
         )
       }
     } catch {
@@ -133,14 +133,14 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           ×
         </button>
 
-        <p className="eyebrow">{mode === 'login' ? 'Chào bạn quay lại' : 'Tham gia ShiftHuế'}</p>
+        <p className="eyebrow">{mode === 'login' ? 'Mừng bạn quay lại' : 'Bắt đầu với ShiftHuế'}</p>
         <h2 id="auth-modal-title">
-          {mode === 'login' ? 'Đăng nhập để đặt ca' : 'Tạo tài khoản worker'}
+          {mode === 'login' ? 'Đăng nhập ShiftHuế' : 'Tạo tài khoản'}
         </h2>
         <p className="auth-modal__intro">
           {mode === 'login'
-            ? 'Ca vẫn miễn phí để đặt. Đăng nhập giúp ShiftHuế giữ đúng ca cho bạn.'
-            : 'Chỉ cần vài thông tin cơ bản. Không CV, không phí đăng ký.'}
+            ? 'Đăng nhập để đặt ca, xem lịch làm hoặc quản lý nơi làm việc của bạn.'
+            : 'Chỉ cần tên, email và mật khẩu. Không cần CV, không mất phí.'}
         </p>
 
         <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký">

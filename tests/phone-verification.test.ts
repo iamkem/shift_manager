@@ -47,20 +47,20 @@ test('maps duplicate phone errors without exposing account ownership', () => {
 test('maps rate-limit and expired OTP errors into concise Vietnamese', () => {
   assert.equal(
     getPhoneVerificationErrorMessage(new Error('SMS rate limit exceeded')),
-    'Bạn vừa yêu cầu mã xác thực. Hãy đợi một chút rồi thử lại.',
+    'Bạn vừa yêu cầu mã. Hãy đợi một chút rồi thử lại.',
   )
   assert.equal(
     getPhoneVerificationErrorMessage(new Error('Token has expired')),
-    'Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.',
+    'Mã xác minh đã hết hạn. Hãy yêu cầu mã mới.',
   )
 })
 
 test('phone verification step copy reflects the gated action', () => {
   assert.equal(
     getPhoneVerificationStepCopy('phone', 'đặt ca').title,
-    'Xác thực số điện thoại để đặt ca',
+    'Xác minh số điện thoại để đặt ca',
   )
-  assert.equal(getPhoneVerificationStepCopy('otp').title, 'Nhập mã xác thực')
+  assert.equal(getPhoneVerificationStepCopy('otp').title, 'Nhập mã 6 số')
 })
 
 test('phone-gated actions expose concise Vietnamese labels', () => {

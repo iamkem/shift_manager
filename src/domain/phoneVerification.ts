@@ -54,18 +54,18 @@ export function getPhoneVerificationStepCopy(
 ) {
   if (step === 'otp') {
     return {
-      eyebrow: 'Xác thực số điện thoại',
-      title: 'Nhập mã xác thực',
-      intro: 'Nhập mã 6 số ShiftHuế vừa gửi tới số điện thoại của bạn.',
+      eyebrow: 'Xác minh số điện thoại',
+      title: 'Nhập mã 6 số',
+      intro: 'Mã vừa được gửi đến số điện thoại của bạn.',
     }
   }
 
   return {
-    eyebrow: 'Một bước để tăng độ tin cậy',
+    eyebrow: 'Xác minh số điện thoại',
     title: requiredActionLabel
-      ? `Xác thực số điện thoại để ${requiredActionLabel}`
-      : 'Xác thực số điện thoại',
-    intro: 'ShiftHuế chỉ dùng bước này để xác nhận bạn đang kiểm soát số điện thoại đã nhập.',
+      ? `Xác minh số điện thoại để ${requiredActionLabel}`
+      : 'Xác minh số điện thoại',
+    intro: 'ShiftHuế cần xác nhận đây là số điện thoại bạn đang sử dụng.',
   }
 }
 
@@ -83,11 +83,11 @@ export function getPhoneVerificationErrorMessage(error: unknown): string {
   }
 
   if (normalized.includes('rate limit') || normalized.includes('too many')) {
-    return 'Bạn vừa yêu cầu mã xác thực. Hãy đợi một chút rồi thử lại.'
+    return 'Bạn vừa yêu cầu mã. Hãy đợi một chút rồi thử lại.'
   }
 
   if (normalized.includes('expired')) {
-    return 'Mã xác thực đã hết hạn. Hãy yêu cầu mã mới.'
+    return 'Mã xác minh đã hết hạn. Hãy yêu cầu mã mới.'
   }
 
   if (
@@ -96,12 +96,12 @@ export function getPhoneVerificationErrorMessage(error: unknown): string {
     || normalized.includes('invalid token')
     || message.includes('OTP_INVALID')
   ) {
-    return 'Mã xác thực chưa đúng. Hãy kiểm tra và thử lại.'
+    return 'Mã xác minh chưa đúng. Hãy kiểm tra và thử lại.'
   }
 
   if (message.includes('PHONE_INVALID')) {
     return 'Số điện thoại chưa đúng. Hãy nhập số di động Việt Nam.'
   }
 
-  return 'Chưa thể xác thực số điện thoại lúc này. Vui lòng thử lại.'
+  return 'Chưa thể xác minh số điện thoại lúc này. Vui lòng thử lại.'
 }
