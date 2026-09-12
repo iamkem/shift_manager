@@ -85,7 +85,8 @@ Latest verified baseline before Phase D cleanup authoring:
 - TypeScript typecheck: passed;
 - production build: passed;
 - linked DB lint: no error-level findings;
-- cleanup migration dangerous-pattern check found no user/profile deletes or `TRUNCATE`.
+- cleanup migration dangerous-pattern check found no user/profile deletes or `TRUNCATE`;
+- fresh local migration replay completed through the cleanup migration and ended with zero marketplace/trust/analytics state.
 
 ## Historical migration replay exception
 

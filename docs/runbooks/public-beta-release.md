@@ -211,7 +211,7 @@ supabase db reset
 
 Then query final local counts for Businesses, members, invites, shifts, bookings, reviews, reports, analytics and all verification tables. Every count must be `0`.
 
-At the time this runbook was authored, Docker Desktop was not running on the development Mac, so the fresh replay command was not yet executable. This is an environment checkpoint, not a claimed pass. Run it before declaring the release boundary fully proven.
+Fresh replay was executed on 2026-09-12 after Docker Desktop was started. `supabase start` and `supabase db reset` both completed through `20260909120000_public_beta_cleanup.sql`. Final local counts were zero for Auth users, public users, Worker profiles, Businesses, memberships, invites, shifts, bookings, reviews, reports, analytics, and every verification table. The private `business-verification` bucket remained present, the local cleanup cron remained disabled with zero Vault cleanup secrets, and no seed file recreated marketplace data.
 
 ## 11. Retention infrastructure status
 
