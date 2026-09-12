@@ -135,23 +135,17 @@ supabase storage ls --experimental --linked -r ss:///business-verification
 
 Expected before cleanup: only the approved pre-beta verification evidence. If any new or unrecognized object appears, stop.
 
-Final destructive confirmation is required from the user before the next command:
+Final destructive confirmation is required from the user before deletion. Delete only the explicitly inventoried object path(s), never the bucket root:
 
 ```bash
-supabase storage rm --experimental --linked -r ss:///business-verification
+supabase storage rm --experimental --linked --yes ss:///business-verification/<approved-object-path>
 ```
 
-Do not delete the bucket.
+Important CLI behavior observed during the 2026-09-12 release: `storage rm -r ss:///business-verification` deleted the bucket itself after removing its contents. The bucket was immediately recreated as private with the original 10 MB limit and PDF/JPEG/PNG MIME allowlist; all four existing Storage RLS policies remained intact. Do not use recursive bucket-root removal for this bucket.
 
-Then verify:
+Then verify both object count and bucket metadata. Expected: zero objects while the private bucket still exists.
 
-```bash
-supabase storage ls --experimental --linked -r ss:///business-verification
-```
-
-Expected: no objects.
-
-If Storage deletion is incomplete, stop before database cleanup.
+If Storage deletion is incomplete or bucket metadata/policies differ, stop before database cleanup.
 
 ## 7. Final fingerprint recheck immediately before DB push
 
@@ -255,13 +249,13 @@ Do not start controlled public beta until all are true:
 - [x] Verification Storage is private.
 - [x] Retention worker and daily scheduler work end-to-end.
 - [x] User confirmed current marketplace rows are pre-beta test data.
-- [x] Cleanup migration reviewed and committed but not yet applied.
-- [ ] Docker-backed fresh migration replay passes.
-- [ ] Final Storage deletion confirmation received.
-- [ ] Storage pre-beta evidence removed.
-- [ ] Final linked fingerprint still matches.
-- [ ] Database cleanup migration applied successfully.
-- [ ] Post-cleanup identity + empty marketplace invariants pass.
+- [x] Cleanup migration reviewed and committed.
+- [x] Docker-backed fresh migration replay passes.
+- [x] Final Storage deletion confirmation received.
+- [x] Storage pre-beta evidence removed; bucket was restored after the CLI root-removal behavior described above and remains private/empty.
+- [x] Final linked fingerprint matched the release safety fuse immediately before DB push.
+- [x] Database cleanup migration applied successfully.
+- [x] Post-cleanup identity + empty marketplace invariants pass.
 - [ ] First real Business passes production verification and publishes a real shift.
 
 After the first real Business/shift exists, never rerun broad cleanup logic. Future corrections must be targeted operations.
