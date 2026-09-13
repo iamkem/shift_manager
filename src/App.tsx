@@ -130,11 +130,17 @@ import {
 import type { ShiftBooking } from './domain/models.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
+  buildBusinessDashboardUrl,
+  buildBusinessShiftEditUrl,
+  buildBusinessShiftNewUrl,
+  buildBusinessShiftUrl,
+  buildBusinessVerificationUrl,
   buildFeedShiftUrl,
   buildFeedUrl,
   buildMyShiftUrl,
   buildMyShiftsUrl,
   getActiveTopbarSection,
+  type BusinessRouteTab,
   type WorkerJobFilter,
 } from './domain/navigation.ts'
 import {
@@ -398,6 +404,7 @@ export function App() {
   const [businessMembershipsLoading, setBusinessMembershipsLoading] = useState(false)
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null)
   const [businessShifts, setBusinessShifts] = useState<BusinessShiftSummary[]>([])
+  const [businessShiftsBusinessId, setBusinessShiftsBusinessId] = useState<string | null>(null)
   const [businessShiftsLoading, setBusinessShiftsLoading] = useState(false)
   const [businessShiftsError, setBusinessShiftsError] = useState<string | null>(null)
   const [businessRoster, setBusinessRoster] = useState<BusinessRosterItem[]>([])
@@ -546,8 +553,12 @@ export function App() {
     setBusinessShiftsLoading(true)
     setBusinessShiftsError(null)
     try {
-      setBusinessShifts(await fetchBusinessShifts(businessId))
+      const shifts = await fetchBusinessShifts(businessId)
+      setBusinessShifts(shifts)
+      setBusinessShiftsBusinessId(businessId)
     } catch (error) {
+      setBusinessShifts([])
+      setBusinessShiftsBusinessId(businessId)
       setBusinessShiftsError(getBusinessErrorMessage(error))
     } finally {
       setBusinessShiftsLoading(false)
@@ -657,6 +668,7 @@ export function App() {
       setBusinessMemberships([])
       setSelectedBusinessId(null)
       setBusinessShifts([])
+      setBusinessShiftsBusinessId(null)
       setBusinessRoster([])
       setIncomingBusinessInvites([])
       setBusinessTeam([])
@@ -671,24 +683,47 @@ export function App() {
     ])
   }, [refreshBusinessMemberships, refreshIncomingBusinessInvites, refreshMyBookings, session])
 
-  const isBusinessVerificationRoute = pathname === '/business/verification'
-  const isBusinessCreateRoute = pathname === '/business/shifts/new'
-  const businessEditMatch = pathname.match(/^\/business\/shifts\/([^/]+)\/edit$/)
-  const businessRosterMatch = pathname.match(/^\/business\/shifts\/([^/]+)$/)
-  const businessEditShiftId = businessEditMatch?.[1] ?? null
-  const businessRosterShiftId = businessRosterMatch?.[1] ?? null
+  const isBusinessDashboardRoute = route.kind === 'business_entry' || route.kind === 'business_dashboard'
+  const isBusinessVerificationRoute = route.kind === 'business_verification' || route.kind === 'legacy_business_verification'
+  const isBusinessCreateRoute = route.kind === 'business_shift_new' || route.kind === 'legacy_business_shift_new'
+  const businessEditShiftId = route.kind === 'business_shift_edit' || route.kind === 'legacy_business_shift_edit'
+    ? route.shiftId
+    : null
+  const businessRosterShiftId = route.kind === 'business_shift' || route.kind === 'legacy_business_shift'
+    ? route.shiftId
+    : null
   const businessContextShiftId = businessEditShiftId ?? businessRosterShiftId
+  const routeBusinessId = route.kind === 'business_dashboard'
+    || route.kind === 'business_verification'
+    || route.kind === 'business_shift_new'
+    || route.kind === 'business_shift'
+    || route.kind === 'business_shift_edit'
+    ? route.businessId
+    : null
+  const businessRouteTab: BusinessRouteTab = route.kind === 'business_dashboard'
+    || route.kind === 'business_verification'
+    || route.kind === 'business_shift_new'
+    || route.kind === 'business_shift'
+    || route.kind === 'business_shift_edit'
+    ? route.tab
+    : 'active'
 
   const operatorMemberships = useMemo(
     () => filterBusinessOperatorMemberships(businessMemberships),
     [businessMemberships],
   )
 
-  const selectedBusinessMembership = useMemo(
-    () => operatorMemberships.find((membership) => membership.business.id === selectedBusinessId)
-      ?? operatorMemberships[0],
-    [operatorMemberships, selectedBusinessId],
-  )
+  const selectedBusinessMembership = useMemo(() => {
+    const targetBusinessId = routeBusinessId ?? selectedBusinessId
+    const exactMembership = targetBusinessId
+      ? operatorMemberships.find((membership) => membership.business.id === targetBusinessId)
+      : undefined
+
+    if (exactMembership) return exactMembership
+    if (routeBusinessId) return undefined
+    return operatorMemberships[0]
+  }, [operatorMemberships, routeBusinessId, selectedBusinessId])
+  const currentBusinessId = selectedBusinessMembership?.business.id ?? null
 
   const selectedBusinessCapabilities = useMemo(
     () => selectedBusinessMembership
@@ -701,14 +736,82 @@ export function App() {
   )
 
   useEffect(() => {
+    if (routeBusinessId && selectedBusinessMembership && selectedBusinessId !== routeBusinessId) {
+      setSelectedBusinessId(routeBusinessId)
+    }
+  }, [routeBusinessId, selectedBusinessId, selectedBusinessMembership])
+
+  useEffect(() => {
+    if (!session || businessMembershipsLoading) return
+
+    if (route.kind === 'business_entry' && operatorMemberships.length > 0) {
+      const preferredBusinessId = selectedBusinessId
+        && operatorMemberships.some((membership) => membership.business.id === selectedBusinessId)
+        ? selectedBusinessId
+        : operatorMemberships[0].business.id
+      replace(buildBusinessDashboardUrl(preferredBusinessId))
+      return
+    }
+
+    if (route.kind === 'legacy_business_verification' && currentBusinessId) {
+      replace(buildBusinessVerificationUrl(currentBusinessId))
+      return
+    }
+
+    if (route.kind === 'legacy_business_shift_new' && currentBusinessId) {
+      replace(buildBusinessShiftNewUrl(currentBusinessId))
+    }
+  }, [
+    businessMembershipsLoading,
+    currentBusinessId,
+    operatorMemberships,
+    replace,
+    route,
+    selectedBusinessId,
+    session,
+  ])
+
+  useEffect(() => {
     if (
       !session
-      || !selectedBusinessId
-      || !pathname.startsWith('/business')
+      || !currentBusinessId
+      || activeTopbarSection !== 'business'
       || !selectedBusinessCapabilities?.canOperate
     ) return
-    void refreshBusinessShifts(selectedBusinessId)
-  }, [pathname, refreshBusinessShifts, selectedBusinessCapabilities?.canOperate, selectedBusinessId, session])
+    void refreshBusinessShifts(currentBusinessId)
+  }, [
+    activeTopbarSection,
+    currentBusinessId,
+    refreshBusinessShifts,
+    selectedBusinessCapabilities?.canOperate,
+    session,
+  ])
+
+  useEffect(() => {
+    if (
+      !currentBusinessId
+      || businessShiftsBusinessId !== currentBusinessId
+      || businessShiftsLoading
+    ) return
+
+    if (route.kind === 'legacy_business_shift' || route.kind === 'legacy_business_shift_edit') {
+      const shift = businessShifts.find((item) => item.shift.id === route.shiftId)
+      if (!shift) return
+
+      if (route.kind === 'legacy_business_shift_edit') {
+        replace(buildBusinessShiftEditUrl(currentBusinessId, route.shiftId))
+      } else {
+        replace(buildBusinessShiftUrl(currentBusinessId, route.shiftId))
+      }
+    }
+  }, [
+    businessShifts,
+    businessShiftsBusinessId,
+    businessShiftsLoading,
+    currentBusinessId,
+    replace,
+    route,
+  ])
 
   useEffect(() => {
     if (!session || !businessRosterShiftId || !selectedBusinessCapabilities?.canOperate) {
@@ -719,31 +822,36 @@ export function App() {
   }, [businessRosterShiftId, refreshBusinessRoster, selectedBusinessCapabilities?.canOperate, session])
 
   useEffect(() => {
-    if (!session || !selectedBusinessId || !selectedBusinessCapabilities?.canManageTeam) {
+    if (!session || !currentBusinessId || !selectedBusinessCapabilities?.canManageTeam) {
       setBusinessTeam([])
       setBusinessPendingInvites([])
       setBusinessTeamError(null)
       return
     }
 
-    void refreshBusinessTeamData(selectedBusinessId)
-  }, [refreshBusinessTeamData, selectedBusinessCapabilities?.canManageTeam, selectedBusinessId, session])
+    void refreshBusinessTeamData(currentBusinessId)
+  }, [currentBusinessId, refreshBusinessTeamData, selectedBusinessCapabilities?.canManageTeam, session])
 
   useEffect(() => {
-    if (!session || !selectedBusinessId || selectedBusinessMembership?.memberRole !== 'owner') {
+    if (!session || !currentBusinessId || selectedBusinessMembership?.memberRole !== 'owner') {
       setBusinessVerificationContext(null)
       setBusinessVerificationError(null)
       return
     }
 
-    void refreshBusinessVerification(selectedBusinessId)
-  }, [refreshBusinessVerification, selectedBusinessId, selectedBusinessMembership?.memberRole, session])
+    void refreshBusinessVerification(currentBusinessId)
+  }, [currentBusinessId, refreshBusinessVerification, selectedBusinessMembership?.memberRole, session])
+
+  const currentBusinessShifts = useMemo(
+    () => currentBusinessId && businessShiftsBusinessId === currentBusinessId ? businessShifts : [],
+    [businessShifts, businessShiftsBusinessId, currentBusinessId],
+  )
 
   const selectedBusinessShift = useMemo(
     () => businessContextShiftId
-      ? businessShifts.find((item) => item.shift.id === businessContextShiftId)
+      ? currentBusinessShifts.find((item) => item.shift.id === businessContextShiftId)
       : undefined,
-    [businessContextShiftId, businessShifts],
+    [businessContextShiftId, currentBusinessShifts],
   )
 
   const selectedItem = useMemo(() => {
@@ -806,7 +914,7 @@ export function App() {
         const context = await ensureAndFetchBusinessVerificationContext(action.businessId)
         setSelectedBusinessId(action.businessId)
         setBusinessVerificationContext(context)
-        navigate('/business/verification')
+        navigate(buildBusinessVerificationUrl(action.businessId, businessRouteTab))
       } catch (error) {
         if (isPhoneVerificationRequiredError(error)) {
           setPhoneGateAction(action)
@@ -970,7 +1078,7 @@ export function App() {
   }
 
   async function handleConfirmBusinessCompletion() {
-    if (!businessCompletionItem || !businessRosterShiftId || !selectedBusinessId) return
+    if (!businessCompletionItem || !businessRosterShiftId || !currentBusinessId) return
 
     setBusinessCompletionSubmitting(true)
     setBusinessCompletionError(null)
@@ -978,7 +1086,7 @@ export function App() {
     try {
       await completeBusinessBooking(businessCompletionItem.booking.id)
       await Promise.all([
-        refreshBusinessShifts(selectedBusinessId),
+        refreshBusinessShifts(currentBusinessId),
         refreshBusinessRoster(businessRosterShiftId),
         refreshMyBookings(),
       ])
@@ -996,7 +1104,7 @@ export function App() {
   }
 
   async function handleConfirmBusinessNoShow() {
-    if (!businessNoShowItem || !businessRosterShiftId || !selectedBusinessId) return
+    if (!businessNoShowItem || !businessRosterShiftId || !currentBusinessId) return
 
     setBusinessNoShowSubmitting(true)
     setBusinessNoShowError(null)
@@ -1004,7 +1112,7 @@ export function App() {
     try {
       await markBusinessNoShow(businessNoShowItem.booking.id)
       await Promise.all([
-        refreshBusinessShifts(selectedBusinessId),
+        refreshBusinessShifts(currentBusinessId),
         refreshBusinessRoster(businessRosterShiftId),
         refreshMyBookings(),
       ])
@@ -1022,7 +1130,7 @@ export function App() {
   }
 
   async function handleConfirmBusinessCancellation() {
-    if (!businessCancellationShift || !selectedBusinessId) return
+    if (!businessCancellationShift || !currentBusinessId) return
 
     setBusinessCancellationSubmitting(true)
     setBusinessCancellationError(null)
@@ -1030,12 +1138,12 @@ export function App() {
     try {
       await cancelBusinessShift(businessCancellationShift.shift.id)
       await Promise.all([
-        refreshBusinessShifts(selectedBusinessId),
+        refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
         refreshMyBookings(),
       ])
       setBusinessCancellationShift(null)
-      navigate('/business')
+      replace(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
     } catch (error) {
       setBusinessCancellationError(getBusinessErrorMessage(error))
     } finally {
@@ -1147,24 +1255,24 @@ export function App() {
   }
 
   async function handleSaveBusinessShift(values: BusinessShiftFormValues, publish: boolean) {
-    if (!selectedBusinessId) return
+    if (!currentBusinessId) return
 
     setBusinessShiftEditorSubmitting(true)
     setBusinessShiftEditorError(null)
 
     try {
       const shiftId = await saveBusinessShift({
-        businessId: selectedBusinessId,
+        businessId: currentBusinessId,
         shiftId: businessEditShiftId ?? undefined,
         input: toShiftMutationInput(values),
         publish,
       })
 
       await Promise.all([
-        refreshBusinessShifts(selectedBusinessId),
+        refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
       ])
-      navigate(`/business/shifts/${shiftId}`)
+      replace(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
     } catch (error) {
       setBusinessShiftEditorError(getBusinessErrorMessage(error))
     } finally {
@@ -1176,20 +1284,20 @@ export function App() {
     kind: VerificationEvidenceKind,
     file: File,
   ) {
-    if (!selectedBusinessId) return
+    if (!currentBusinessId) return
 
     setBusinessVerificationUploading(true)
     setBusinessVerificationError(null)
     try {
       await uploadBusinessVerificationEvidence({
-        businessId: selectedBusinessId,
+        businessId: currentBusinessId,
         kind,
         file,
       })
-      await refreshBusinessVerification(selectedBusinessId)
+      await refreshBusinessVerification(currentBusinessId)
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
-        setPhoneGateAction({ kind: 'open_business_verification', businessId: selectedBusinessId })
+        setPhoneGateAction({ kind: 'open_business_verification', businessId: currentBusinessId })
       } else {
         setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
       }
@@ -1199,13 +1307,13 @@ export function App() {
   }
 
   async function handleRemoveBusinessVerificationEvidence(evidence: BusinessVerificationEvidence) {
-    if (!selectedBusinessId) return
+    if (!currentBusinessId) return
 
     setBusinessVerificationRemovingId(evidence.id)
     setBusinessVerificationError(null)
     try {
       await removeUnsubmittedBusinessVerificationEvidence(evidence)
-      await refreshBusinessVerification(selectedBusinessId)
+      await refreshBusinessVerification(currentBusinessId)
     } catch (error) {
       setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
     } finally {
@@ -1227,17 +1335,17 @@ export function App() {
   }
 
   async function handleSubmitBusinessVerification(values: BusinessVerificationFormValues) {
-    if (!selectedBusinessId) return
+    if (!currentBusinessId) return
 
     setBusinessVerificationSubmitting(true)
     setBusinessVerificationError(null)
     try {
-      await submitBusinessVerification(selectedBusinessId, values)
-      await refreshBusinessVerification(selectedBusinessId)
-      navigate('/business')
+      await submitBusinessVerification(currentBusinessId, values)
+      await refreshBusinessVerification(currentBusinessId)
+      replace(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
-        setPhoneGateAction({ kind: 'open_business_verification', businessId: selectedBusinessId })
+        setPhoneGateAction({ kind: 'open_business_verification', businessId: currentBusinessId })
       } else {
         setBusinessVerificationError(getBusinessVerificationErrorMessage(error))
       }
@@ -1258,8 +1366,9 @@ export function App() {
       ])
       setSelectedBusinessId(businessId)
       setBusinessShifts([])
+      setBusinessShiftsBusinessId(null)
       setBusinessCreateOpen(false)
-      navigate('/business')
+      replace(buildBusinessDashboardUrl(businessId))
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
         setBusinessCreateError(null)
@@ -1285,7 +1394,8 @@ export function App() {
       ])
       setSelectedBusinessId(businessId)
       setBusinessShifts([])
-      navigate('/business')
+      setBusinessShiftsBusinessId(null)
+      replace(buildBusinessDashboardUrl(businessId))
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
         setIncomingBusinessInvitesError(null)
@@ -1303,13 +1413,13 @@ export function App() {
   }
 
   async function handleInviteBusinessManager(email: string) {
-    if (!selectedBusinessId) return
+    if (!currentBusinessId) return
 
     setBusinessInviteSubmitting(true)
     setBusinessInviteError(null)
     try {
-      await inviteBusinessManager(selectedBusinessId, email)
-      await refreshBusinessTeamData(selectedBusinessId)
+      await inviteBusinessManager(currentBusinessId, email)
+      await refreshBusinessTeamData(currentBusinessId)
       setBusinessInviteOpen(false)
     } catch (error) {
       setBusinessInviteError(getBusinessOnboardingErrorMessage(error))
@@ -1319,7 +1429,7 @@ export function App() {
   }
 
   async function handleConfirmBusinessTeamAction() {
-    if (!selectedBusinessId || !businessTeamAction) return
+    if (!currentBusinessId || !businessTeamAction) return
 
     setBusinessTeamActionSubmitting(true)
     setBusinessTeamActionError(null)
@@ -1327,9 +1437,9 @@ export function App() {
       if (businessTeamAction.kind === 'revoke_invite') {
         await revokeBusinessInvite(businessTeamAction.inviteId)
       } else {
-        await removeBusinessManager(selectedBusinessId, businessTeamAction.managerUserId)
+        await removeBusinessManager(currentBusinessId, businessTeamAction.managerUserId)
       }
-      await refreshBusinessTeamData(selectedBusinessId)
+      await refreshBusinessTeamData(currentBusinessId)
       setBusinessTeamAction(null)
     } catch (error) {
       setBusinessTeamActionError(getBusinessOnboardingErrorMessage(error))
@@ -1350,6 +1460,7 @@ export function App() {
       setBusinessMemberships([])
       setSelectedBusinessId(null)
       setBusinessShifts([])
+      setBusinessShiftsBusinessId(null)
       setBusinessRoster([])
       setBusinessCompletionItem(null)
       setBusinessNoShowItem(null)
@@ -1480,7 +1591,7 @@ export function App() {
             />
           </AdminMfaGate>
         )
-      ) : pathname === '/business' ? (
+      ) : isBusinessDashboardRoute ? (
         !session ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Nơi làm việc</p>
@@ -1492,6 +1603,14 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Nơi làm việc</p>
             <h1>Đang tải nơi làm việc…</h1>
+          </main>
+        ) : routeBusinessId && !selectedBusinessMembership ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Nơi làm việc</p>
+            <h1>Bạn không có quyền truy cập nơi làm việc này.</h1>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>
+              Về nơi làm việc
+            </button>
           </main>
         ) : operatorMemberships.length === 0 ? (
           <BusinessOnboarding
@@ -1506,8 +1625,9 @@ export function App() {
         ) : (
           <BusinessDashboard
             memberships={operatorMemberships}
-            selectedBusinessId={selectedBusinessId}
-            shifts={businessShifts}
+            selectedBusinessId={currentBusinessId}
+            activeShiftTab={businessRouteTab}
+            shifts={currentBusinessShifts}
             loading={businessShiftsLoading}
             errorMessage={businessShiftsError}
             incomingInvites={incomingBusinessInvites}
@@ -1528,7 +1648,7 @@ export function App() {
                       className="secondary-button"
                       type="button"
                       onClick={() => {
-                        if (selectedBusinessId) void refreshBusinessVerification(selectedBusinessId)
+                        if (currentBusinessId) void refreshBusinessVerification(currentBusinessId)
                       }}
                     >
                       Thử lại
@@ -1541,10 +1661,10 @@ export function App() {
                   isOwner
                   decisionNote={businessVerificationContext?.decisionNote}
                   onOpenVerification={() => {
-                    if (selectedBusinessId) {
+                    if (currentBusinessId) {
                       void requestPhoneGatedAction({
                         kind: 'open_business_verification',
-                        businessId: selectedBusinessId,
+                        businessId: currentBusinessId,
                       })
                     }
                   }}
@@ -1578,25 +1698,33 @@ export function App() {
                   })
                 }}
                 onRetry={() => {
-                  if (selectedBusinessId) void refreshBusinessTeamData(selectedBusinessId)
+                  if (currentBusinessId) void refreshBusinessTeamData(currentBusinessId)
                 }}
               />
             ) : undefined}
             onSelectBusiness={(businessId) => {
               setSelectedBusinessId(businessId)
               setBusinessShifts([])
+              setBusinessShiftsBusinessId(null)
               setBusinessTeam([])
               setBusinessPendingInvites([])
               setBusinessVerificationContext(null)
               setBusinessVerificationError(null)
+              replace(buildBusinessDashboardUrl(businessId, businessRouteTab))
             }}
-            onOpenShift={(shiftId) => navigate(`/business/shifts/${shiftId}`)}
+            onShiftTabChange={(tab) => {
+              if (currentBusinessId) replace(buildBusinessDashboardUrl(currentBusinessId, tab))
+            }}
+            onOpenShift={(shiftId) => {
+              if (currentBusinessId) navigate(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
+            }}
             onCreateShift={() => {
+              if (!currentBusinessId) return
               setBusinessShiftEditorError(null)
-              navigate('/business/shifts/new')
+              navigate(buildBusinessShiftNewUrl(currentBusinessId, businessRouteTab))
             }}
             onRetry={() => {
-              if (selectedBusinessId) void refreshBusinessShifts(selectedBusinessId)
+              if (currentBusinessId) void refreshBusinessShifts(currentBusinessId)
             }}
           />
         )
@@ -1616,7 +1744,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Xác minh nơi làm việc</p>
             <h1>Chỉ chủ nơi làm việc mới có thể quản lý phần này.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>Quay lại nơi làm việc</button>
           </main>
         ) : businessVerificationLoading ? (
           <main className="page-container empty-state">
@@ -1631,7 +1759,10 @@ export function App() {
             removingEvidenceId={businessVerificationRemovingId}
             previewingEvidenceId={businessVerificationPreviewingId}
             errorMessage={businessVerificationError}
-            onBack={() => navigate('/business')}
+            onBack={() => {
+              if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
+              else replace('/business')
+            }}
             onSubmit={(values) => void handleSubmitBusinessVerification(values)}
             onUpload={(kind, file) => void handleUploadBusinessVerificationEvidence(kind, file)}
             onRemoveEvidence={(evidence) => void handleRemoveBusinessVerificationEvidence(evidence)}
@@ -1646,10 +1777,10 @@ export function App() {
               className="primary-button"
               type="button"
               onClick={() => {
-                if (selectedBusinessId) {
+                if (currentBusinessId) {
                   void requestPhoneGatedAction({
                     kind: 'open_business_verification',
-                    businessId: selectedBusinessId,
+                    businessId: currentBusinessId,
                   })
                 }
               }}
@@ -1675,7 +1806,10 @@ export function App() {
             membership={selectedBusinessMembership}
             isSubmitting={businessShiftEditorSubmitting}
             errorMessage={businessShiftEditorError}
-            onBack={() => navigate('/business')}
+            onBack={() => {
+              if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
+              else replace('/business')
+            }}
             onSave={(values, publish) => void handleSaveBusinessShift(values, publish)}
           />
         ) : (
@@ -1698,7 +1832,13 @@ export function App() {
             shift={selectedBusinessShift}
             isSubmitting={businessShiftEditorSubmitting}
             errorMessage={businessShiftEditorError}
-            onBack={() => navigate(`/business/shifts/${businessEditShiftId}`)}
+            onBack={() => {
+              if (currentBusinessId) {
+                backOr(buildBusinessShiftUrl(currentBusinessId, businessEditShiftId, businessRouteTab))
+              } else {
+                replace('/business')
+              }
+            }}
             onSave={(values, publish) => void handleSaveBusinessShift(values, publish)}
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
@@ -1726,10 +1866,14 @@ export function App() {
             items={businessRoster}
             loading={businessRosterLoading}
             errorMessage={businessRosterError}
-            onBack={() => navigate('/business')}
+            onBack={() => {
+              if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
+              else replace('/business')
+            }}
             onEdit={() => {
+              if (!currentBusinessId) return
               setBusinessShiftEditorError(null)
-              navigate(`/business/shifts/${businessRosterShiftId}/edit`)
+              navigate(buildBusinessShiftEditUrl(currentBusinessId, businessRosterShiftId, businessRouteTab))
             }}
             onComplete={handleBusinessCompletionRequest}
             canMarkNoShow={Boolean(selectedBusinessCapabilities?.canOperate)}

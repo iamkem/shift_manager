@@ -8,10 +8,12 @@ import { BusinessIncomingInvites } from './BusinessIncomingInvites.tsx'
 interface BusinessDashboardProps {
   memberships: BusinessMembership[]
   selectedBusinessId: string | null
+  activeShiftTab: BusinessShiftGroupKey
   shifts: BusinessShiftSummary[]
   loading: boolean
   errorMessage: string | null
   onSelectBusiness: (businessId: string) => void
+  onShiftTabChange: (tab: BusinessShiftGroupKey) => void
   onOpenShift: (shiftId: string) => void
   onCreateShift: () => void
   onRetry: () => void
@@ -43,10 +45,12 @@ const shiftStatusLabels: Record<BusinessShiftSummary['shift']['status'], string>
 export function BusinessDashboard({
   memberships,
   selectedBusinessId,
+  activeShiftTab,
   shifts,
   loading,
   errorMessage,
   onSelectBusiness,
+  onShiftTabChange,
   onOpenShift,
   onCreateShift,
   onRetry,
@@ -57,7 +61,6 @@ export function BusinessDashboard({
   verificationPanel,
   teamPanel,
 }: BusinessDashboardProps) {
-  const [activeShiftTab, setActiveShiftTab] = useState<BusinessShiftGroupKey>('active')
   const [showAllShifts, setShowAllShifts] = useState(false)
   const selectedMembership = memberships.find(
     (membership) => membership.business.id === selectedBusinessId,
@@ -174,7 +177,7 @@ export function BusinessDashboard({
                   role="tab"
                   aria-selected={active}
                   onClick={() => {
-                    setActiveShiftTab(tab.key)
+                    onShiftTabChange(tab.key)
                     setShowAllShifts(false)
                   }}
                 >
