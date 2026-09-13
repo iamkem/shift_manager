@@ -150,6 +150,7 @@ import {
   formatVnd,
   jobTypeLabels,
 } from './domain/presentation.ts'
+import { useAppNavigation } from './hooks/useAppNavigation.ts'
 import { getSupabaseClient, type AppSession } from './lib/supabase.ts'
 
 type ShiftFilter = 'all' | JobType
@@ -187,25 +188,6 @@ function getBookingStatusLabel(booking: ShiftBooking) {
     return 'Huỷ sát giờ'
   }
   return bookingStatusLabels[booking.status]
-}
-
-function usePathname() {
-  const [pathname, setPathname] = useState(() => window.location.pathname)
-
-  useEffect(() => {
-    const handlePopState = () => setPathname(window.location.pathname)
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
-
-  function navigate(path: string) {
-    if (path === pathname) return
-    window.history.pushState({}, '', path)
-    setPathname(path)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  return { pathname, navigate }
 }
 
 function AdminVerificationArea({
@@ -384,7 +366,7 @@ function AdminVerificationArea({
 }
 
 export function App() {
-  const { pathname, navigate } = usePathname()
+  const { pathname, route, push: navigate, replace } = useAppNavigation()
   const analyticsRouteKeyRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
@@ -1758,6 +1740,14 @@ export function App() {
             <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
+      ) : route.kind === 'not_found' ? (
+        <main className="page-container empty-state">
+          <p className="eyebrow">Không tìm thấy trang</p>
+          <h1>Trang này không tồn tại</h1>
+          <button className="primary-button" type="button" onClick={() => replace('/')}>
+            Về trang chính
+          </button>
+        </main>
       ) : selectedItem ? (
         <ShiftDetail
           item={selectedItem}
