@@ -122,3 +122,13 @@ test('route changes from an overlay settle the overlay before navigating', () =>
   assert.match(createBusiness, /navigateAfterOverlay\('replace'/)
   assert.match(businessCancellation, /navigateAfterOverlay\('replace'/)
 })
+
+test('business error fallbacks replace the invalid child route instead of stacking it', () => {
+  const childRoutes = appSource.slice(
+    appSource.indexOf("      ) : isBusinessCreateRoute ? ("),
+    appSource.indexOf("      ) : route.kind === 'not_found' ? ("),
+  )
+
+  assert.doesNotMatch(childRoutes, /onClick=\{\(\) => navigate\('\/business'\)\}>Quay lại nơi làm việc/)
+  assert.match(childRoutes, /onClick=\{\(\) => replace\('\/business'\)\}>Quay lại nơi làm việc/)
+})

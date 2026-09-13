@@ -1957,7 +1957,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Tạo ca mới</p>
             <h1>Bạn chưa có quyền tạo ca.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
       ) : businessEditShiftId ? (
@@ -1991,7 +1991,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Không chỉnh được ca</p>
             <h1>Ca này không thuộc nơi làm việc của bạn.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
       ) : businessRosterShiftId ? (
@@ -2034,7 +2034,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Danh sách người làm</p>
             <h1>Ca này không thuộc nơi làm việc của bạn.</h1>
-            <button className="primary-button" type="button" onClick={() => navigate('/business')}>Quay lại nơi làm việc</button>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>Quay lại nơi làm việc</button>
           </main>
         )
       ) : route.kind === 'not_found' ? (
