@@ -27,7 +27,15 @@ export function ShiftCard({ shift, business, remainingSlots, onOpen }: ShiftCard
           <div>
             <p className="shift-card__business">
               {business.name}
-              {business.isVerified ? <span aria-label="Đã xác minh">✓</span> : null}
+              {business.isVerified ? (
+                <span
+                  className="shift-card__verified-mark"
+                  aria-label="Đã xác minh bởi ShiftHuế"
+                  data-tooltip="Đã xác minh bởi ShiftHuế"
+                >
+                  ✓
+                </span>
+              ) : null}
             </p>
             <h2>{shift.title}</h2>
           </div>

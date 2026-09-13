@@ -27,7 +27,13 @@ or shift_id in (
   'c1000000-0000-4000-8000-000000000010'::uuid,
   'c1000000-0000-4000-8000-000000000011'::uuid,
   'c1000000-0000-4000-8000-000000000012'::uuid,
-  'c1000000-0000-4000-8000-000000000013'::uuid
+  'c1000000-0000-4000-8000-000000000013'::uuid,
+  'c1000000-0000-4000-8000-000000000014'::uuid,
+  'c1000000-0000-4000-8000-000000000015'::uuid,
+  'c1000000-0000-4000-8000-000000000016'::uuid,
+  'c1000000-0000-4000-8000-000000000017'::uuid,
+  'c1000000-0000-4000-8000-000000000018'::uuid,
+  'c1000000-0000-4000-8000-000000000019'::uuid
 );
 
 delete from public.businesses
@@ -36,7 +42,8 @@ where id in (
   'b1000000-0000-4000-8000-000000000002'::uuid,
   'b1000000-0000-4000-8000-000000000003'::uuid,
   'b1000000-0000-4000-8000-000000000004'::uuid,
-  'b1000000-0000-4000-8000-000000000005'::uuid
+  'b1000000-0000-4000-8000-000000000005'::uuid,
+  'b1000000-0000-4000-8000-000000000006'::uuid
 );
 
 -- Keep persona identities deterministic even if a local developer created the same QA email manually.
@@ -307,7 +314,7 @@ insert into public.businesses (id, name, is_verified, address, contact_name, con
 values
   (
     'b1000000-0000-4000-8000-000000000001'::uuid,
-    'QA · An Cựu Coffee',
+    'An Cựu Coffee',
     true,
     '18 Hùng Vương, Phú Nhuận, Huế',
     'Chị Lan',
@@ -344,6 +351,14 @@ values
     '21 Kim Long, Kim Long, Huế',
     'Chị Mai',
     '0901000005'
+  ),
+  (
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'Quán Mộc Phú Hội',
+    true,
+    '36 Bến Nghé, Phú Hội, Huế',
+    'Anh Duy',
+    '0901000006'
   );
 
 insert into public.business_members (business_id, user_id, member_role)
@@ -353,6 +368,7 @@ values
   ('b1000000-0000-4000-8000-000000000003'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid, 'owner'),
   ('b1000000-0000-4000-8000-000000000004'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid, 'owner'),
   ('b1000000-0000-4000-8000-000000000005'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid, 'owner'),
+  ('b1000000-0000-4000-8000-000000000006'::uuid, 'e1000000-0000-4000-8000-000000000006'::uuid, 'owner'),
   ('b1000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000004'::uuid, 'manager');
 
 insert into public.business_invites (
@@ -529,6 +545,72 @@ values
     4, 200000, '5 Lê Lợi, Vĩnh Ninh, Huế',
     array['Trang phục gọn gàng', 'Có mặt trước ca 10 phút'], array['Có nước uống'],
     'open', now() - interval '1 day', now() - interval '2 days', now() - interval '1 hour'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000014'::uuid,
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'service',
+    'Phục vụ quán cà phê buổi tối',
+    'Đón khách, mang món và giữ khu vực bàn ghế gọn gàng trong ca.',
+    now() + interval '4 hours', now() + interval '8 hours',
+    3, 180000, '36 Bến Nghé, Phú Hội, Huế',
+    array['Giao tiếp lịch sự', 'Có mặt trước ca 10 phút'], array['Có nước uống', 'Được hướng dẫn đầu ca'],
+    'open', now() - interval '6 hours', now() - interval '1 day', now() - interval '1 hour'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000015'::uuid,
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'kitchen_support',
+    'Phụ bếp chuẩn bị ca trưa',
+    'Hỗ trợ sơ chế nguyên liệu, chia phần và vệ sinh khu vực bếp.',
+    now() + interval '1 day 1 hour', now() + interval '1 day 5 hours',
+    2, 210000, '36 Bến Nghé, Phú Hội, Huế',
+    array['Mang giày kín mũi'], array['Có bữa ăn sau ca'],
+    'open', now() - interval '5 hours', now() - interval '1 day', now() - interval '1 hour'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000016'::uuid,
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'event_setup',
+    'Chuẩn bị bàn ghế cho sự kiện',
+    'Sắp xếp bàn ghế, bảng tên và vật dụng trước giờ đón khách.',
+    now() + interval '1 day 6 hours', now() + interval '1 day 10 hours',
+    4, 220000, '15 Lê Lợi, Vĩnh Ninh, Huế',
+    array['Có thể mang vật dụng nhẹ', 'Đến đúng giờ'], array['Có nước uống'],
+    'open', now() - interval '4 hours', now() - interval '1 day', now() - interval '1 hour'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000017'::uuid,
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'event_staff',
+    'Hỗ trợ đón khách hội thảo',
+    'Đón khách, hướng dẫn vị trí ngồi và hỗ trợ khu vực tiếp đón.',
+    now() + interval '2 days', now() + interval '2 days 4 hours',
+    5, 240000, '01 Điện Biên Phủ, Trường An, Huế',
+    array['Trang phục gọn gàng', 'Giao tiếp lịch sự'], array['Được hướng dẫn trước ca'],
+    'open', now() - interval '3 hours', now() - interval '1 day', now() - interval '1 hour'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000018'::uuid,
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'service',
+    'Phục vụ tiệc nhỏ cuối tuần',
+    'Phục vụ nước, dọn bàn và hỗ trợ khách trong buổi tiệc nhỏ.',
+    now() + interval '3 days', now() + interval '3 days 5 hours',
+    3, 230000, '22 Nguyễn Công Trứ, Phú Hội, Huế',
+    array['Gọn gàng', 'Có mặt trước ca 10 phút'], array['Có bữa ăn nhẹ'],
+    'open', now() - interval '2 hours', now() - interval '1 day', now() - interval '1 hour'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000019'::uuid,
+    'b1000000-0000-4000-8000-000000000006'::uuid,
+    'event_staff',
+    'Hỗ trợ khu vực trò chơi sự kiện',
+    'Hướng dẫn khách tham gia trò chơi và giữ khu vực hoạt động gọn gàng.',
+    now() + interval '4 days', now() + interval '4 days 5 hours',
+    4, 250000, '03 Hà Nội, Vĩnh Ninh, Huế',
+    array['Năng động', 'Giao tiếp rõ ràng'], array['Có nước uống'],
+    'open', now() - interval '1 hour', now() - interval '1 day', now() - interval '30 minutes'
   );
 
 insert into public.shift_bookings (

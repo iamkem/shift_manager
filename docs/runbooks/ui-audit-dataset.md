@@ -49,7 +49,7 @@ The Admin role is seeded, but TOTP/MFA is intentionally not faked. Enroll a loca
 
 The Owner sees five QA Businesses:
 
-- `QA · An Cựu Coffee` — verified;
+- `An Cựu Coffee` — verified;
 - `QA · Nhà Hàng Vỹ Dạ` — pending;
 - `QA · Tiệm Bánh Đông Ba` — needs more information;
 - `QA · Sông Hương Event` — under review;

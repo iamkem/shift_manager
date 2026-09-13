@@ -16,6 +16,7 @@ const reportModalSource = readFileSync(new URL('../src/components/ReportModal.ts
 const attendanceSource = readFileSync(new URL('../src/domain/attendance.ts', import.meta.url), 'utf8')
 const presentationSource = readFileSync(new URL('../src/domain/presentation.ts', import.meta.url), 'utf8')
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+const shiftCardSource = readFileSync(new URL('../src/components/ShiftCard.tsx', import.meta.url), 'utf8')
 
 test('E1 auth and phone copy avoids technical or machine-translated wording', () => {
   assert.doesNotMatch(authSource, /Tạo tài khoản worker/)
@@ -80,6 +81,42 @@ test('E1 worker journey uses natural Vietnamese lifecycle copy', () => {
   assert.match(appSource, /Đã kết thúc ca/)
   assert.match(appSource, /Nơi làm việc trả tiền công trực tiếp sau ca\./)
   assert.match(appSource, /<h1>Ca đã đặt<\/h1>/)
+})
+
+test('E1 verified workplace mark explains its meaning on hover', () => {
+  assert.match(shiftCardSource, /Đã xác minh bởi ShiftHuế/)
+  assert.match(shiftCardSource, /shift-card__verified-mark/)
+  assert.match(stylesSource, /\.shift-card__verified-mark:hover::after/)
+})
+
+test('E1 worker feed stays compact and easy to scan at normal zoom', () => {
+  assert.match(appSource, /<p className="section-kicker">Ca dành cho bạn<\/p>/)
+  assert.match(appSource, /Chọn ca làm phù hợp với bạn, xem rõ việc và tiền công trước khi đặt\./)
+  assert.doesNotMatch(appSource, /<p className="section-kicker">Ca đang mở<\/p>/)
+  assert.match(appSource, /WORKER_FEED_PAGE_SIZE\s*=\s*8/)
+  assert.match(appSource, /Xem thêm \$\{matchingItems\.length - WORKER_FEED_PAGE_SIZE\} ca/)
+  assert.match(stylesSource, /\.feed-hero\s*\{[\s\S]*?padding:\s*clamp\(22px,\s*4vw,\s*38px\)/)
+  assert.match(stylesSource, /\.feed-hero h1\s*\{[\s\S]*?font-size:\s*clamp\(2\.15rem,\s*4\.2vw,\s*3\.7rem\)/)
+  assert.match(stylesSource, /\.shift-card__button\s*\{[\s\S]*?padding:\s*18px/)
+})
+
+test('E1 worker shift detail stays compact and avoids repeated booking facts', () => {
+  assert.match(appSource, /detail-business[\s\S]{0,500}?shift-card__verified-mark/)
+  assert.match(appSource, /formatShiftTimeRangeWithDayContext\(shift\)/)
+  assert.doesNotMatch(appSource, /<div className="detail-facts">[\s\S]{0,800}?<span>Chỗ còn lại<\/span>/)
+  assert.match(stylesSource, /\.detail-heading h1\s*\{[\s\S]*?font-size:\s*clamp\(2rem,\s*4vw,\s*3\.15rem\)/)
+  assert.match(stylesSource, /\.detail-facts\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*1fr\)/)
+})
+
+test('E1 my shifts keeps lifecycle management compact and avoids repeated support blocks', () => {
+  assert.match(appSource, /Sắp tới/)
+  assert.match(appSource, /Đang làm/)
+  assert.match(appSource, /Đã kết thúc/)
+  assert.match(appSource, /Việc cần làm/)
+  assert.doesNotMatch(appSource, /Bước tiếp theo/)
+  assert.doesNotMatch(appSource, /<strong>An toàn & hỗ trợ<\/strong>/)
+  assert.match(stylesSource, /\.my-shifts-tabs/)
+  assert.match(stylesSource, /\.my-shifts-heading h1[\s\S]*?font-size:\s*clamp\(2rem,\s*5vw,\s*3\.8rem\)/)
 })
 
 test('E1 worker action copy avoids English and internal marketplace wording', () => {

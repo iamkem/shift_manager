@@ -128,6 +128,7 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { JobType, ShiftBooking } from './domain/models.ts'
+import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
   getPhoneRequiredActionLabel,
   isPhoneVerificationRequiredError,
@@ -145,6 +146,7 @@ import {
   formatDuration,
   formatShiftDate,
   formatShiftTimeRange,
+  formatShiftTimeRangeWithDayContext,
   formatVnd,
   jobTypeLabels,
 } from './domain/presentation.ts'
@@ -159,6 +161,8 @@ interface TrustTarget {
   shiftTitle: string
   review?: BookingReviewState
 }
+
+const WORKER_FEED_PAGE_SIZE = 8
 
 const filters: Array<{ value: ShiftFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
@@ -1990,9 +1994,13 @@ function ShiftFeed({
   onOpenShift,
   onRetry,
 }: ShiftFeedProps) {
-  const visibleItems = items.filter(
-    (item) => filter === 'all' || item.shift.jobType === filter,
-  )
+  const [showAll, setShowAll] = useState(false)
+  const matchingItems = items
+    .filter((item) => filter === 'all' || item.shift.jobType === filter)
+    .sort((left, right) => new Date(left.shift.startsAt).getTime() - new Date(right.shift.startsAt).getTime())
+  const visibleItems = showAll
+    ? matchingItems
+    : matchingItems.slice(0, WORKER_FEED_PAGE_SIZE)
 
   return (
     <main className="page-container feed-page">
@@ -2000,7 +2008,7 @@ function ShiftFeed({
         <div>
           <p className="eyebrow">Ca làm tại Huế</p>
           <h1 id="feed-title">Rảnh ca nào, làm ca đó.</h1>
-          <p>Chọn ca hợp lịch, xem rõ việc và tiền công trước khi đặt.</p>
+          <p>Chọn ca làm phù hợp với bạn, xem rõ việc và tiền công trước khi đặt.</p>
         </div>
         <div className="feed-hero__stat">
           <strong>{items.length}</strong>
@@ -2011,10 +2019,10 @@ function ShiftFeed({
       <section className="shift-section" aria-labelledby="available-shifts-title">
         <div className="section-heading">
           <div>
-            <p className="section-kicker">Ca đang mở</p>
+            <p className="section-kicker">Ca dành cho bạn</p>
             <h2 id="available-shifts-title">Ca sắp tới</h2>
           </div>
-          <span className="section-count">{visibleItems.length} ca</span>
+          <span className="section-count">{matchingItems.length} ca</span>
         </div>
 
         <div className="filter-row" aria-label="Lọc theo công việc">
@@ -2024,7 +2032,10 @@ function ShiftFeed({
               type="button"
               key={item.value}
               aria-pressed={filter === item.value}
-              onClick={() => onFilterChange(item.value)}
+              onClick={() => {
+                setShowAll(false)
+                onFilterChange(item.value)
+              }}
             >
               {item.label}
             </button>
@@ -2041,23 +2052,34 @@ function ShiftFeed({
             <span>{errorMessage}</span>
             <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
           </div>
-        ) : visibleItems.length === 0 ? (
+        ) : matchingItems.length === 0 ? (
           <div className="data-state">
             <strong>Không có ca phù hợp với bộ lọc này</strong>
             <span>Thử chọn loại công việc khác.</span>
           </div>
         ) : (
-          <div className="shift-list">
-            {visibleItems.map((item) => (
-              <ShiftCard
-                key={item.shift.id}
-                shift={item.shift}
-                business={item.business}
-                remainingSlots={item.remainingSlots}
-                onOpen={() => onOpenShift(item)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="shift-list">
+              {visibleItems.map((item) => (
+                <ShiftCard
+                  key={item.shift.id}
+                  shift={item.shift}
+                  business={item.business}
+                  remainingSlots={item.remainingSlots}
+                  onOpen={() => onOpenShift(item)}
+                />
+              ))}
+            </div>
+            {matchingItems.length > WORKER_FEED_PAGE_SIZE ? (
+              <button
+                className="secondary-button worker-feed-more"
+                type="button"
+                onClick={() => setShowAll((current) => !current)}
+              >
+                {showAll ? 'Thu gọn' : `Xem thêm ${matchingItems.length - WORKER_FEED_PAGE_SIZE} ca`}
+              </button>
+            ) : null}
+          </>
         )}
       </section>
     </main>
@@ -2105,7 +2127,16 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
             <span className="shift-card__type">{jobTypeLabels[shift.jobType]}</span>
             <p className="detail-business">
               {business.name}
-              {business.isVerified ? <span className="verified-badge">✓ Đã xác minh</span> : null}
+              {business.isVerified ? (
+                <span
+                  className="shift-card__verified-mark detail-verified-mark"
+                  data-tooltip="Đã xác minh bởi ShiftHuế"
+                  aria-label="Đã xác minh bởi ShiftHuế"
+                  tabIndex={0}
+                >
+                  ✓
+                </span>
+              ) : null}
             </p>
             <h1>{shift.title}</h1>
             <p className="detail-address">{shift.address}</p>
@@ -2118,12 +2149,8 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
             </div>
             <div>
               <span>Thời gian</span>
-              <strong>{formatShiftTimeRange(shift)}</strong>
+              <strong>{formatShiftTimeRangeWithDayContext(shift)}</strong>
               <small>{formatDuration(shift)}</small>
-            </div>
-            <div>
-              <span>Chỗ còn lại</span>
-              <strong>{remainingSlots}/{shift.slotsTotal} chỗ</strong>
             </div>
           </div>
 
@@ -2178,7 +2205,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
           <div className="booking-panel__divider" />
           <div className="booking-panel__row">
             <span>{formatShiftDate(shift.startsAt)}</span>
-            <strong>{formatShiftTimeRange(shift)}</strong>
+            <strong>{formatShiftTimeRangeWithDayContext(shift)}</strong>
           </div>
           <div className="booking-panel__row">
             <span>Chỗ còn lại</span>
@@ -2192,7 +2219,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
           >
             {actionLabel}
           </button>
-          <p className="booking-panel__free">Đặt ca miễn phí · Không cần nộp CV</p>
+          <p className="booking-panel__free">Không thu phí đặt ca</p>
         </aside>
       </div>
     </main>
@@ -2229,6 +2256,9 @@ function MyShiftsPage({
   onReport,
 }: MyShiftsPageProps) {
   const [now, setNow] = useState(() => new Date())
+  const [activeTab, setActiveTab] = useState<MyShiftGroupKey>('upcoming')
+  const groupedItems = useMemo(() => groupMyShifts(items), [items])
+  const visibleItems = groupedItems[activeTab]
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(new Date()), 60_000)
@@ -2256,6 +2286,31 @@ function MyShiftsPage({
         <button className="secondary-button" type="button" onClick={onBrowse}>Tìm thêm ca</button>
       </section>
 
+      {!loading && !errorMessage && items.length > 0 ? (
+        <div className="my-shifts-tabs" role="tablist" aria-label="Nhóm ca của tôi">
+          {([
+            ['upcoming', 'Sắp tới'],
+            ['active', 'Đang làm'],
+            ['past', 'Đã kết thúc'],
+          ] as const).map(([key, label]) => {
+            const active = activeTab === key
+            return (
+              <button
+                key={key}
+                className={active ? 'my-shifts-tab my-shifts-tab--active' : 'my-shifts-tab'}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(key)}
+              >
+                <span>{label}</span>
+                <strong>{groupedItems[key].length}</strong>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
       {loading ? (
         <div className="data-state"><strong>Đang tải ca của bạn…</strong></div>
       ) : errorMessage ? (
@@ -2270,9 +2325,13 @@ function MyShiftsPage({
           <span>Các ca bạn đặt sẽ xuất hiện ở đây.</span>
           <button className="primary-button" type="button" onClick={onBrowse}>Xem ca đang mở</button>
         </div>
+      ) : visibleItems.length === 0 ? (
+        <div className="data-state my-shifts-empty">
+          <strong>Chưa có ca trong mục này</strong>
+        </div>
       ) : (
         <div className="my-shifts-list">
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const action = getWorkerShiftAction({
               shift: item.shift,
               booking: item.booking,
@@ -2306,66 +2365,60 @@ function MyShiftsPage({
                   <h2>{item.shift.title}</h2>
                   <div className="my-shift-card__facts">
                     <span>{formatShiftDate(item.shift.startsAt)}</span>
-                    <span>{formatShiftTimeRange(item.shift)}</span>
+                    <span>{formatShiftTimeRangeWithDayContext(item.shift)}</span>
                     <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
                   </div>
                   <p>{item.shift.address}</p>
                 </button>
 
-                <div className={`my-shift-card__next${action.kind !== 'none' ? ' my-shift-card__next--active' : ''}`}>
-                  <div>
-                    <span>Bước tiếp theo</span>
-                    <strong>{action.label}</strong>
-                    <p>{action.hint}</p>
+                {activeTab !== 'past' ? (
+                  <div className={`my-shift-card__next${action.kind !== 'none' ? ' my-shift-card__next--active' : ''}`}>
+                    <div>
+                      <span>Việc cần làm</span>
+                      <strong>{action.label}</strong>
+                      <p>{action.hint}</p>
+                    </div>
+                    <div className="my-shift-card__actions">
+                      {cancellation.allowed ? (
+                        <button
+                          className="text-danger-button"
+                          type="button"
+                          onClick={() => onCancel(item)}
+                        >
+                          Huỷ ca đã đặt
+                        </button>
+                      ) : null}
+                      {action.kind !== 'none' ? (
+                        <button
+                          className="primary-button my-shift-card__action"
+                          type="button"
+                          onClick={() => onAttendanceAction(item)}
+                        >
+                          {action.label}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="my-shift-card__actions">
-                    {cancellation.allowed ? (
-                      <button
-                        className="text-danger-button"
-                        type="button"
-                        onClick={() => onCancel(item)}
-                      >
-                        Huỷ ca đã đặt
-                      </button>
-                    ) : null}
-                    {action.kind !== 'none' ? (
-                      <button
-                        className="primary-button my-shift-card__action"
-                        type="button"
-                        onClick={() => onAttendanceAction(item)}
-                      >
-                        {action.label}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
+                ) : (
+                  <p className="my-shift-card__status-note">{action.hint}</p>
+                )}
 
                 {item.booking.status === 'completed' || trustAction.canReport || item.booking.trust?.hasReport ? (
-                  <div className="trust-action-row trust-action-row--worker">
-                    <div>
-                      <strong>{item.booking.status === 'completed' ? 'Phản hồi sau ca' : 'An toàn & hỗ trợ'}</strong>
-                      <span>
-                        {item.booking.status === 'completed'
-                          ? 'Đánh giá nơi làm việc hoặc báo vấn đề nếu cần.'
-                          : 'Nếu nơi làm việc yêu cầu chuyển tiền, đặt cọc hoặc có điều bất thường, hãy báo cho ShiftHuế.'}
-                      </span>
-                    </div>
-                    <div className="trust-action-row__buttons">
-                      {item.booking.status === 'completed' && trustAction.canReview ? (
-                        <button className="secondary-button" type="button" onClick={() => onReview(item)}>
-                          {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá nơi làm việc'}
-                        </button>
-                      ) : item.booking.status === 'completed' && item.booking.trust?.review ? (
-                        <span className="trust-action-row__submitted">{trustAction.reviewLabel}</span>
-                      ) : null}
-                      {trustAction.canReport ? (
-                        <button className="secondary-button" type="button" onClick={() => onReport(item)}>
-                          Báo vấn đề
-                        </button>
-                      ) : (
-                        <span className="trust-action-row__submitted">{trustAction.reportLabel}</span>
-                      )}
-                    </div>
+                  <div className="my-shift-card__footer-actions">
+                    {item.booking.status === 'completed' && trustAction.canReview ? (
+                      <button className="secondary-button" type="button" onClick={() => onReview(item)}>
+                        {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá nơi làm việc'}
+                      </button>
+                    ) : item.booking.status === 'completed' && item.booking.trust?.review ? (
+                      <span className="trust-action-row__submitted">{trustAction.reviewLabel}</span>
+                    ) : null}
+                    {trustAction.canReport ? (
+                      <button className="secondary-button" type="button" onClick={() => onReport(item)}>
+                        Báo vấn đề
+                      </button>
+                    ) : item.booking.trust?.hasReport ? (
+                      <span className="trust-action-row__submitted">{trustAction.reportLabel}</span>
+                    ) : null}
                   </div>
                 ) : null}
               </article>

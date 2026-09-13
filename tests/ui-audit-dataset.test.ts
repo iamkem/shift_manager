@@ -77,6 +77,22 @@ test('fixture includes a multi-worker roster case with natural Vietnamese sample
   assert.doesNotMatch(fixture, /Hỗ trợ check-in sự kiện ngày mai|cửa sổ check-in|Ca đã check-in|Ca có worker hủy sát giờ/i)
 })
 
+test('fixture keeps Worker feed populated even while QA Owner stays signed in', () => {
+  const fixture = readIfExists('supabase/fixtures/ui-audit.sql')
+
+  assert.match(fixture, /Quán Mộc Phú Hội/)
+  assert.doesNotMatch(fixture, /QA · Quán Mộc Phú Hội/)
+  assert.match(fixture, /b1000000-0000-4000-8000-000000000006/)
+  assert.match(fixture, /'e1000000-0000-4000-8000-000000000006'::uuid, 'owner'/)
+
+  for (const jobType of ['service', 'kitchen_support', 'event_setup', 'event_staff']) {
+    assert.match(
+      fixture,
+      new RegExp(`b1000000-0000-4000-8000-000000000006[\\s\\S]*?'${jobType}'[\\s\\S]*?'open'`, 'i'),
+    )
+  }
+})
+
 test('fixture covers the UI audit marketplace and trust lifecycle states', () => {
   const fixture = readIfExists('supabase/fixtures/ui-audit.sql')
 
