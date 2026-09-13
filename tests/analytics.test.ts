@@ -62,6 +62,20 @@ test('loaded shift detail emits once per active shift route', () => {
   })
 })
 
+test('booked shift detail emits the same shift viewed analytics event', () => {
+  const result = resolveRouteAnalyticsEvent({
+    previousKey: null,
+    pathname: '/my-shifts/shift-1',
+    feedReady: true,
+    shiftId: 'shift-1',
+  })
+
+  assert.deepEqual(result, {
+    nextKey: 'shift:shift-1',
+    event: { eventName: 'shift_viewed', shiftId: 'shift-1' },
+  })
+})
+
 test('leaving tracked routes clears route key so returning records a new activation', () => {
   assert.deepEqual(resolveRouteAnalyticsEvent({
     previousKey: 'shift:shift-1',

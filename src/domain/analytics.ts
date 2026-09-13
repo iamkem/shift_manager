@@ -56,7 +56,10 @@ export function resolveRouteAnalyticsEvent({
   if (pathname === '/' && feedReady) {
     nextKey = 'feed:feed'
     event = { eventName: 'feed_viewed' }
-  } else if (shiftId && pathname === `/shifts/${shiftId}`) {
+  } else if (
+    shiftId
+    && (pathname === `/shifts/${shiftId}` || pathname === `/my-shifts/${shiftId}`)
+  ) {
     nextKey = `shift:${shiftId}`
     event = { eventName: 'shift_viewed', shiftId }
   }

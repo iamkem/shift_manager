@@ -127,8 +127,16 @@ import {
   toShiftMutationInput,
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
-import type { JobType, ShiftBooking } from './domain/models.ts'
+import type { ShiftBooking } from './domain/models.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
+import {
+  buildFeedShiftUrl,
+  buildFeedUrl,
+  buildMyShiftUrl,
+  buildMyShiftsUrl,
+  getActiveTopbarSection,
+  type WorkerJobFilter,
+} from './domain/navigation.ts'
 import {
   getPhoneRequiredActionLabel,
   isPhoneVerificationRequiredError,
@@ -153,7 +161,7 @@ import {
 import { useAppNavigation } from './hooks/useAppNavigation.ts'
 import { getSupabaseClient, type AppSession } from './lib/supabase.ts'
 
-type ShiftFilter = 'all' | JobType
+type ShiftFilter = WorkerJobFilter
 
 interface TrustTarget {
   side: TrustSide
@@ -366,11 +374,11 @@ function AdminVerificationArea({
 }
 
 export function App() {
-  const { pathname, route, push: navigate, replace } = useAppNavigation()
+  const { pathname, route, push: navigate, replace, backOr } = useAppNavigation()
+  const activeTopbarSection = getActiveTopbarSection(route)
   const analyticsRouteKeyRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
-  const [filter, setFilter] = useState<ShiftFilter>('all')
   const [session, setSession] = useState<AppSession | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [feedLoading, setFeedLoading] = useState(true)
@@ -739,13 +747,15 @@ export function App() {
   )
 
   const selectedItem = useMemo(() => {
-    const shiftMatch = pathname.match(/^\/shifts\/([^/]+)$/)
-    if (!shiftMatch) return undefined
-
-    const id = shiftMatch[1]
-    return feedItems.find((item) => item.shift.id === id)
-      ?? myBookings.find((item) => item.shift.id === id)
-  }, [feedItems, myBookings, pathname])
+    if (route.kind === 'feed_shift') {
+      return feedItems.find((item) => item.shift.id === route.shiftId)
+        ?? myBookings.find((item) => item.shift.id === route.shiftId)
+    }
+    if (route.kind === 'my_shift') {
+      return myBookings.find((item) => item.shift.id === route.shiftId)
+    }
+    return undefined
+  }, [feedItems, myBookings, route])
 
   useEffect(() => {
     const resolved = resolveRouteAnalyticsEvent({
@@ -1385,14 +1395,14 @@ export function App() {
           {session ? (
             <>
               <button
-                className={pathname === '/my-shifts' ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                className={activeTopbarSection === 'my_shifts' ? 'topbar-link topbar-link--active' : 'topbar-link'}
                 type="button"
-                onClick={() => navigate('/my-shifts')}
+                onClick={() => navigate(buildMyShiftsUrl())}
               >
                 Ca của tôi
               </button>
               <button
-                className={pathname.startsWith('/business') ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                className={activeTopbarSection === 'business' ? 'topbar-link topbar-link--active' : 'topbar-link'}
                 type="button"
                 onClick={() => navigate('/business')}
               >
@@ -1400,7 +1410,7 @@ export function App() {
               </button>
               {isAdmin ? (
                 <button
-                  className={pathname.startsWith('/admin') ? 'topbar-link topbar-link--active' : 'topbar-link'}
+                  className={activeTopbarSection === 'admin' ? 'topbar-link topbar-link--active' : 'topbar-link'}
                   type="button"
                   onClick={() => navigate('/admin/businesses')}
                 >
@@ -1420,25 +1430,27 @@ export function App() {
         </div>
       </header>
 
-      {pathname === '/' ? (
+      {route.kind === 'feed' ? (
         <ShiftFeed
           items={feedItems}
           loading={feedLoading}
           errorMessage={feedError}
-          filter={filter}
-          onFilterChange={setFilter}
-          onOpenShift={(item) => navigate(`/shifts/${item.shift.id}`)}
+          filter={route.job}
+          onFilterChange={(job) => replace(buildFeedUrl(job))}
+          onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
           onRetry={() => void refreshFeed()}
         />
-      ) : pathname === '/my-shifts' ? (
+      ) : route.kind === 'my_shifts' ? (
         <MyShiftsPage
           session={session}
           loading={myBookingsLoading}
           errorMessage={myBookingsError}
           items={myBookings}
+          activeTab={route.tab}
+          onTabChange={(tab) => replace(buildMyShiftsUrl(tab))}
           onLogin={() => setAuthOpen(true)}
-          onOpenShift={(item) => navigate(`/shifts/${item.shift.id}`)}
-          onBrowse={() => navigate('/')}
+          onOpenShift={(item) => navigate(buildMyShiftUrl(item.shift.id, route.tab))}
+          onBrowse={() => navigate(buildFeedUrl())}
           onRetry={() => void refreshMyBookings()}
           onAttendanceAction={handleAttendanceRequest}
           onCancel={handleWorkerCancellationRequest}
@@ -1748,27 +1760,61 @@ export function App() {
             Về trang chính
           </button>
         </main>
-      ) : selectedItem ? (
+      ) : selectedItem && route.kind === 'my_shift' ? (
         <ShiftDetail
           item={selectedItem}
           bookings={ownBookingRecords}
           workerId={session?.user.id ?? 'anonymous'}
-          onBack={() => navigate('/')}
+          onBack={() => backOr(buildMyShiftsUrl(route.tab))}
           onBook={() => handleBookRequest(selectedItem)}
         />
-      ) : feedLoading ? (
+      ) : selectedItem && route.kind === 'feed_shift' ? (
+        <ShiftDetail
+          item={selectedItem}
+          bookings={ownBookingRecords}
+          workerId={session?.user.id ?? 'anonymous'}
+          onBack={() => backOr(buildFeedUrl(route.job))}
+          onBook={() => handleBookRequest(selectedItem)}
+        />
+      ) : route.kind === 'my_shift' && !session ? (
+        <main className="page-container empty-state">
+          <p className="eyebrow">Ca của tôi</p>
+          <h1>Đăng nhập để xem ca này</h1>
+          <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+        </main>
+      ) : route.kind === 'my_shift' && myBookingsLoading ? (
+        <main className="page-container empty-state">
+          <p className="eyebrow">Ca của tôi</p>
+          <h1>Đang tải thông tin ca…</h1>
+        </main>
+      ) : route.kind === 'my_shift' ? (
+        <main className="page-container empty-state">
+          <p className="eyebrow">Ca của tôi</p>
+          <h1>Không tìm thấy ca này</h1>
+          <p>Ca này không còn trong danh sách ca bạn đã đặt.</p>
+          <button className="primary-button" type="button" onClick={() => backOr(buildMyShiftsUrl(route.tab))}>
+            Về Ca của tôi
+          </button>
+        </main>
+      ) : route.kind === 'feed_shift' && feedLoading ? (
         <main className="page-container empty-state">
           <p className="eyebrow">Ca làm</p>
           <h1>Đang tải thông tin ca…</h1>
         </main>
-      ) : (
+      ) : route.kind === 'feed_shift' ? (
         <main className="page-container empty-state">
           <p className="eyebrow">Không tìm thấy ca</p>
           <h1>Không tìm thấy ca này</h1>
           <p>Ca có thể đã đủ người hoặc không còn mở. Quay lại để xem các ca khác.</p>
-          <button className="primary-button" type="button" onClick={() => navigate('/')}>
+          <button className="primary-button" type="button" onClick={() => backOr(buildFeedUrl(route.job))}>
             Xem ca đang mở
           </button>
+        </main>
+      ) : (
+        <main className="page-container empty-state">
+          <p className="eyebrow">Không tìm thấy trang</p>
+          <h1>Trang này chưa sẵn sàng</h1>
+          <button className="primary-button" type="button" onClick={() => replace('/')}>Về trang chính</button>
         </main>
       )}
 
@@ -2221,6 +2267,8 @@ interface MyShiftsPageProps {
   loading: boolean
   errorMessage: string | null
   items: MyBookingItem[]
+  activeTab: MyShiftGroupKey
+  onTabChange: (tab: MyShiftGroupKey) => void
   onLogin: () => void
   onOpenShift: (item: MyBookingItem) => void
   onBrowse: () => void
@@ -2236,6 +2284,8 @@ function MyShiftsPage({
   loading,
   errorMessage,
   items,
+  activeTab,
+  onTabChange,
   onLogin,
   onOpenShift,
   onBrowse,
@@ -2246,7 +2296,6 @@ function MyShiftsPage({
   onReport,
 }: MyShiftsPageProps) {
   const [now, setNow] = useState(() => new Date())
-  const [activeTab, setActiveTab] = useState<MyShiftGroupKey>('upcoming')
   const groupedItems = useMemo(() => groupMyShifts(items), [items])
   const visibleItems = groupedItems[activeTab]
 
@@ -2291,7 +2340,7 @@ function MyShiftsPage({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(key)}
+                onClick={() => onTabChange(key)}
               >
                 <span>{label}</span>
                 <strong>{groupedItems[key].length}</strong>
