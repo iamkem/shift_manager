@@ -10,7 +10,9 @@ where user_id in (
   'e1000000-0000-4000-8000-000000000002'::uuid,
   'e1000000-0000-4000-8000-000000000003'::uuid,
   'e1000000-0000-4000-8000-000000000004'::uuid,
-  'e1000000-0000-4000-8000-000000000005'::uuid
+  'e1000000-0000-4000-8000-000000000005'::uuid,
+  'e1000000-0000-4000-8000-000000000006'::uuid,
+  'e1000000-0000-4000-8000-000000000007'::uuid
 )
 or shift_id in (
   'c1000000-0000-4000-8000-000000000001'::uuid,
@@ -24,7 +26,8 @@ or shift_id in (
   'c1000000-0000-4000-8000-000000000009'::uuid,
   'c1000000-0000-4000-8000-000000000010'::uuid,
   'c1000000-0000-4000-8000-000000000011'::uuid,
-  'c1000000-0000-4000-8000-000000000012'::uuid
+  'c1000000-0000-4000-8000-000000000012'::uuid,
+  'c1000000-0000-4000-8000-000000000013'::uuid
 );
 
 delete from public.businesses
@@ -43,14 +46,18 @@ where lower(email) in (
   'qa.worker-unverified@shifthue.local',
   'qa.owner@shifthue.local',
   'qa.manager@shifthue.local',
-  'qa.admin@shifthue.local'
+  'qa.admin@shifthue.local',
+  'qa.roster-two@shifthue.local',
+  'qa.roster-three@shifthue.local'
 )
 and id not in (
   'e1000000-0000-4000-8000-000000000001'::uuid,
   'e1000000-0000-4000-8000-000000000002'::uuid,
   'e1000000-0000-4000-8000-000000000003'::uuid,
   'e1000000-0000-4000-8000-000000000004'::uuid,
-  'e1000000-0000-4000-8000-000000000005'::uuid
+  'e1000000-0000-4000-8000-000000000005'::uuid,
+  'e1000000-0000-4000-8000-000000000006'::uuid,
+  'e1000000-0000-4000-8000-000000000007'::uuid
 );
 
 insert into auth.users (
@@ -118,6 +125,26 @@ values
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"display_name":"QA Admin","qa_persona":true}'::jsonb,
     now(), now(), '+84900000105', now()
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000'::uuid,
+    'e1000000-0000-4000-8000-000000000006'::uuid,
+    'authenticated', 'authenticated', 'qa.roster-two@shifthue.local',
+    extensions.crypt('ShiftHue-QA-2026!', extensions.gen_salt('bf')),
+    now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"display_name":"QA Minh Anh","qa_persona":true}'::jsonb,
+    now(), now(), '+84900000106', now()
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000'::uuid,
+    'e1000000-0000-4000-8000-000000000007'::uuid,
+    'authenticated', 'authenticated', 'qa.roster-three@shifthue.local',
+    extensions.crypt('ShiftHue-QA-2026!', extensions.gen_salt('bf')),
+    now(),
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"display_name":"QA Quốc Bảo","qa_persona":true}'::jsonb,
+    now(), now(), '+84900000107', now()
   )
 on conflict (id) do update
 set
@@ -133,6 +160,23 @@ set
   phone_confirmed_at = excluded.phone_confirmed_at,
   deleted_at = null,
   banned_until = null;
+
+-- GoTrue expects these legacy auth token columns to be strings when it loads a user.
+-- Direct SQL fixture inserts otherwise leave them NULL and password login fails before credential checks.
+update auth.users
+set confirmation_token = coalesce(confirmation_token, ''),
+    recovery_token = coalesce(recovery_token, ''),
+    email_change_token_new = coalesce(email_change_token_new, ''),
+    email_change = coalesce(email_change, '')
+where id in (
+  'e1000000-0000-4000-8000-000000000001'::uuid,
+  'e1000000-0000-4000-8000-000000000002'::uuid,
+  'e1000000-0000-4000-8000-000000000003'::uuid,
+  'e1000000-0000-4000-8000-000000000004'::uuid,
+  'e1000000-0000-4000-8000-000000000005'::uuid,
+  'e1000000-0000-4000-8000-000000000006'::uuid,
+  'e1000000-0000-4000-8000-000000000007'::uuid
+);
 
 insert into auth.identities (
   id,
@@ -193,7 +237,9 @@ values
   ('e1000000-0000-4000-8000-000000000002'::uuid, 'worker', 'QA Worker Chưa Xác Minh'),
   ('e1000000-0000-4000-8000-000000000003'::uuid, 'worker', 'QA Owner'),
   ('e1000000-0000-4000-8000-000000000004'::uuid, 'worker', 'QA Manager'),
-  ('e1000000-0000-4000-8000-000000000005'::uuid, 'admin', 'QA Admin')
+  ('e1000000-0000-4000-8000-000000000005'::uuid, 'admin', 'QA Admin'),
+  ('e1000000-0000-4000-8000-000000000006'::uuid, 'worker', 'QA Minh Anh'),
+  ('e1000000-0000-4000-8000-000000000007'::uuid, 'worker', 'QA Quốc Bảo')
 on conflict (id) do update
 set role = excluded.role,
     display_name = excluded.display_name,
@@ -235,6 +281,20 @@ values
     '{}'::public.job_type[],
     0,
     null
+  ),
+  (
+    'e1000000-0000-4000-8000-000000000006'::uuid,
+    'Đại học Kinh tế Huế',
+    array['service','event_staff']::public.job_type[],
+    4,
+    100.00
+  ),
+  (
+    'e1000000-0000-4000-8000-000000000007'::uuid,
+    'Cao đẳng Du lịch Huế',
+    array['service','event_setup']::public.job_type[],
+    2,
+    92.00
   )
 on conflict (id) do update
 set school = excluded.school,
@@ -375,7 +435,7 @@ values
     'c1000000-0000-4000-8000-000000000005'::uuid,
     'b1000000-0000-4000-8000-000000000001'::uuid,
     'event_staff',
-    'Hỗ trợ check-in sự kiện ngày mai',
+    'Hỗ trợ đón khách sự kiện ngày mai',
     'Ca nằm trong 24 giờ tới để kiểm tra nhắc xác nhận tham gia.',
     now() + interval '18 hours', now() + interval '22 hours',
     2, 200000, '5 Lê Lợi, Vĩnh Ninh, Huế',
@@ -387,7 +447,7 @@ values
     'b1000000-0000-4000-8000-000000000001'::uuid,
     'service',
     'Ca sắp bắt đầu',
-    'Ca bắt đầu trong 20 phút để kiểm tra cửa sổ check-in.',
+    'Ca bắt đầu trong 20 phút để kiểm tra thao tác đến nơi.',
     now() + interval '20 minutes', now() + interval '4 hours 20 minutes',
     1, 175000, '18 Hùng Vương, Phú Nhuận, Huế',
     array['Có mặt đúng giờ'], array['Có nước uống'],
@@ -398,7 +458,7 @@ values
     'b1000000-0000-4000-8000-000000000001'::uuid,
     'event_setup',
     'Setup sự kiện đang diễn ra',
-    'Ca đã check-in để kiểm tra thao tác kết thúc ca.',
+    'Người làm đã đến nơi để kiểm tra thao tác kết thúc ca.',
     now() - interval '30 minutes', now() + interval '3 hours 30 minutes',
     1, 220000, '5 Lê Lợi, Vĩnh Ninh, Huế',
     array['Có thể mang vật dụng nhẹ'], array['Có nước uống'],
@@ -430,7 +490,7 @@ values
     'c1000000-0000-4000-8000-000000000010'::uuid,
     'b1000000-0000-4000-8000-000000000001'::uuid,
     'service',
-    'Ca có worker hủy sát giờ',
+    'Ca có người làm hủy sát giờ',
     'Dữ liệu để kiểm tra cảnh báo hủy muộn.',
     now() + interval '5 hours', now() + interval '9 hours',
     2, 180000, '18 Hùng Vương, Phú Nhuận, Huế',
@@ -458,6 +518,17 @@ values
     1, 200000, '5 Lê Lợi, Vĩnh Ninh, Huế',
     array['Trang phục gọn gàng'], array['Có nước uống'],
     'completed', now() - interval '10 days', now() - interval '11 days', now() - interval '7 days'
+  ),
+  (
+    'c1000000-0000-4000-8000-000000000013'::uuid,
+    'b1000000-0000-4000-8000-000000000001'::uuid,
+    'event_staff',
+    'Ca test danh sách nhiều người',
+    'Ca QA để kiểm tra bố cục danh sách khi có nhiều người cùng đặt ca.',
+    now() + interval '1 day 6 hours', now() + interval '1 day 10 hours',
+    4, 200000, '5 Lê Lợi, Vĩnh Ninh, Huế',
+    array['Trang phục gọn gàng', 'Có mặt trước ca 10 phút'], array['Có nước uống'],
+    'open', now() - interval '1 day', now() - interval '2 days', now() - interval '1 hour'
   );
 
 insert into public.shift_bookings (
@@ -527,6 +598,27 @@ values
     'e1000000-0000-4000-8000-000000000001'::uuid,
     'completed', now() - interval '9 days', now() - interval '8 days', now() - interval '7 days 5 hours 5 minutes', now() - interval '7 days 1 hour',
     null, null, false, null, now() - interval '7 days 50 minutes', now() - interval '9 days'
+  ),
+  (
+    'd1000000-0000-4000-8000-000000000010'::uuid,
+    'c1000000-0000-4000-8000-000000000013'::uuid,
+    'e1000000-0000-4000-8000-000000000001'::uuid,
+    'booked', now() - interval '3 hours', null, null, null,
+    null, null, false, null, null, now() - interval '3 hours'
+  ),
+  (
+    'd1000000-0000-4000-8000-000000000011'::uuid,
+    'c1000000-0000-4000-8000-000000000013'::uuid,
+    'e1000000-0000-4000-8000-000000000006'::uuid,
+    'confirmed', now() - interval '5 hours', now() - interval '2 hours', null, null,
+    null, null, false, null, null, now() - interval '5 hours'
+  ),
+  (
+    'd1000000-0000-4000-8000-000000000012'::uuid,
+    'c1000000-0000-4000-8000-000000000013'::uuid,
+    'e1000000-0000-4000-8000-000000000007'::uuid,
+    'confirmed', now() - interval '7 hours', now() - interval '1 hour', null, null,
+    null, null, false, null, null, now() - interval '7 hours'
   );
 
 insert into public.reviews (

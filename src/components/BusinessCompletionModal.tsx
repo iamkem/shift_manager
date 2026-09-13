@@ -48,14 +48,14 @@ export function BusinessCompletionModal({
         </button>
 
         <p className="eyebrow">Xác nhận hoàn thành</p>
-        <h2 id="business-completion-title">Worker đã hoàn tất ca này?</h2>
+        <h2 id="business-completion-title">{item.worker.displayName} đã hoàn tất ca này?</h2>
         <p className="business-completion-modal__intro">
-          Khi xác nhận, ShiftHuế sẽ ghi nhận một worker-shift hoàn thành và cập nhật lịch sử của worker.
+          Sau khi xác nhận, ca này sẽ được ghi nhận là đã hoàn thành trong lịch sử làm việc.
         </p>
 
         <div className="business-completion-summary">
           <div>
-            <span>Worker</span>
+            <span>Người làm</span>
             <strong>{item.worker.displayName}</strong>
           </div>
           <div>
@@ -63,7 +63,7 @@ export function BusinessCompletionModal({
             <strong>{shift.shift.title}</strong>
           </div>
           <p>{formatShiftDate(shift.shift.startsAt)} · {formatShiftTimeRange(shift.shift)}</p>
-          <p>Đã check-out lúc {item.booking.checkedOutAt
+          <p>Đã kết thúc ca lúc {item.booking.checkedOutAt
             ? new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(item.booking.checkedOutAt))
             : '—'}
           </p>
@@ -77,7 +77,7 @@ export function BusinessCompletionModal({
           disabled={isSubmitting}
           onClick={onConfirm}
         >
-          {isSubmitting ? 'Đang xác nhận…' : 'Xác nhận worker đã hoàn thành'}
+          {isSubmitting ? 'Đang xác nhận…' : 'Xác nhận đã hoàn thành'}
         </button>
         <p className="booking-modal__note">Chỉ xác nhận sau khi bạn đã kiểm tra công việc trong ca.</p>
       </section>

@@ -20,7 +20,7 @@ interface BusinessShiftEditorProps {
 const jobOptions: Array<{ value: JobType; label: string }> = [
   { value: 'service', label: 'Phục vụ' },
   { value: 'kitchen_support', label: 'Phụ bếp' },
-  { value: 'event_setup', label: 'Setup / dọn sự kiện' },
+  { value: 'event_setup', label: 'Chuẩn bị / dọn sự kiện' },
   { value: 'event_staff', label: 'Nhân sự sự kiện' },
 ]
 
@@ -97,7 +97,7 @@ export function BusinessShiftEditor({
     <main className="page-container business-editor-page">
       <button className="back-button" type="button" onClick={onBack} disabled={isSubmitting}>
         <span aria-hidden="true">←</span>
-        {shift ? 'Roster ca' : 'Dashboard'}
+        {shift ? 'Danh sách người làm' : 'Nơi làm việc'}
       </button>
 
       <section className="business-editor-heading">
@@ -116,7 +116,7 @@ export function BusinessShiftEditor({
       {isLocked ? (
         <div className="data-state business-editor-locked">
           <strong>Ca này không còn chỉnh sửa được</strong>
-          <span>Ca đã bắt đầu, kết thúc hoặc bị huỷ. ShiftHuế giữ nguyên thông tin để tránh thay đổi lịch của worker.</span>
+          <span>Ca đã bắt đầu, kết thúc hoặc bị huỷ. ShiftHuế giữ nguyên thông tin để tránh thay đổi lịch của người đã đặt ca.</span>
         </div>
       ) : (
         <form className="business-editor-form" onSubmit={handleSubmit}>
@@ -125,7 +125,7 @@ export function BusinessShiftEditor({
               <span>1</span>
               <div>
                 <h2>Công việc</h2>
-                <p>Cho worker biết rõ họ sẽ làm gì trong ca.</p>
+                <p>Giúp người làm hiểu rõ công việc trong ca.</p>
               </div>
             </div>
 
@@ -172,7 +172,7 @@ export function BusinessShiftEditor({
               <span>2</span>
               <div>
                 <h2>Thời gian & tiền công</h2>
-                <p>Worker sẽ thấy các thông tin này trước khi đặt ca.</p>
+                <p>Người tìm ca sẽ thấy các thông tin này trước khi đặt.</p>
               </div>
             </div>
 
@@ -196,7 +196,7 @@ export function BusinessShiftEditor({
                 />
               </label>
               <label>
-                <span>Số worker</span>
+                <span>Số người</span>
                 <input
                   type="number"
                   min="1"
@@ -208,7 +208,7 @@ export function BusinessShiftEditor({
                 />
               </label>
               <label>
-                <span>Tiền công / worker</span>
+                <span>Tiền công / người</span>
                 <div className="business-money-input">
                   <input
                     type="number"
@@ -246,7 +246,7 @@ export function BusinessShiftEditor({
                 />
               </label>
               <label>
-                <span>Worker cần chuẩn bị</span>
+                <span>Cần chuẩn bị</span>
                 <textarea
                   rows={5}
                   value={values.requirementsText}
@@ -274,7 +274,7 @@ export function BusinessShiftEditor({
 
           <div className="business-editor-actions">
             <div>
-              <strong>{isPublished ? 'Ca đang hiển thị với worker' : 'Chưa hiển thị với worker'}</strong>
+              <strong>{isPublished ? 'Ca đang được hiển thị' : 'Ca chưa được hiển thị'}</strong>
               <span>
                 {isPublished
                   ? 'Lưu thay đổi sẽ cập nhật thông tin ca đang đăng.'

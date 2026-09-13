@@ -28,7 +28,6 @@ export function BusinessVerificationPanel({
         <p className="section-kicker">Xác minh nơi làm việc</p>
         <div className="business-verification-panel__title-row">
           <h2>{presentation.label}</h2>
-          <span className="verification-pending-badge">{presentation.label}</span>
         </div>
         <p>{presentation.description}</p>
         {decisionNote && (status === 'needs_info' || status === 'rejected') ? (

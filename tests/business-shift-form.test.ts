@@ -39,7 +39,7 @@ test('shift end must be after start', () => {
 test('shift requires at least one worker slot', () => {
   assert.equal(
     getBusinessShiftFormError({ ...validValues, slotsTotal: '0' }, now),
-    'Số lượng worker phải từ 1 trở lên.',
+    'Số người phải từ 1 trở lên.',
   )
 })
 

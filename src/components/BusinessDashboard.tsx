@@ -22,12 +22,6 @@ interface BusinessDashboardProps {
   teamPanel?: ReactNode
 }
 
-const memberRoleLabels: Record<string, string> = {
-  owner: 'Chủ',
-  manager: 'Quản lý',
-  member: 'Nhân viên',
-}
-
 const shiftStatusLabels: Record<BusinessShiftSummary['shift']['status'], string> = {
   draft: 'Bản nháp',
   open: 'Đang mở',
@@ -62,8 +56,8 @@ export function BusinessDashboard({
     return (
       <main className="page-container empty-state">
         <p className="eyebrow">Dành cho nơi làm việc</p>
-        <h1>Chưa có quyền doanh nghiệp.</h1>
-        <p>Tài khoản này chưa được gắn với nơi làm việc nào trên ShiftHuế.</p>
+        <h1>Bạn chưa có nơi làm việc.</h1>
+        <p>Tài khoản này chưa có quyền quản lý nơi làm việc nào.</p>
       </main>
     )
   }
@@ -81,7 +75,7 @@ export function BusinessDashboard({
     <main className="page-container business-page">
       <section className="business-heading">
         <div>
-          <p className="eyebrow">Khu vực doanh nghiệp</p>
+          <p className="eyebrow">Quản lý nơi làm việc</p>
           <div className="business-title-row">
             <h1>{selectedMembership.business.name}</h1>
             {selectedMembership.business.isVerified ? (
@@ -90,9 +84,7 @@ export function BusinessDashboard({
               <span className="verification-pending-badge">Chờ xác minh</span>
             )}
           </div>
-          <p>
-            {selectedMembership.business.address} · {memberRoleLabels[selectedMembership.memberRole] ?? selectedMembership.memberRole}
-          </p>
+          <p>{selectedMembership.business.address}</p>
         </div>
 
         <div className="business-heading__actions">
@@ -139,7 +131,7 @@ export function BusinessDashboard({
           <strong>{pendingTotal}</strong>
         </div>
         <div>
-          <span>Worker-shift hoàn thành</span>
+          <span>Lượt làm đã hoàn thành</span>
           <strong>{completedTotal}</strong>
         </div>
       </section>
@@ -193,7 +185,7 @@ export function BusinessDashboard({
                   <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
                 </div>
                 <div className="business-shift-card__stats">
-                  <span><strong>{item.bookedWorkers}</strong>/{item.shift.slotsTotal} worker</span>
+                  <span><strong>{item.bookedWorkers}</strong>/{item.shift.slotsTotal} người</span>
                   <span><strong>{item.completedWorkers}</strong> hoàn thành</span>
                   <span>{item.shift.address}</span>
                 </div>

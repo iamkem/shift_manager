@@ -40,7 +40,7 @@ export function BusinessTeamPanel({
           <p className="section-kicker">Quản lý</p>
           <h2>Đội ngũ</h2>
         </div>
-        <button className="secondary-button" type="button" onClick={onInvite}>Mời Manager</button>
+        <button className="secondary-button" type="button" onClick={onInvite}>Mời quản lý</button>
       </div>
 
       {loading ? (
@@ -59,7 +59,7 @@ export function BusinessTeamPanel({
                 <div className="business-worker-avatar">{member.displayName.charAt(0).toUpperCase()}</div>
                 <div>
                   <strong>{member.displayName}</strong>
-                  <span>{member.memberRole === 'owner' ? 'Chủ' : 'Manager'}</span>
+                  <span>{member.memberRole === 'owner' ? 'Chủ' : 'Quản lý'}</span>
                 </div>
                 {member.memberRole === 'manager' ? (
                   <button className="text-danger-button" type="button" onClick={() => onRemoveManager(member)}>
@@ -73,7 +73,7 @@ export function BusinessTeamPanel({
           <div className="business-team-invites">
             <div className="business-team-invites__heading">
               <strong>Lời mời đang chờ</strong>
-              <span>{pendingInvites.length}</span>
+              <span className="business-team-invites__count">{pendingInvites.length}</span>
             </div>
             {pendingInvites.length === 0 ? (
               <p>Chưa có lời mời nào đang chờ.</p>

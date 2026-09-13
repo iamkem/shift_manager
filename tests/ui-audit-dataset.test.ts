@@ -32,7 +32,7 @@ test('UI audit commands exist and are isolated from remote Supabase', () => {
   assert.doesNotMatch(seedRunner, /--linked/)
 })
 
-test('fixture defines the five local QA personas and phone-gate coverage', () => {
+test('fixture defines local QA personas and phone-gate coverage', () => {
   const fixture = readIfExists('supabase/fixtures/ui-audit.sql')
   assert.ok(fixture.length > 0, 'UI audit SQL fixture must exist')
 
@@ -53,6 +53,28 @@ test('fixture defines the five local QA personas and phone-gate coverage', () =>
   assert.match(fixture, /extensions\.crypt/i)
   assert.match(fixture, /phone_confirmed_at/i)
   assert.match(fixture, /qa\.worker-unverified@shifthue\.local[\s\S]*?null/i)
+})
+
+test('fixture normalizes nullable auth token fields for local QA personas', () => {
+  const fixture = readIfExists('supabase/fixtures/ui-audit.sql')
+
+  for (const field of [
+    'confirmation_token',
+    'recovery_token',
+    'email_change_token_new',
+    'email_change',
+  ]) {
+    assert.match(fixture, new RegExp(`${field}\\s*=\\s*coalesce\\(${field},\\s*''\\)`, 'i'))
+  }
+})
+
+test('fixture includes a multi-worker roster case with natural Vietnamese sample copy', () => {
+  const fixture = readIfExists('supabase/fixtures/ui-audit.sql')
+
+  assert.match(fixture, /Ca test danh sách nhiều người/)
+  assert.match(fixture, /qa\.roster-two@shifthue\.local/)
+  assert.match(fixture, /qa\.roster-three@shifthue\.local/)
+  assert.doesNotMatch(fixture, /Hỗ trợ check-in sự kiện ngày mai|cửa sổ check-in|Ca đã check-in|Ca có worker hủy sát giờ/i)
 })
 
 test('fixture covers the UI audit marketplace and trust lifecycle states', () => {

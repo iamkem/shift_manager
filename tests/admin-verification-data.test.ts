@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   buildAdminCheckRpcArgs,
@@ -22,6 +23,9 @@ const aal1WithFactor: AdminMfaState = {
   nextLevel: 'aal2',
   verifiedTotpFactors: [{ id: 'factor-1', friendlyName: 'ShiftHuế Admin' }],
 }
+
+const adminMfaGateSource = readFileSync(new URL('../src/components/AdminMfaGate.tsx', import.meta.url), 'utf8')
+const localSupabaseConfig = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8')
 
 test('maps admin context row into narrow client model', () => {
   assert.deepEqual(mapAdminContextRow({
@@ -55,6 +59,18 @@ test('admin MFA gate mode separates enrollment, challenge and ready states', () 
   assert.equal(getAdminMfaGateMode({ isAdmin: true, aal: 'aal1', canReviewVerification: false }, aal1NoFactor), 'enroll')
   assert.equal(getAdminMfaGateMode({ isAdmin: true, aal: 'aal1', canReviewVerification: false }, aal1WithFactor), 'challenge')
   assert.equal(getAdminMfaGateMode({ isAdmin: true, aal: 'aal2', canReviewVerification: true }, { ...aal1WithFactor, currentLevel: 'aal2', nextLevel: 'aal2' }), 'ready')
+})
+
+test('local QA enables TOTP enrollment and verification for admin MFA', () => {
+  assert.match(localSupabaseConfig, /\[auth\.mfa\.totp\][\s\S]*enroll_enabled\s*=\s*true/)
+  assert.match(localSupabaseConfig, /\[auth\.mfa\.totp\][\s\S]*verify_enabled\s*=\s*true/)
+})
+
+test('admin MFA enrollment errors are visible before the enrollment action', () => {
+  assert.match(
+    adminMfaGateSource,
+    /\{errorMessage \? <p className="form-message form-message--error">\{errorMessage\}<\/p> : null\}[\s\S]*\{mode === 'enroll'/,
+  )
 })
 
 test('maps admin verification queue row without evidence or private contact data', () => {

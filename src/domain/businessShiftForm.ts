@@ -63,7 +63,7 @@ export function getBusinessShiftFormError(
   values: BusinessShiftFormValues,
   now = new Date(),
 ): string | null {
-  if (!values.title.trim()) return 'Nhập tên ca để worker biết mình sẽ làm gì.'
+  if (!values.title.trim()) return 'Nhập tên ca để người làm biết mình sẽ làm gì.'
   if (!values.description.trim()) return 'Nhập mô tả ngắn về công việc trong ca.'
   if (!values.address.trim()) return 'Nhập địa chỉ nơi làm việc.'
   if (!values.startsAtLocal || !values.endsAtLocal) return 'Chọn đầy đủ giờ bắt đầu và kết thúc.'
@@ -79,7 +79,7 @@ export function getBusinessShiftFormError(
 
   const slotsTotal = parsePositiveInteger(values.slotsTotal)
   if (!Number.isFinite(slotsTotal) || slotsTotal < 1) {
-    return 'Số lượng worker phải từ 1 trở lên.'
+    return 'Số người phải từ 1 trở lên.'
   }
 
   const payAmountVnd = parsePositiveInteger(values.payAmountVnd)

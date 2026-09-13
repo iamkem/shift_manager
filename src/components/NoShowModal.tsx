@@ -50,7 +50,7 @@ export function NoShowModal({
         <p className="eyebrow">Ghi nhận vắng mặt</p>
         <h2 id="no-show-modal-title">{item.worker.displayName} không đến ca?</h2>
         <p className="business-completion-modal__intro">
-          Chỉ xác nhận khi worker chưa đến và chưa check-in sau thời gian chờ. Đây là tín hiệu reliability được hiển thị cho các nơi làm việc khác trong 90 ngày.
+          Chỉ xác nhận khi người này chưa đến sau thời gian chờ. Thông tin vắng mặt sẽ được ghi nhận trong lịch sử đi làm trong 90 ngày.
         </p>
 
         <div className="business-completion-summary">

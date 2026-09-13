@@ -41,7 +41,7 @@ export function BusinessInviteModal({
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={isSubmitting ? undefined : onClose}>
       <section
-        className="business-form-modal"
+        className="business-form-modal business-form-modal--invite"
         role="dialog"
         aria-modal="true"
         aria-labelledby="business-invite-title"
@@ -49,14 +49,14 @@ export function BusinessInviteModal({
       >
         <button className="icon-button business-form-modal__close" type="button" onClick={onClose} disabled={isSubmitting} aria-label="Đóng">×</button>
         <p className="eyebrow">Đội ngũ</p>
-        <h2 id="business-invite-title">Mời Manager</h2>
+        <h2 id="business-invite-title">Mời quản lý</h2>
         <p className="business-form-modal__intro">
           Mời một người cùng quản lý {businessName}. Người được mời sẽ thấy lời mời khi đăng nhập ShiftHuế bằng đúng email này.
         </p>
 
         <form className="business-form-modal__form" onSubmit={handleSubmit}>
           <label>
-            <span>Email Manager</span>
+            <span>Email người quản lý</span>
             <input
               type="email"
               value={email}
@@ -76,7 +76,7 @@ export function BusinessInviteModal({
           ) : null}
 
           <button className="primary-button primary-button--full" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Đang tạo lời mời…' : 'Mời Manager'}
+            {isSubmitting ? 'Đang tạo lời mời…' : 'Mời quản lý'}
           </button>
         </form>
       </section>

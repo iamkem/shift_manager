@@ -41,11 +41,11 @@ export function BusinessTeamActionModal({
       >
         <p className="eyebrow">Đội ngũ</p>
         <h2 id="business-team-action-title">
-          {removingManager ? 'Gỡ Manager khỏi nơi làm việc?' : 'Thu hồi lời mời?'}
+          {removingManager ? 'Gỡ quyền quản lý?' : 'Thu hồi lời mời?'}
         </h2>
         <p>
           {removingManager
-            ? `${action.label} sẽ mất quyền quản lý nơi làm việc này. Tài khoản ShiftHuế và quyền Worker của họ vẫn được giữ nguyên.`
+            ? `${action.label} sẽ không còn quyền quản lý nơi làm việc này. Họ vẫn có thể dùng tài khoản ShiftHuế để tìm và đặt ca.`
             : `Lời mời dành cho ${action.label} sẽ không thể được chấp nhận sau khi thu hồi.`}
         </p>
 
@@ -54,7 +54,7 @@ export function BusinessTeamActionModal({
         <div className="business-team-action-modal__buttons">
           <button className="secondary-button" type="button" onClick={onClose} disabled={isSubmitting}>Giữ nguyên</button>
           <button className="danger-button" type="button" onClick={onConfirm} disabled={isSubmitting}>
-            {isSubmitting ? 'Đang xử lý…' : removingManager ? 'Gỡ Manager' : 'Thu hồi lời mời'}
+            {isSubmitting ? 'Đang xử lý…' : removingManager ? 'Gỡ quyền quản lý' : 'Thu hồi lời mời'}
           </button>
         </div>
       </section>

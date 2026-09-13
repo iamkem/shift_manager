@@ -1747,7 +1747,10 @@ input:focus-visible {
   }
 }
 
-.business-page,
+.business-page {
+  padding: 30px 0 72px;
+}
+
 .business-roster-page,
 .business-editor-page {
   padding: 38px 0 88px;
@@ -1759,8 +1762,15 @@ input:focus-visible {
   align-items: flex-end;
   justify-content: space-between;
   gap: 28px;
-  padding-bottom: 28px;
   border-bottom: 1px solid #dde2dc;
+}
+
+.business-heading {
+  padding-bottom: 22px;
+}
+
+.business-roster-heading {
+  padding-bottom: 28px;
 }
 
 .business-title-row {
@@ -1771,19 +1781,33 @@ input:focus-visible {
   margin-top: 7px;
 }
 
-.business-title-row h1,
-.business-roster-heading h1 {
+.business-title-row h1 {
   margin: 0;
-  font-size: clamp(2.25rem, 7vw, 4.8rem);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
+  font-size: clamp(2.1rem, 4.8vw, 3.35rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.business-roster-heading h1 {
+  max-width: 900px;
+  margin: 0;
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
 }
 
 .business-heading > div > p:last-child,
 .business-roster-heading > div > p:last-child {
-  margin: 13px 0 0;
   color: #667169;
   line-height: 1.55;
+}
+
+.business-heading > div > p:last-child {
+  margin: 10px 0 0;
+}
+
+.business-roster-heading > div > p:last-child {
+  margin: 13px 0 0;
 }
 
 .business-heading__actions,
@@ -1814,6 +1838,13 @@ input:focus-visible {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+}
+
+.business-metrics {
+  margin-top: 18px;
+}
+
+.business-roster-summary {
   margin-top: 24px;
 }
 
@@ -1821,10 +1852,17 @@ input:focus-visible {
 .business-roster-summary > div {
   display: grid;
   gap: 7px;
-  padding: 18px 20px;
   border: 1px solid #dce2dc;
   border-radius: 17px;
   background: rgba(255, 255, 255, 0.68);
+}
+
+.business-metrics > div {
+  padding: 15px 18px;
+}
+
+.business-roster-summary > div {
+  padding: 15px 18px;
 }
 
 .business-metrics span,
@@ -1842,7 +1880,12 @@ input:focus-visible {
 }
 
 .business-shifts-section {
-  margin-top: 46px;
+  margin-top: 34px;
+}
+
+.business-shifts-section .section-heading h2,
+.business-team-panel .section-heading h2 {
+  font-size: clamp(1.65rem, 2.7vw, 2rem);
 }
 
 .business-shift-list,
@@ -1972,9 +2015,9 @@ input:focus-visible {
 }
 
 .business-worker-card {
-  padding: 20px;
+  padding: 17px 18px;
   border: 1px solid #dce2dc;
-  border-radius: 19px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.74);
 }
 
@@ -2040,27 +2083,33 @@ input:focus-visible {
 .business-worker-timeline {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 17px;
+  gap: 10px 18px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #edf0eb;
 }
 
 .business-worker-timeline > div {
-  display: grid;
-  gap: 5px;
-  padding: 12px 13px;
-  border-radius: 13px;
-  background: #f4f6f2;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 7px;
+  padding-left: 11px;
+  border-left: 2px solid #dde5dd;
 }
 
 .business-worker-timeline span {
+  flex: 0 0 auto;
   color: #7a857f;
   font-size: 0.7rem;
   font-weight: 720;
 }
 
 .business-worker-timeline strong {
+  min-width: 0;
   color: #34463c;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 720;
 }
 
 .business-worker-card__footer {
@@ -2068,8 +2117,8 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  margin-top: 16px;
-  padding-top: 15px;
+  margin-top: 14px;
+  padding-top: 13px;
   border-top: 1px solid #edf0eb;
 }
 
@@ -2868,6 +2917,39 @@ input:focus-visible {
   right: 18px;
 }
 
+.business-form-modal--create,
+.business-form-modal--invite {
+  width: min(460px, calc(100vw - 32px));
+  padding: 26px;
+  border: 1px solid var(--line);
+}
+
+.business-form-modal--create h2,
+.business-form-modal--invite h2 {
+  margin-right: 44px;
+  font-size: 1.55rem;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.business-form-modal--create h2 {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.business-form-modal--invite h2 {
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+.business-form-modal--create .business-form-modal__intro,
+.business-form-modal--invite .business-form-modal__intro {
+  max-width: 40ch;
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .business-form-modal__form {
   display: grid;
   gap: 14px;
@@ -2883,15 +2965,75 @@ input:focus-visible {
   font-weight: 700;
 }
 
+.business-form-modal--create .business-form-modal__form,
+.business-form-modal--invite .business-form-modal__form {
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.business-form-modal--create .business-form-modal__form label,
+.business-form-modal--invite .business-form-modal__form label {
+  color: #405149;
+  font-size: 0.8rem;
+  font-weight: 760;
+}
+
+.business-form-modal--create .business-form-modal__form input,
+.business-form-modal--invite .business-form-modal__form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid #d4dbd4;
+  border-radius: 12px;
+  background: #fff;
+  color: #223129;
+  font: inherit;
+  font-weight: 500;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.business-form-modal--create .business-form-modal__form input:focus,
+.business-form-modal--invite .business-form-modal__form input:focus {
+  border-color: #98ad9d;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(31, 90, 61, 0.08);
+}
+
+.business-form-modal--create .business-form-modal__form input::placeholder,
+.business-form-modal--invite .business-form-modal__form input::placeholder {
+  color: #9da7a0;
+}
+
+.business-form-modal--create .primary-button--full,
+.business-form-modal--invite .primary-button--full {
+  margin-top: 4px;
+}
+
+.business-form-modal--invite .business-form-modal__note {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
 .business-form-modal__note {
   margin: 0;
   font-size: 0.88rem;
 }
 
+.business-team-panel {
+  margin-top: 28px;
+  padding: 22px;
+}
+
+.business-team-panel .section-heading {
+  align-items: center;
+}
+
 .business-team-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 18px;
+  gap: 14px;
+  margin-top: 16px;
 }
 
 .business-team-member > div:nth-child(2),
@@ -2901,14 +3043,50 @@ input:focus-visible {
   flex: 1;
 }
 
+.business-team-list,
+.business-team-invites {
+  gap: 10px;
+}
+
+.business-team-member {
+  padding: 14px 16px;
+  border-radius: 16px;
+}
+
 .business-team-invites {
   align-content: start;
 }
 
 .business-team-invites__heading {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.business-team-invites__count {
+  display: inline-grid;
+  min-width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.business-team-invites > p {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  font-size: 0.86rem;
+  line-height: 1.45;
 }
 
 .business-team-action-modal__buttons {
@@ -2949,8 +3127,8 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 22px;
-  margin-top: 24px;
-  padding: 20px 22px;
+  margin-top: 20px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
@@ -2964,18 +3142,18 @@ input:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 5px;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .business-verification-panel__title-row h2 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   letter-spacing: -0.03em;
 }
 
 .business-verification-panel__main > p:last-of-type {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
   line-height: 1.55;
 }

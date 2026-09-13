@@ -10,3 +10,7 @@ max_rows = 1000
 enabled = true
 site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173"]
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

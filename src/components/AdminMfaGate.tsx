@@ -129,6 +129,8 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
           Khu vực này có quyền xem hồ sơ xác minh, nên ShiftHuế yêu cầu một mã bảo mật trước khi tiếp tục.
         </p>
 
+        {errorMessage ? <p className="form-message form-message--error">{errorMessage}</p> : null}
+
         {mode === 'enroll' && !enrollment ? (
           <button className="primary-button" type="button" disabled={submitting} onClick={() => void handleEnroll()}>
             {submitting ? 'Đang chuẩn bị…' : 'Thiết lập ứng dụng xác thực'}
@@ -164,7 +166,6 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
                 disabled={submitting}
               />
             </label>
-            {errorMessage ? <p className="form-message form-message--error">{errorMessage}</p> : null}
             <button className="primary-button" type="submit" disabled={submitting || code.length !== 6}>
               {submitting ? 'Đang xác nhận…' : 'Tiếp tục'}
             </button>

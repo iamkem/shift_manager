@@ -52,7 +52,7 @@ export function BusinessCreateModal({
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={isSubmitting ? undefined : onClose}>
       <section
-        className="business-form-modal"
+        className="business-form-modal business-form-modal--create"
         role="dialog"
         aria-modal="true"
         aria-labelledby="business-create-title"
@@ -77,7 +77,7 @@ export function BusinessCreateModal({
           </label>
           <label>
             <span>Số điện thoại</span>
-            <input value={values.contactPhone} onChange={(event) => updateField('contactPhone', event.target.value)} placeholder="0905…" inputMode="tel" disabled={isSubmitting} />
+            <input value={values.contactPhone} onChange={(event) => updateField('contactPhone', event.target.value)} placeholder="0905 123 456" inputMode="tel" disabled={isSubmitting} />
           </label>
 
           {validationError || errorMessage ? (

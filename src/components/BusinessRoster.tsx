@@ -23,8 +23,8 @@ interface BusinessRosterProps {
   onRetry: () => void
 }
 
-function formatTime(value?: string) {
-  if (!value) return '—'
+function formatTime(value: string | undefined, emptyLabel: string) {
+  if (!value) return emptyLabel
   return new Intl.DateTimeFormat('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
@@ -64,18 +64,18 @@ export function BusinessRoster({
     <main className="page-container business-roster-page">
       <button className="back-button" type="button" onClick={onBack}>
         <span aria-hidden="true">←</span>
-        Dashboard
+        Nơi làm việc
       </button>
 
       <section className="business-roster-heading">
         <div>
-          <p className="eyebrow">Roster ca làm</p>
+          <p className="eyebrow">Danh sách người làm</p>
           <h1>{shift.shift.title}</h1>
           <p>{formatShiftDate(shift.shift.startsAt)} · {formatShiftTimeRange(shift.shift)} · {shift.shift.address}</p>
         </div>
         <div className="business-roster-heading__actions">
           <div className="business-roster-pay">
-            <span>Tiền công / worker</span>
+            <span>Tiền công / người</span>
             <strong>{formatVnd(shift.shift.payAmountVnd)}</strong>
           </div>
           <div className="business-roster-heading__buttons">
@@ -93,24 +93,24 @@ export function BusinessRoster({
         </div>
       </section>
 
-      <section className="business-roster-summary" aria-label="Tình trạng roster">
+      <section className="business-roster-summary" aria-label="Tình trạng ca">
         <div><span>Đã đặt</span><strong>{shift.bookedWorkers}</strong></div>
-        <div><span>Chờ xác nhận</span><strong>{shift.pendingCompletionWorkers}</strong></div>
+        <div><span>Chờ hoàn thành</span><strong>{shift.pendingCompletionWorkers}</strong></div>
         <div><span>Hoàn thành</span><strong>{shift.completedWorkers}</strong></div>
       </section>
 
       {loading ? (
-        <div className="data-state"><strong>Đang tải roster…</strong></div>
+        <div className="data-state"><strong>Đang tải danh sách người làm…</strong></div>
       ) : errorMessage ? (
         <div className="data-state data-state--error">
-          <strong>Chưa tải được roster</strong>
+          <strong>Chưa tải được danh sách người làm</strong>
           <span>{errorMessage}</span>
           <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
         </div>
       ) : items.length === 0 ? (
         <div className="data-state">
-          <strong>Chưa có worker đặt ca</strong>
-          <span>Roster sẽ cập nhật khi có người giữ chỗ.</span>
+          <strong>Chưa có ai đặt ca</strong>
+          <span>Danh sách sẽ cập nhật khi có người đặt ca.</span>
         </div>
       ) : (
         <div className="business-roster-list">
@@ -132,6 +132,11 @@ export function BusinessRoster({
               trust: item.booking.trust,
               now,
             })
+            const showCompletionFooter = (
+              !['booked', 'confirmed'].includes(item.booking.status)
+              || completion.canComplete
+              || (canMarkNoShow && noShowEligibility.allowed)
+            )
 
             return (
               <article className="business-worker-card" key={item.booking.id}>
@@ -150,37 +155,39 @@ export function BusinessRoster({
                 </div>
 
                 <div className="business-worker-timeline">
-                  <div><span>Xác nhận</span><strong>{formatTime(item.booking.confirmedAt)}</strong></div>
-                  <div><span>Check-in</span><strong>{formatTime(item.booking.checkedInAt)}</strong></div>
-                  <div><span>Check-out</span><strong>{formatTime(item.booking.checkedOutAt)}</strong></div>
+                  <div><span>Xác nhận</span><strong>{formatTime(item.booking.confirmedAt, 'Chưa xác nhận')}</strong></div>
+                  <div><span>Đến nơi</span><strong>{formatTime(item.booking.checkedInAt, 'Chưa đến')}</strong></div>
+                  <div><span>Kết thúc ca</span><strong>{formatTime(item.booking.checkedOutAt, 'Chưa kết thúc')}</strong></div>
                 </div>
 
-                <div className="business-worker-card__footer">
-                  <p>{completion.detail}</p>
-                  <div className="business-worker-card__actions">
-                    {completion.canComplete ? (
-                      <button className="primary-button" type="button" onClick={() => onComplete(item)}>
-                        Xác nhận hoàn thành
-                      </button>
-                    ) : null}
-                    {canMarkNoShow && noShowEligibility.allowed ? (
-                      <button className="danger-button" type="button" onClick={() => onMarkNoShow(item)}>
-                        Ghi nhận vắng mặt
-                      </button>
-                    ) : null}
+                {showCompletionFooter ? (
+                  <div className="business-worker-card__footer">
+                    <p>{completion.detail}</p>
+                    <div className="business-worker-card__actions">
+                      {completion.canComplete ? (
+                        <button className="primary-button" type="button" onClick={() => onComplete(item)}>
+                          Xác nhận hoàn thành
+                        </button>
+                      ) : null}
+                      {canMarkNoShow && noShowEligibility.allowed ? (
+                        <button className="danger-button" type="button" onClick={() => onMarkNoShow(item)}>
+                          Ghi nhận vắng mặt
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
+                ) : null}
 
                 {canManageTrust && item.booking.status === 'completed' ? (
                   <div className="trust-action-row trust-action-row--business">
                     <div>
                       <strong>Phản hồi sau ca</strong>
-                      <span>Đánh giá worker hoặc báo vấn đề nếu cần.</span>
+                      <span>Đánh giá người làm hoặc báo vấn đề nếu cần.</span>
                     </div>
                     <div className="trust-action-row__buttons">
                       {trustAction.canReview ? (
                         <button className="secondary-button" type="button" onClick={() => onReview(item)}>
-                          {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá worker'}
+                          {item.booking.trust?.review ? trustAction.reviewLabel : 'Đánh giá người làm'}
                         </button>
                       ) : item.booking.trust?.review ? (
                         <span className="trust-action-row__submitted">{trustAction.reviewLabel}</span>

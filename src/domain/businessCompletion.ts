@@ -19,7 +19,7 @@ export function getBusinessCompletionState(booking: ShiftBooking): BusinessCompl
     return {
       canComplete: false,
       label: 'Đã huỷ',
-      detail: 'Booking này đã bị huỷ.',
+      detail: 'Lượt đặt ca này đã bị huỷ.',
     }
   }
 
@@ -27,7 +27,7 @@ export function getBusinessCompletionState(booking: ShiftBooking): BusinessCompl
     return {
       canComplete: false,
       label: 'Vắng mặt',
-      detail: 'Worker được ghi nhận vắng mặt ở ca này.',
+      detail: 'Người làm được ghi nhận vắng mặt ở ca này.',
     }
   }
 
@@ -35,7 +35,7 @@ export function getBusinessCompletionState(booking: ShiftBooking): BusinessCompl
     return {
       canComplete: true,
       label: 'Chờ xác nhận hoàn thành',
-      detail: 'Worker đã check-out. Xác nhận khi công việc trong ca đã hoàn tất.',
+      detail: 'Người làm đã kết thúc ca. Xác nhận khi công việc trong ca đã hoàn tất.',
     }
   }
 
@@ -43,7 +43,7 @@ export function getBusinessCompletionState(booking: ShiftBooking): BusinessCompl
     return {
       canComplete: false,
       label: 'Đang trong ca',
-      detail: 'Worker đã check-in và chưa check-out.',
+      detail: 'Người làm đã đến và chưa kết thúc ca.',
     }
   }
 
@@ -51,13 +51,13 @@ export function getBusinessCompletionState(booking: ShiftBooking): BusinessCompl
     return {
       canComplete: false,
       label: 'Đã xác nhận sẽ đi',
-      detail: 'Worker đã xác nhận tham gia ca nhưng chưa check-in.',
+      detail: 'Người làm đã xác nhận tham gia ca nhưng chưa đến nơi.',
     }
   }
 
   return {
     canComplete: false,
     label: 'Đã đặt',
-    detail: 'Worker đã giữ chỗ cho ca này.',
+    detail: 'Người làm đã đặt ca này.',
   }
 }

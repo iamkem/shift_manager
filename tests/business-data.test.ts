@@ -106,7 +106,7 @@ test('maps business-authored trust state from roster rows', () => {
 test('maps business completion errors into useful copy', () => {
   assert.equal(
     getBusinessErrorMessage(new Error('CHECK_OUT_REQUIRED')),
-    'Worker chưa check-out nên chưa thể xác nhận hoàn thành.',
+    'Người này chưa kết thúc ca nên chưa thể xác nhận hoàn thành.',
   )
   assert.equal(
     getBusinessErrorMessage(new Error('BUSINESS_ACCESS_DENIED')),
@@ -121,7 +121,7 @@ test('maps business shift edit errors into useful copy', () => {
   )
   assert.equal(
     getBusinessErrorMessage(new Error('SLOTS_BELOW_BOOKED')),
-    'Số lượng worker không thể thấp hơn số người đã giữ chỗ.',
+    'Số người không thể thấp hơn số người đã đặt ca.',
   )
   assert.equal(
     getBusinessErrorMessage(new Error('BUSINESS_NOT_VERIFIED')),
@@ -136,7 +136,7 @@ test('maps business no-show errors into useful copy', () => {
   )
   assert.equal(
     getBusinessErrorMessage(new Error('NO_SHOW_LOCKED')),
-    'Worker này đã có trạng thái tham gia nên không thể ghi nhận vắng mặt.',
+    'Người này đã có trạng thái tham gia nên không thể ghi nhận vắng mặt.',
   )
 })
 

@@ -248,7 +248,7 @@ export function getBusinessErrorMessage(error: unknown) {
     return 'Bạn cần quyền chủ hoặc quản lý để chỉnh ca.'
   }
   if (message.includes('SLOTS_BELOW_BOOKED')) {
-    return 'Số lượng worker không thể thấp hơn số người đã giữ chỗ.'
+    return 'Số người không thể thấp hơn số người đã đặt ca.'
   }
   if (message.includes('BUSINESS_NOT_VERIFIED')) {
     return 'Nơi làm việc cần được xác minh trước khi đăng ca.'
@@ -257,7 +257,7 @@ export function getBusinessErrorMessage(error: unknown) {
     return 'Chỉ có thể ghi nhận vắng mặt sau 30 phút kể từ giờ bắt đầu ca.'
   }
   if (message.includes('NO_SHOW_LOCKED')) {
-    return 'Worker này đã có trạng thái tham gia nên không thể ghi nhận vắng mặt.'
+    return 'Người này đã có trạng thái tham gia nên không thể ghi nhận vắng mặt.'
   }
   if (message.includes('SHIFT_ALREADY_STARTED')) {
     return 'Ca đã bắt đầu nên không thể chỉnh sửa nữa.'
@@ -272,13 +272,13 @@ export function getBusinessErrorMessage(error: unknown) {
     return 'Bản nháp không cần huỷ. Bạn có thể tiếp tục chỉnh sửa hoặc đăng ca sau.'
   }
   if (message.includes('CHECK_OUT_REQUIRED')) {
-    return 'Worker chưa check-out nên chưa thể xác nhận hoàn thành.'
+    return 'Người này chưa kết thúc ca nên chưa thể xác nhận hoàn thành.'
   }
   if (message.includes('INVALID_BOOKING_STATUS')) {
-    return 'Booking này chưa ở trạng thái có thể xác nhận hoàn thành.'
+    return 'Lượt đặt ca này chưa ở trạng thái có thể xác nhận hoàn thành.'
   }
   if (message.includes('BOOKING_NOT_FOUND') || message.includes('SHIFT_NOT_FOUND')) {
-    return 'Không tìm thấy ca hoặc booking này.'
+    return 'Không tìm thấy ca hoặc lượt đặt ca này.'
   }
   if (message.includes('AUTH_REQUIRED')) {
     return 'Bạn cần đăng nhập để quản lý ca.'
