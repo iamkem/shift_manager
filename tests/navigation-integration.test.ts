@@ -4,6 +4,8 @@ import test from 'node:test'
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const businessDashboardSource = readFileSync(new URL('../src/components/BusinessDashboard.tsx', import.meta.url), 'utf8')
+const adminListSource = readFileSync(new URL('../src/components/AdminBusinessVerificationList.tsx', import.meta.url), 'utf8')
+const adminCaseSource = readFileSync(new URL('../src/components/AdminBusinessVerificationCase.tsx', import.meta.url), 'utf8')
 
 test('app uses the first-party URL navigation layer', () => {
   assert.match(appSource, /useAppNavigation/)
@@ -67,4 +69,21 @@ test('business mutation success replaces transient pages instead of stacking the
   assert.match(saveShift, /replace\(buildBusinessShiftUrl/)
   assert.match(submitVerification, /replace\(buildBusinessDashboardUrl/)
   assert.match(cancellation, /replace\(buildBusinessDashboardUrl/)
+})
+
+test('admin queue and case tabs are controlled by route context', () => {
+  assert.match(adminListSource, /activeTab:\s*AdminQueueTab/)
+  assert.match(adminListSource, /onTabChange:\s*\(tab:\s*AdminQueueTab\)\s*=>\s*void/)
+  assert.doesNotMatch(adminListSource, /useState<AdminQueueTab>/)
+  assert.match(adminCaseSource, /activeTab:\s*AdminCaseView/)
+  assert.match(adminCaseSource, /onTabChange:\s*\(tab:\s*AdminCaseView\)\s*=>\s*void/)
+  assert.doesNotMatch(adminCaseSource, /useState<AdminCaseTab>/)
+})
+
+test('admin navigation preserves queue and case view in URL', () => {
+  assert.match(appSource, /buildAdminQueueUrl/)
+  assert.match(appSource, /buildAdminCaseUrl/)
+  assert.match(appSource, /route\.kind === 'admin_queue'/)
+  assert.match(appSource, /route\.kind === 'admin_case'/)
+  assert.match(appSource, /backOr\(buildAdminQueueUrl\(route\.queue\)\)/)
 })

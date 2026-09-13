@@ -33,7 +33,9 @@ test('E4 admin MFA gate explains the security step without system-like copy', ()
 })
 
 test('E4 admin queue uses tabs for manageable verification groups', () => {
-  assert.match(adminListSource, /useState<AdminQueueTab>\('actionable'\)/)
+  assert.match(adminListSource, /activeTab:\s*AdminQueueTab/)
+  assert.match(adminListSource, /onTabChange:\s*\(tab:\s*AdminQueueTab\)\s*=>\s*void/)
+  assert.doesNotMatch(adminListSource, /useState<AdminQueueTab>/)
   assert.match(adminListSource, /role="tablist"/)
   assert.match(adminListSource, /Cần xử lý/)
   assert.match(adminListSource, /Chờ bổ sung/)
@@ -74,7 +76,9 @@ test('E4 local admin fixture keeps visible review notes in Vietnamese', () => {
 })
 
 test('E4 admin detail separates profile, checks and history into focused tabs', () => {
-  assert.match(adminCaseSource, /useState<AdminCaseTab>\('checks'\)/)
+  assert.match(adminCaseSource, /activeTab:\s*AdminCaseView/)
+  assert.match(adminCaseSource, /onTabChange:\s*\(tab:\s*AdminCaseView\)\s*=>\s*void/)
+  assert.doesNotMatch(adminCaseSource, /useState<AdminCaseTab>/)
   assert.match(adminCaseSource, /Hồ sơ/)
   assert.match(adminCaseSource, /Kiểm tra/)
   assert.match(adminCaseSource, /Lịch sử/)

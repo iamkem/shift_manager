@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import type { AdminVerificationListItem } from '../domain/adminVerification.ts'
+import type { AdminQueueTab } from '../domain/navigation.ts'
 import { groupAdminVerificationCases } from '../domain/adminVerification.ts'
 import { getBusinessVerificationStatusPresentation } from '../domain/businessVerification.ts'
 
@@ -7,6 +7,8 @@ interface AdminBusinessVerificationListProps {
   items: AdminVerificationListItem[]
   loading: boolean
   errorMessage: string | null
+  activeTab: AdminQueueTab
+  onTabChange: (tab: AdminQueueTab) => void
   onOpen: (caseId: string) => void
   onRetry: () => void
 }
@@ -49,8 +51,6 @@ function CaseCard({ item, onOpen }: { item: AdminVerificationListItem; onOpen: (
   )
 }
 
-type AdminQueueTab = 'actionable' | 'waiting' | 'completed'
-
 const queueTabs: Array<{ key: AdminQueueTab; label: string }> = [
   { key: 'actionable', label: 'Cần xử lý' },
   { key: 'waiting', label: 'Chờ bổ sung' },
@@ -61,11 +61,12 @@ export function AdminBusinessVerificationList({
   items,
   loading,
   errorMessage,
+  activeTab,
+  onTabChange,
   onOpen,
   onRetry,
 }: AdminBusinessVerificationListProps) {
   const grouped = groupAdminVerificationCases(items)
-  const [activeTab, setActiveTab] = useState<AdminQueueTab>('actionable')
   const activeItems = grouped[activeTab]
 
   return (
@@ -104,7 +105,7 @@ export function AdminBusinessVerificationList({
                   role="tab"
                   aria-selected={isActive}
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => onTabChange(tab.key)}
                 >
                   <span>{tab.label}</span>
                   <strong>{grouped[tab.key].length}</strong>

@@ -14,11 +14,10 @@ import {
   getVerificationEvidenceKindPresentation,
   type VerificationEvidenceKind,
 } from '../domain/businessVerification.ts'
+import type { AdminCaseView } from '../domain/navigation.ts'
 import { getReportOptions } from '../domain/trust.ts'
 import { AdminVerificationChecks } from './AdminVerificationChecks.tsx'
 import { AdminVerificationFlags } from './AdminVerificationFlags.tsx'
-
-type AdminCaseTab = 'profile' | 'checks' | 'history'
 
 interface AdminBusinessVerificationCaseProps {
   detail: AdminVerificationCaseDetail
@@ -26,6 +25,8 @@ interface AdminBusinessVerificationCaseProps {
   submitting: boolean
   submittingCheckKey: VerificationCheckKey | null
   previewingEvidenceId: string | null
+  activeTab: AdminCaseView
+  onTabChange: (tab: AdminCaseView) => void
   onBack: () => void
   onPreviewEvidence: (evidenceId: string, storagePath: string) => void
   onSaveCheck: (
@@ -234,6 +235,8 @@ export function AdminBusinessVerificationCase({
   submitting,
   submittingCheckKey,
   previewingEvidenceId,
+  activeTab,
+  onTabChange,
   onBack,
   onPreviewEvidence,
   onSaveCheck,
@@ -241,7 +244,6 @@ export function AdminBusinessVerificationCase({
   onResolveFlag,
   onDecision,
 }: AdminBusinessVerificationCaseProps) {
-  const [activeTab, setActiveTab] = useState<AdminCaseTab>('checks')
   const [decisionAction, setDecisionAction] = useState<AdminVerificationAction | null>(null)
   const [decisionNote, setDecisionNote] = useState('')
   const eligibility = getVerificationEligibility(detail)
@@ -294,7 +296,7 @@ export function AdminBusinessVerificationCase({
             role="tab"
             aria-selected={activeTab === key}
             key={key}
-            onClick={() => setActiveTab(key)}
+            onClick={() => onTabChange(key)}
           >
             {label}
           </button>

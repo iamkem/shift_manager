@@ -130,6 +130,8 @@ import {
 import type { ShiftBooking } from './domain/models.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
+  buildAdminCaseUrl,
+  buildAdminQueueUrl,
   buildBusinessDashboardUrl,
   buildBusinessShiftEditUrl,
   buildBusinessShiftNewUrl,
@@ -140,6 +142,9 @@ import {
   buildMyShiftUrl,
   buildMyShiftsUrl,
   getActiveTopbarSection,
+  type AdminCaseView,
+  type AdminQueueTab,
+  type AppRoute,
   type BusinessRouteTab,
   type WorkerJobFilter,
 } from './domain/navigation.ts'
@@ -204,17 +209,22 @@ function getBookingStatusLabel(booking: ShiftBooking) {
   return bookingStatusLabels[booking.status]
 }
 
+type AdminRoute = Extract<AppRoute, { kind: 'admin_queue' | 'admin_case' }>
+
 function AdminVerificationArea({
-  pathname,
+  route,
   navigate,
+  replace,
+  backOr,
   onVerificationChanged,
 }: {
-  pathname: string
+  route: AdminRoute
   navigate: (path: string) => void
+  replace: (path: string) => void
+  backOr: (fallbackUrl: string) => void
   onVerificationChanged: () => void
 }) {
-  const detailMatch = pathname.match(/^\/admin\/businesses\/([^/]+)$/)
-  const caseId = detailMatch?.[1] ?? null
+  const caseId = route.kind === 'admin_case' ? route.caseId : null
   const [items, setItems] = useState<AdminVerificationListItem[]>([])
   const [detail, setDetail] = useState<AdminVerificationCaseDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -335,13 +345,15 @@ function AdminVerificationArea({
     }
   }
 
-  if (!caseId) {
+  if (route.kind === 'admin_queue') {
     return (
       <AdminBusinessVerificationList
         items={items}
         loading={loading}
         errorMessage={errorMessage}
-        onOpen={(id) => navigate(`/admin/businesses/${id}`)}
+        activeTab={route.tab}
+        onTabChange={(tab: AdminQueueTab) => replace(buildAdminQueueUrl(tab))}
+        onOpen={(id) => navigate(buildAdminCaseUrl(id, route.tab, 'checks'))}
         onRetry={() => void refreshList()}
       />
     )
@@ -357,7 +369,7 @@ function AdminVerificationArea({
         <p className="eyebrow">Hồ sơ xác minh</p>
         <h1>Chưa mở được hồ sơ.</h1>
         <p>{errorMessage}</p>
-        <button className="secondary-button" type="button" onClick={() => navigate('/admin/businesses')}>Về danh sách</button>
+        <button className="secondary-button" type="button" onClick={() => backOr(buildAdminQueueUrl(route.queue))}>Về danh sách</button>
       </main>
     )
   }
@@ -369,7 +381,9 @@ function AdminVerificationArea({
       submitting={submitting}
       submittingCheckKey={submittingCheckKey}
       previewingEvidenceId={previewingEvidenceId}
-      onBack={() => navigate('/admin/businesses')}
+      activeTab={route.view}
+      onTabChange={(view: AdminCaseView) => replace(buildAdminCaseUrl(route.caseId, route.queue, view))}
+      onBack={() => backOr(buildAdminQueueUrl(route.queue))}
       onPreviewEvidence={(evidenceId, path) => void handlePreviewEvidence(evidenceId, path)}
       onSaveCheck={(key, status, note) => void handleCheck(key, status, note)}
       onCreateFlag={(flagType, severity, note) => void handleCreateFlag(flagType, severity, note)}
@@ -1523,7 +1537,7 @@ export function App() {
                 <button
                   className={activeTopbarSection === 'admin' ? 'topbar-link topbar-link--active' : 'topbar-link'}
                   type="button"
-                  onClick={() => navigate('/admin/businesses')}
+                  onClick={() => navigate(buildAdminQueueUrl())}
                 >
                   Quản trị
                 </button>
@@ -1568,7 +1582,7 @@ export function App() {
           onReview={handleWorkerReviewRequest}
           onReport={handleWorkerReportRequest}
         />
-      ) : pathname.startsWith('/admin/businesses') ? (
+      ) : route.kind === 'admin_queue' || route.kind === 'admin_case' ? (
         !session ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Quản trị</p>
@@ -1578,8 +1592,10 @@ export function App() {
         ) : (
           <AdminMfaGate>
             <AdminVerificationArea
-              pathname={pathname}
+              route={route}
               navigate={navigate}
+              replace={replace}
+              backOr={backOr}
               onVerificationChanged={() => {
                 void refreshFeed()
                 void refreshBusinessMemberships()
