@@ -1783,7 +1783,7 @@ input:focus-visible {
 
 .business-title-row h1 {
   margin: 0;
-  font-size: clamp(2.1rem, 4.8vw, 3.35rem);
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
   line-height: 1;
   letter-spacing: -0.05em;
 }
@@ -1826,11 +1826,24 @@ input:focus-visible {
   gap: 9px;
 }
 
-.business-switcher {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+.business-workplace-select {
+  width: min(260px, 42vw);
+  min-height: 44px;
+  padding: 0 36px 0 13px;
+  border: 1px solid #d4dbd4;
+  border-radius: 13px;
+  background: var(--surface);
+  color: #2c4035;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+
+.business-workplace-select:focus {
+  border-color: #98ad9d;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(31, 90, 61, 0.08);
 }
 
 .business-metrics,
@@ -1880,7 +1893,64 @@ input:focus-visible {
 }
 
 .business-shifts-section {
-  margin-top: 34px;
+  margin-top: 28px;
+}
+
+.business-shift-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-top: 16px;
+  padding: 2px 0 3px;
+  scrollbar-width: none;
+}
+
+.business-shift-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.business-shift-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d7ded7;
+  border-radius: 12px;
+  background: var(--surface);
+  color: #64736b;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.business-shift-tab strong {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: #65736b;
+  font-size: 0.7rem;
+}
+
+.business-shift-tab--active {
+  border-color: #b8c9ba;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.business-shift-tab--active strong {
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--green-dark);
+}
+
+.business-shifts-empty {
+  margin-top: 12px;
 }
 
 .business-shifts-section .section-heading h2,
@@ -1891,15 +1961,15 @@ input:focus-visible {
 .business-shift-list,
 .business-roster-list {
   display: grid;
-  gap: 13px;
-  margin-top: 18px;
+  gap: 10px;
+  margin-top: 13px;
 }
 
 .business-shift-card {
   display: grid;
-  gap: 15px;
+  gap: 10px;
   width: 100%;
-  padding: 20px;
+  padding: 15px 16px;
   border: 1px solid #dce2dc;
   border-radius: 19px;
   background: rgba(255, 255, 255, 0.72);
@@ -1930,12 +2000,12 @@ input:focus-visible {
 
 .business-shift-card__main h3 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   letter-spacing: -0.03em;
 }
 
 .business-shift-card__main p {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   color: #69756e;
   font-size: 0.86rem;
 }
@@ -1946,7 +2016,7 @@ input:focus-visible {
 }
 
 .business-shift-card__stats {
-  padding-top: 13px;
+  padding-top: 10px;
   border-top: 1px solid #edf0eb;
   color: #718078;
   font-size: 0.82rem;
@@ -1958,6 +2028,11 @@ input:focus-visible {
 
 .business-shift-card__stats span:last-child {
   margin-left: auto;
+}
+
+.business-shifts-more {
+  display: block;
+  margin: 12px auto 0;
 }
 
 .business-shift-status,
@@ -2680,14 +2755,22 @@ input:focus-visible {
   }
 
   .business-heading__actions,
-  .business-roster-heading__actions,
-  .business-switcher {
+  .business-roster-heading__actions {
     width: 100%;
     justify-content: flex-start;
   }
 
+  .business-workplace-select {
+    width: 100%;
+    max-width: none;
+  }
+
   .business-heading__actions .primary-button,
   .business-roster-heading__actions .secondary-button {
+    width: 100%;
+  }
+
+  .business-shift-tabs {
     width: 100%;
   }
 
@@ -2731,7 +2814,23 @@ input:focus-visible {
     grid-column: 1 / -1;
   }
 
-  .business-metrics,
+  .business-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .business-metrics > div {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .business-metrics span {
+    font-size: 0.7rem;
+  }
+
+  .business-metrics strong {
+    font-size: 1.3rem;
+  }
+
   .business-roster-summary {
     grid-template-columns: 1fr;
   }

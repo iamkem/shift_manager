@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import type { BusinessShiftSummary } from '../src/data/businessData.ts'
+import { groupBusinessDashboardShifts } from '../src/domain/businessDashboard.ts'
+
+const dashboardSource = readFileSync(new URL('../src/components/BusinessDashboard.tsx', import.meta.url), 'utf8')
+const verificationPanelSource = readFileSync(new URL('../src/components/BusinessVerificationPanel.tsx', import.meta.url), 'utf8')
+const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+const qaFixtureSource = readFileSync(new URL('../supabase/fixtures/ui-audit.sql', import.meta.url), 'utf8')
+
+function shift(
+  id: string,
+  status: BusinessShiftSummary['shift']['status'],
+  startsAt: string,
+  pendingCompletionWorkers = 0,
+): BusinessShiftSummary {
+  return {
+    shift: {
+      id,
+      businessId: 'business-1',
+      jobType: 'service',
+      title: id,
+      description: '',
+      startsAt,
+      endsAt: new Date(new Date(startsAt).getTime() + 60 * 60 * 1000).toISOString(),
+      slotsTotal: 2,
+      payAmountVnd: 200000,
+      address: 'Huế',
+      requirements: [],
+      benefits: [],
+      status,
+    },
+    bookedWorkers: 0,
+    completedWorkers: 0,
+    pendingCompletionWorkers,
+  }
+}
+
+test('Business final pass groups shifts by what the workplace needs to manage', () => {
+  const groups = groupBusinessDashboardShifts([
+    shift('draft', 'draft', '2026-09-20T08:00:00+07:00'),
+    shift('running', 'in_progress', '2026-09-13T08:00:00+07:00'),
+    shift('needs-completion', 'completed', '2026-09-12T08:00:00+07:00', 1),
+    shift('open', 'open', '2026-09-15T08:00:00+07:00'),
+    shift('filled', 'filled', '2026-09-14T08:00:00+07:00'),
+    shift('done', 'completed', '2026-09-10T08:00:00+07:00'),
+    shift('cancelled', 'cancelled', '2026-09-11T08:00:00+07:00'),
+  ])
+
+  assert.deepEqual(groups.active.map((item) => item.shift.id), ['needs-completion', 'running', 'draft'])
+  assert.deepEqual(groups.upcoming.map((item) => item.shift.id), ['filled', 'open'])
+  assert.deepEqual(groups.past.map((item) => item.shift.id), ['cancelled', 'done'])
+})
+
+test('Business final pass keeps the dashboard compact and manageable', () => {
+  assert.match(dashboardSource, /Đang quản lý/)
+  assert.match(dashboardSource, /Sắp tới/)
+  assert.match(dashboardSource, /Đã kết thúc/)
+  assert.match(dashboardSource, /BUSINESS_SHIFT_PAGE_SIZE\s*=\s*5/)
+  assert.match(dashboardSource, /Xem thêm/)
+  assert.match(dashboardSource, /Chờ hoàn thành/)
+  assert.match(dashboardSource, /<select[\s\S]*?aria-label="Chọn nơi làm việc"/)
+  assert.doesNotMatch(dashboardSource, /className="business-switcher"/)
+  assert.doesNotMatch(dashboardSource, />Chờ xác nhận</)
+
+  assert.match(stylesSource, /\.business-shift-tabs[\s\S]*?overflow-x:\s*auto/)
+  assert.match(stylesSource, /\.business-workplace-select/)
+  assert.match(stylesSource, /\.business-title-row h1[\s\S]*?font-size:\s*clamp\(1\.9rem,\s*4vw,\s*2\.8rem\)/)
+  assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.business-metrics\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
+})
+
+test('Verified workplaces rely on the heading badge instead of a second large verification card', () => {
+  assert.match(verificationPanelSource, /if \(status === 'verified'\) return null/)
+})
+
+test('Business QA copy stays natural Vietnamese for visual review', () => {
+  assert.doesNotMatch(qaFixtureSource, /Setup sự kiện đang diễn ra|Ca bị doanh nghiệp hủy/)
+  assert.match(qaFixtureSource, /Chuẩn bị sự kiện đang diễn ra/)
+  assert.match(qaFixtureSource, /Ca đã bị nơi làm việc huỷ/)
+})

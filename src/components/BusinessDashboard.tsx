@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { BusinessIncomingInvite } from '../data/businessOnboardingData.ts'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
+import { groupBusinessDashboardShifts, type BusinessShiftGroupKey } from '../domain/businessDashboard.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { BusinessIncomingInvites } from './BusinessIncomingInvites.tsx'
 
@@ -21,6 +22,14 @@ interface BusinessDashboardProps {
   verificationPanel?: ReactNode
   teamPanel?: ReactNode
 }
+
+const BUSINESS_SHIFT_PAGE_SIZE = 5
+
+const shiftTabs: Array<{ key: BusinessShiftGroupKey; label: string }> = [
+  { key: 'active', label: 'Đang quản lý' },
+  { key: 'upcoming', label: 'Sắp tới' },
+  { key: 'past', label: 'Đã kết thúc' },
+]
 
 const shiftStatusLabels: Record<BusinessShiftSummary['shift']['status'], string> = {
   draft: 'Bản nháp',
@@ -48,6 +57,8 @@ export function BusinessDashboard({
   verificationPanel,
   teamPanel,
 }: BusinessDashboardProps) {
+  const [activeShiftTab, setActiveShiftTab] = useState<BusinessShiftGroupKey>('active')
+  const [showAllShifts, setShowAllShifts] = useState(false)
   const selectedMembership = memberships.find(
     (membership) => membership.business.id === selectedBusinessId,
   ) ?? memberships[0]
@@ -70,6 +81,11 @@ export function BusinessDashboard({
     (total, shift) => total + shift.completedWorkers,
     0,
   )
+  const groupedShifts = groupBusinessDashboardShifts(shifts)
+  const activeShifts = groupedShifts[activeShiftTab]
+  const visibleShifts = showAllShifts
+    ? activeShifts
+    : activeShifts.slice(0, BUSINESS_SHIFT_PAGE_SIZE)
 
   return (
     <main className="page-container business-page">
@@ -89,20 +105,21 @@ export function BusinessDashboard({
 
         <div className="business-heading__actions">
           {memberships.length > 1 ? (
-            <div className="business-switcher" aria-label="Chọn nơi làm việc">
+            <select
+              className="business-workplace-select"
+              aria-label="Chọn nơi làm việc"
+              value={selectedMembership.business.id}
+              onChange={(event) => {
+                setShowAllShifts(false)
+                onSelectBusiness(event.target.value)
+              }}
+            >
               {memberships.map((membership) => (
-                <button
-                  key={membership.business.id}
-                  type="button"
-                  className={membership.business.id === selectedMembership.business.id
-                    ? 'filter-chip filter-chip--active'
-                    : 'filter-chip'}
-                  onClick={() => onSelectBusiness(membership.business.id)}
-                >
+                <option key={membership.business.id} value={membership.business.id}>
                   {membership.business.name}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           ) : null}
           <button className="primary-button" type="button" onClick={onCreateShift}>
             + Tạo ca mới
@@ -127,7 +144,7 @@ export function BusinessDashboard({
           <strong>{shifts.length}</strong>
         </div>
         <div>
-          <span>Chờ xác nhận</span>
+          <span>Chờ hoàn thành</span>
           <strong>{pendingTotal}</strong>
         </div>
         <div>
@@ -145,6 +162,30 @@ export function BusinessDashboard({
           <span className="section-count">{shifts.length} ca</span>
         </div>
 
+        {!loading && !errorMessage && shifts.length > 0 ? (
+          <div className="business-shift-tabs" role="tablist" aria-label="Nhóm ca">
+            {shiftTabs.map((tab) => {
+              const active = tab.key === activeShiftTab
+              return (
+                <button
+                  key={tab.key}
+                  className={active ? 'business-shift-tab business-shift-tab--active' : 'business-shift-tab'}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setActiveShiftTab(tab.key)
+                    setShowAllShifts(false)
+                  }}
+                >
+                  <span>{tab.label}</span>
+                  <strong>{groupedShifts[tab.key].length}</strong>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+
         {loading ? (
           <div className="data-state"><strong>Đang tải các ca…</strong></div>
         ) : errorMessage ? (
@@ -158,9 +199,14 @@ export function BusinessDashboard({
             <strong>Chưa có ca nào</strong>
             <span>Ca mới sẽ xuất hiện ở đây khi được tạo.</span>
           </div>
+        ) : activeShifts.length === 0 ? (
+          <div className="data-state business-shifts-empty">
+            <strong>Chưa có ca trong mục này</strong>
+          </div>
         ) : (
+          <>
           <div className="business-shift-list">
-            {shifts.map((item) => (
+            {visibleShifts.map((item) => (
               <button
                 key={item.shift.id}
                 className="business-shift-card"
@@ -173,7 +219,7 @@ export function BusinessDashboard({
                   </span>
                   {item.pendingCompletionWorkers > 0 ? (
                     <span className="business-pending-badge">
-                      {item.pendingCompletionWorkers} chờ xác nhận
+                      {item.pendingCompletionWorkers} chờ hoàn thành
                     </span>
                   ) : null}
                 </div>
@@ -192,6 +238,16 @@ export function BusinessDashboard({
               </button>
             ))}
           </div>
+          {activeShifts.length > BUSINESS_SHIFT_PAGE_SIZE ? (
+            <button
+              className="secondary-button business-shifts-more"
+              type="button"
+              onClick={() => setShowAllShifts((current) => !current)}
+            >
+              {showAllShifts ? 'Thu gọn' : `Xem thêm ${activeShifts.length - BUSINESS_SHIFT_PAGE_SIZE} ca`}
+            </button>
+          ) : null}
+          </>
         )}
       </section>
 

@@ -19,6 +19,8 @@ export function BusinessVerificationPanel({
 }: BusinessVerificationPanelProps) {
   if (!isOwner) return null
 
+  if (status === 'verified') return null
+
   const presentation = getBusinessVerificationStatusPresentation(status)
   const action = getBusinessVerificationPrimaryAction(status)
 
