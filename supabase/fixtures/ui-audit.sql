@@ -731,7 +731,7 @@ values
     '91000000-0000-4000-8000-000000000001'::uuid,
     'Hộ kinh doanh An Cựu Coffee', 'household_business', 'QA-HKD-001',
     '18 Hùng Vương, Phú Nhuận, Huế', 'https://maps.example/qa-an-cuu', null, null,
-    'owner', array['registered_owner'], 'QA submission verified.',
+    'owner', array['registered_owner'], 'Thông tin đã được ShiftHuế kiểm tra và xác minh.',
     'e1000000-0000-4000-8000-000000000003'::uuid, now() - interval '22 days'
   ),
   (
@@ -739,7 +739,7 @@ values
     '91000000-0000-4000-8000-000000000002'::uuid,
     'Nhà Hàng Vỹ Dạ', 'company', 'QA-COMPANY-002',
     '42 Nguyễn Sinh Cung, Vỹ Dạ, Huế', 'https://maps.example/qa-vy-da', null, null,
-    'owner', array['registered_owner'], 'QA submission pending.',
+    'owner', array['registered_owner'], 'Thông tin đang chờ ShiftHuế kiểm tra.',
     'e1000000-0000-4000-8000-000000000003'::uuid, now() - interval '1 day'
   ),
   (
@@ -747,7 +747,7 @@ values
     '91000000-0000-4000-8000-000000000003'::uuid,
     'Tiệm Bánh Đông Ba', 'household_business', 'QA-HKD-003',
     '7 Trần Hưng Đạo, Phú Hòa, Huế', 'https://maps.example/qa-dong-ba', null, null,
-    'authorized_manager', array['written_authorization'], 'QA needs more information.',
+    'authorized_manager', array['written_authorization'], 'Cần bổ sung giấy tờ hoặc thông tin về quyền tuyển người.',
     'e1000000-0000-4000-8000-000000000003'::uuid, now() - interval '3 days'
   ),
   (
@@ -755,7 +755,7 @@ values
     '91000000-0000-4000-8000-000000000004'::uuid,
     'Công ty Sông Hương Event', 'company', 'QA-COMPANY-004',
     '5 Lê Lợi, Vĩnh Ninh, Huế', 'https://maps.example/qa-song-huong', null, null,
-    'legal_representative', array['business_domain_email'], 'QA under review.',
+    'legal_representative', array['business_domain_email'], 'Thông tin đang được ShiftHuế kiểm tra lại.',
     'e1000000-0000-4000-8000-000000000003'::uuid, now() - interval '12 days'
   ),
   (
@@ -763,7 +763,7 @@ values
     '91000000-0000-4000-8000-000000000005'::uuid,
     'Bếp Nhỏ Kim Long', 'household_business', 'QA-HKD-005',
     '21 Kim Long, Kim Long, Huế', 'https://maps.example/qa-kim-long', null, null,
-    'owner', array['registered_owner'], 'QA revoked.',
+    'owner', array['registered_owner'], 'Trạng thái xác minh đã bị thu hồi để chờ làm rõ.',
     'e1000000-0000-4000-8000-000000000003'::uuid, now() - interval '18 days'
   );
 
@@ -838,7 +838,7 @@ values
   ('91000000-0000-4000-8000-000000000001'::uuid, 'representation_right', 'pass', '92000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, now() - interval '20 days', 'Có quyền tuyển dụng.', now() - interval '20 days'),
   ('91000000-0000-4000-8000-000000000001'::uuid, 'location_exists', 'pass', '92000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, now() - interval '20 days', 'Địa điểm hoạt động rõ.', now() - interval '20 days'),
 
-  ('91000000-0000-4000-8000-000000000002'::uuid, 'business_exists', 'pending', '92000000-0000-4000-8000-000000000002'::uuid, null, null, null, now() - interval '1 day'),
+  ('91000000-0000-4000-8000-000000000002'::uuid, 'business_exists', 'pass', '92000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, now() - interval '2 hours', 'Đã đối chiếu thông tin hoạt động.', now() - interval '2 hours'),
   ('91000000-0000-4000-8000-000000000002'::uuid, 'contact_identity', 'pending', '92000000-0000-4000-8000-000000000002'::uuid, null, null, null, now() - interval '1 day'),
   ('91000000-0000-4000-8000-000000000002'::uuid, 'representation_right', 'pending', '92000000-0000-4000-8000-000000000002'::uuid, null, null, null, now() - interval '1 day'),
   ('91000000-0000-4000-8000-000000000002'::uuid, 'location_exists', 'pending', '92000000-0000-4000-8000-000000000002'::uuid, null, null, null, now() - interval '1 day'),
@@ -881,16 +881,26 @@ values
     'e1000000-0000-4000-8000-000000000005'::uuid,
     'Đã đối chiếu lại trước khi thu hồi xác minh.',
     now() - interval '15 days'
+  ),
+  (
+    '94000000-0000-4000-8000-000000000003'::uuid,
+    '91000000-0000-4000-8000-000000000002'::uuid,
+    'representation_unclear', 'warning', 'open',
+    'Cần đối chiếu thêm thông tin về quyền tuyển người.',
+    'e1000000-0000-4000-8000-000000000005'::uuid,
+    now() - interval '90 minutes', null, null, null
   );
 
 insert into public.business_verification_events (id, case_id, actor_id, event_type, payload, created_at)
 values
   ('95000000-0000-4000-8000-000000000001'::uuid, '91000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid, 'submission_created', '{}'::jsonb, now() - interval '22 days'),
-  ('95000000-0000-4000-8000-000000000002'::uuid, '91000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'verified', '{"note":"QA verified"}'::jsonb, now() - interval '20 days'),
+  ('95000000-0000-4000-8000-000000000002'::uuid, '91000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'verified', '{"note":"Đã kiểm tra đủ thông tin."}'::jsonb, now() - interval '20 days'),
   ('95000000-0000-4000-8000-000000000003'::uuid, '91000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid, 'submission_created', '{}'::jsonb, now() - interval '1 day'),
   ('95000000-0000-4000-8000-000000000004'::uuid, '91000000-0000-4000-8000-000000000003'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid, 'submission_created', '{}'::jsonb, now() - interval '3 days'),
   ('95000000-0000-4000-8000-000000000005'::uuid, '91000000-0000-4000-8000-000000000003'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'info_requested', '{"note":"Cần bổ sung quyền đại diện"}'::jsonb, now() - interval '6 hours'),
   ('95000000-0000-4000-8000-000000000006'::uuid, '91000000-0000-4000-8000-000000000004'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'under_review', '{"note":"Kiểm tra lại"}'::jsonb, now() - interval '2 hours'),
-  ('95000000-0000-4000-8000-000000000007'::uuid, '91000000-0000-4000-8000-000000000005'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'revoked', '{"note":"QA revoked"}'::jsonb, now() - interval '1 day');
+  ('95000000-0000-4000-8000-000000000007'::uuid, '91000000-0000-4000-8000-000000000005'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'revoked', '{"note":"Thu hồi để làm rõ thông tin hoạt động."}'::jsonb, now() - interval '1 day'),
+  ('95000000-0000-4000-8000-000000000008'::uuid, '91000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'check_updated', '{"checkKey":"business_exists","oldStatus":"pending","newStatus":"pass"}'::jsonb, now() - interval '2 hours'),
+  ('95000000-0000-4000-8000-000000000009'::uuid, '91000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000005'::uuid, 'flag_created', '{"flagId":"94000000-0000-4000-8000-000000000003","flagType":"representation_unclear","severity":"warning"}'::jsonb, now() - interval '90 minutes');
 
 commit;

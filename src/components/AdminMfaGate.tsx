@@ -89,7 +89,7 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
   if (loading) {
     return (
       <main className="page-container empty-state">
-        <p className="eyebrow">Khu vực quản trị</p>
+        <p className="eyebrow">Quản trị ShiftHuế</p>
         <h1>Đang kiểm tra quyền truy cập…</h1>
       </main>
     )
@@ -98,7 +98,7 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
   if (errorMessage && !context.isAdmin) {
     return (
       <main className="page-container empty-state">
-        <p className="eyebrow">Khu vực quản trị</p>
+        <p className="eyebrow">Quản trị ShiftHuế</p>
         <h1>Chưa mở được khu vực này.</h1>
         <p>{errorMessage}</p>
         <button className="secondary-button" type="button" onClick={() => void refresh()}>Thử lại</button>
@@ -111,7 +111,7 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
   if (mode === 'denied') {
     return (
       <main className="page-container empty-state">
-        <p className="eyebrow">Khu vực quản trị</p>
+        <p className="eyebrow">Quản trị ShiftHuế</p>
         <h1>Không có quyền quản trị</h1>
         <p>Tài khoản này không được phép mở khu vực quản trị ShiftHuế.</p>
       </main>
@@ -123,10 +123,12 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
   return (
     <main className="page-container admin-mfa-page">
       <section className="admin-mfa-card">
-        <p className="eyebrow">Bảo vệ khu vực quản trị</p>
-        <h1>Xác nhận thêm một bước</h1>
+        <p className="eyebrow">Quản trị ShiftHuế</p>
+        <h1>Xác nhận bảo mật</h1>
         <p className="admin-mfa-card__intro">
-          Khu vực này có quyền xem hồ sơ xác minh, nên ShiftHuế yêu cầu một mã bảo mật trước khi tiếp tục.
+          {mode === 'enroll' && !enrollment
+            ? 'Thiết lập ứng dụng xác thực một lần để bảo vệ khu vực quản trị.'
+            : 'Nhập mã 6 số từ ứng dụng xác thực để tiếp tục.'}
         </p>
 
         {errorMessage ? <p className="form-message form-message--error">{errorMessage}</p> : null}
@@ -140,13 +142,13 @@ export function AdminMfaGate({ children }: AdminMfaGateProps) {
         {enrollment ? (
           <div className="admin-mfa-enrollment">
             <div>
-              <h2>Quét mã bằng ứng dụng xác thực</h2>
-              <p>Sau khi thêm tài khoản, nhập mã 6 số đang hiển thị trong ứng dụng.</p>
+              <h2>Quét mã QR</h2>
+              <p>Mở ứng dụng xác thực trên điện thoại, quét mã rồi nhập mã 6 số bên dưới.</p>
             </div>
             {enrollment.qrCode ? <img src={enrollment.qrCode} alt="Mã QR để thiết lập ứng dụng xác thực" /> : null}
             {enrollment.secret ? (
               <div className="admin-mfa-secret">
-                <span>Nếu không quét được mã QR</span>
+                <span>Không quét được? Nhập mã này vào ứng dụng</span>
                 <strong>{enrollment.secret}</strong>
               </div>
             ) : null}

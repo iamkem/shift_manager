@@ -89,7 +89,7 @@ const evidencePresentation: Record<VerificationEvidenceKind, VerificationEvidenc
   },
   location: {
     label: 'Địa điểm làm việc',
-    description: 'Ảnh hoặc thông tin giúp xác nhận nơi Worker sẽ đến làm.',
+    description: 'Ảnh hoặc thông tin giúp xác nhận nơi người làm sẽ đến làm.',
   },
   identity: {
     label: 'Giấy tờ xác nhận danh tính',

@@ -85,7 +85,7 @@ function getInitialValues(context: BusinessVerificationContext): BusinessVerific
 function getValidationMessage(code: string): string {
   if (code === 'VERIFICATION_LEGAL_NAME_REQUIRED') return 'Nhập tên đầy đủ của nơi làm việc.'
   if (code === 'VERIFICATION_ORGANIZATION_TYPE_REQUIRED') return 'Chọn loại hình phù hợp với nơi làm việc.'
-  if (code === 'VERIFICATION_ADDRESS_REQUIRED') return 'Nhập địa chỉ nơi Worker sẽ đến làm.'
+  if (code === 'VERIFICATION_ADDRESS_REQUIRED') return 'Nhập địa chỉ nơi người làm sẽ đến làm.'
   if (code === 'VERIFICATION_REPRESENTATIVE_REQUIRED') return 'Chọn vai trò của bạn tại nơi làm việc.'
   if (code === 'VERIFICATION_AUTHORITY_PROOF_REQUIRED') return 'Chọn ít nhất một cách để ShiftHuế xác nhận quyền tuyển người.'
   return 'Kiểm tra lại thông tin trước khi gửi.'
@@ -298,7 +298,7 @@ export function BusinessVerificationForm({
             <span>3</span>
             <div>
               <h2>Quyền tuyển người</h2>
-              <p>Chọn cách ShiftHuế có thể xác nhận bạn được phép tuyển Worker cho nơi làm việc này.</p>
+              <p>Chọn cách ShiftHuế có thể xác nhận bạn được phép tuyển người cho nơi làm việc này.</p>
             </div>
           </div>
 

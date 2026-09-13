@@ -28,15 +28,22 @@ export function AdminVerificationFlags({
   const [flagType, setFlagType] = useState<string>('representation_unclear')
   const [severity, setSeverity] = useState<VerificationFlagSeverity>('warning')
   const [note, setNote] = useState('')
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [resolvingFlagId, setResolvingFlagId] = useState<string | null>(null)
   const [resolveNotes, setResolveNotes] = useState<Record<string, string>>({})
 
   return (
     <section className="admin-review-section">
       <div className="section-heading">
         <div>
-          <p className="section-kicker">Điểm cần lưu ý</p>
-          <h2>Vấn đề cần theo dõi</h2>
+          <p className="section-kicker">Theo dõi</p>
+          <h2>Điểm cần lưu ý</h2>
         </div>
+        {!showCreateForm ? (
+          <button className="secondary-button" type="button" onClick={() => setShowCreateForm(true)}>
+            + Ghi nhận vấn đề
+          </button>
+        ) : null}
       </div>
 
       <div className="admin-flag-list">
@@ -49,47 +56,69 @@ export function AdminVerificationFlags({
               <p>{flag.note}</p>
             </div>
             {flag.status === 'open' ? (
-              <div className="admin-flag-card__resolve">
-                <input
-                  value={resolveNotes[flag.id] ?? ''}
-                  onChange={(event) => setResolveNotes((current) => ({ ...current, [flag.id]: event.target.value }))}
-                  placeholder="Ghi cách đã xử lý"
-                />
-                <button
-                  className="secondary-button"
-                  type="button"
-                  disabled={submitting || !(resolveNotes[flag.id] ?? '').trim()}
-                  onClick={() => onResolve(flag.id, resolveNotes[flag.id] ?? '')}
-                >
+              resolvingFlagId === flag.id ? (
+                <div className="admin-flag-card__resolve">
+                  <input
+                    value={resolveNotes[flag.id] ?? ''}
+                    onChange={(event) => setResolveNotes((current) => ({ ...current, [flag.id]: event.target.value }))}
+                    placeholder="Ghi ngắn gọn cách đã xử lý"
+                  />
+                  <div className="admin-flag-card__resolve-actions">
+                    <button className="text-button" type="button" disabled={submitting} onClick={() => setResolvingFlagId(null)}>
+                      Huỷ
+                    </button>
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      disabled={submitting || !(resolveNotes[flag.id] ?? '').trim()}
+                      onClick={() => {
+                        onResolve(flag.id, resolveNotes[flag.id] ?? '')
+                        setResolvingFlagId(null)
+                      }}
+                    >
+                      Xác nhận đã xử lý
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button className="text-button admin-flag-card__resolve-toggle" type="button" onClick={() => setResolvingFlagId(flag.id)}>
                   Đánh dấu đã xử lý
                 </button>
-              </div>
+              )
             ) : flag.resolvedNote ? <small>{flag.resolvedNote}</small> : null}
           </article>
         ))}
       </div>
 
-      <div className="admin-flag-create">
-        <select value={flagType} onChange={(event) => setFlagType(event.target.value)}>
-          {flagOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        <select value={severity} onChange={(event) => setSeverity(event.target.value as VerificationFlagSeverity)}>
-          <option value="warning">Cần lưu ý</option>
-          <option value="critical">Nghiêm trọng</option>
-        </select>
-        <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="Ghi rõ điều cần theo dõi" />
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={submitting || !note.trim()}
-          onClick={() => {
-            onCreate(flagType, severity, note)
-            setNote('')
-          }}
-        >
-          Thêm vấn đề
-        </button>
-      </div>
+      {showCreateForm ? (
+        <div className="admin-flag-create">
+          <select value={flagType} onChange={(event) => setFlagType(event.target.value)}>
+            {flagOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <select value={severity} onChange={(event) => setSeverity(event.target.value as VerificationFlagSeverity)}>
+            <option value="warning">Cần lưu ý</option>
+            <option value="critical">Nghiêm trọng</option>
+          </select>
+          <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} placeholder="Ghi rõ điều cần theo dõi" />
+          <div className="admin-flag-create__actions">
+            <button className="secondary-button" type="button" disabled={submitting} onClick={() => setShowCreateForm(false)}>
+              Huỷ
+            </button>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={submitting || !note.trim()}
+              onClick={() => {
+                onCreate(flagType, severity, note)
+                setNote('')
+                setShowCreateForm(false)
+              }}
+            >
+              Ghi nhận vấn đề
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }
