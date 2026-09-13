@@ -62,7 +62,7 @@ test('maps attendance timing errors into worker-friendly copy', () => {
   )
   assert.equal(
     getAttendanceErrorMessage(new Error('CHECK_IN_TOO_EARLY')),
-    'Check-in mở từ 30 phút trước giờ bắt đầu.',
+    'Bạn có thể xác nhận đã đến từ 30 phút trước giờ bắt đầu.',
   )
 })
 
@@ -122,7 +122,7 @@ test('maps self-business booking guard into useful copy', () => {
 test('maps worker cancellation errors into useful copy', () => {
   assert.equal(
     getCancellationErrorMessage(new Error('CANCELLATION_LOCKED')),
-    'Ca này đã vào giai đoạn làm việc nên không thể huỷ từ phía worker.',
+    'Ca này không còn huỷ được nữa.',
   )
   assert.equal(
     getCancellationErrorMessage(new Error('SHIFT_STARTED')),

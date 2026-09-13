@@ -3,7 +3,7 @@ import type { JobType, Shift } from './models.ts'
 export const jobTypeLabels: Record<JobType, string> = {
   service: 'Phục vụ',
   kitchen_support: 'Phụ bếp',
-  event_setup: 'Setup sự kiện',
+  event_setup: 'Chuẩn bị sự kiện',
   event_staff: 'Nhân sự sự kiện',
 }
 

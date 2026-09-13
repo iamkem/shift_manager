@@ -155,7 +155,7 @@ export function getCancellationErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('CANCELLATION_LOCKED')) {
-    return 'Ca này đã vào giai đoạn làm việc nên không thể huỷ từ phía worker.'
+    return 'Ca này không còn huỷ được nữa.'
   }
   if (message.includes('SHIFT_STARTED')) return 'Ca đã bắt đầu nên bạn không thể huỷ nữa.'
   if (message.includes('BOOKING_NOT_FOUND')) return 'Không tìm thấy ca này trong lịch của bạn.'
@@ -169,10 +169,10 @@ export function getAttendanceErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('CONFIRM_TOO_EARLY')) return 'Bạn có thể xác nhận lại trong 24 giờ trước ca.'
-  if (message.includes('CHECK_IN_TOO_EARLY')) return 'Check-in mở từ 30 phút trước giờ bắt đầu.'
-  if (message.includes('CHECK_OUT_TOO_EARLY')) return 'Bạn chỉ có thể check-out sau khi ca bắt đầu.'
+  if (message.includes('CHECK_IN_TOO_EARLY')) return 'Bạn có thể xác nhận đã đến từ 30 phút trước giờ bắt đầu.'
+  if (message.includes('CHECK_OUT_TOO_EARLY')) return 'Bạn chỉ có thể xác nhận kết thúc sau khi ca bắt đầu.'
   if (message.includes('SHIFT_STARTED')) return 'Ca đã bắt đầu nên không thể xác nhận lại nữa.'
-  if (message.includes('SHIFT_ENDED')) return 'Ca đã kết thúc nên không thể check-in nữa.'
+  if (message.includes('SHIFT_ENDED')) return 'Ca đã kết thúc nên không thể xác nhận đã đến nữa.'
   if (message.includes('BOOKING_NOT_FOUND')) return 'Không tìm thấy ca này trong lịch của bạn.'
   if (message.includes('SHIFT_UNAVAILABLE')) return 'Ca này không còn khả dụng.'
   if (message.includes('INVALID_BOOKING_STATUS')) return 'Trạng thái ca vừa thay đổi. Hãy tải lại lịch rồi thử lại.'

@@ -58,11 +58,9 @@ export function ReportModal({
         </button>
 
         <p className="eyebrow">Báo vấn đề</p>
-        <h2 id="report-modal-title">
-          {isWorker ? `Có vấn đề với ${subjectName}?` : `Có vấn đề với ${subjectName}?`}
-        </h2>
+        <h2 id="report-modal-title">Có vấn đề với {subjectName}?</h2>
         <p className="trust-modal__intro">
-          ShiftHuế sẽ xem lại báo cáo này trước khi xử lý. Báo cáo không tự động khóa hay hạ uy tín tài khoản.
+          ShiftHuế sẽ xem lại thông tin trước khi xử lý.
         </p>
 
         <div className="trust-modal__summary">

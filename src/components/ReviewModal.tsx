@@ -70,12 +70,12 @@ export function ReviewModal({
           ×
         </button>
 
-        <p className="eyebrow">{isWorker ? 'Đánh giá nơi làm việc' : 'Đánh giá worker'}</p>
+        <p className="eyebrow">{isWorker ? 'Đánh giá nơi làm việc' : 'Đánh giá người làm'}</p>
         <h2 id="review-modal-title">
           {isWorker ? `Bạn thấy ${subjectName} thế nào?` : `${subjectName} làm việc thế nào?`}
         </h2>
         <p className="trust-modal__intro">
-          Chọn những gì sát với trải nghiệm của ca này. Đánh giá hiện chỉ dùng để giúp ShiftHuế hiểu chất lượng beta tốt hơn.
+          Chọn mức đánh giá và những điểm đúng với trải nghiệm của ca này.
         </p>
 
         <div className="trust-modal__summary">

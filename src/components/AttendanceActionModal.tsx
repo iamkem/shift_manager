@@ -25,16 +25,16 @@ const actionContent: Record<Exclude<WorkerShiftAction['kind'], 'none'>, {
     confirmLabel: 'Xác nhận sẽ đi',
   },
   check_in: {
-    eyebrow: 'Check-in',
+    eyebrow: 'Đến nơi làm việc',
     title: 'Bạn đã đến nơi làm việc?',
-    body: 'Chỉ check-in khi bạn đã có mặt tại địa điểm làm việc. Thời điểm này sẽ được lưu cho ca của bạn.',
-    confirmLabel: 'Tôi đã đến',
+    body: 'Chỉ xác nhận khi bạn đã có mặt tại nơi làm việc.',
+    confirmLabel: 'Xác nhận đã đến',
   },
   check_out: {
-    eyebrow: 'Check-out',
-    title: 'Bạn đã kết thúc công việc?',
-    body: 'ShiftHuế sẽ ghi lại thời điểm bạn rời ca. Ca chỉ được tính hoàn thành sau khi nơi làm việc xác nhận.',
-    confirmLabel: 'Xác nhận check-out',
+    eyebrow: 'Kết thúc ca',
+    title: 'Bạn đã làm xong ca này?',
+    body: 'Chỉ xác nhận khi bạn đã làm xong ca. Sau đó, nơi làm việc sẽ xác nhận ca đã hoàn thành.',
+    confirmLabel: 'Xác nhận kết thúc ca',
   },
 }
 

@@ -59,7 +59,7 @@ test('confirmed shift allows check-in from 30 minutes before start', () => {
   })
 
   assert.equal(action.kind, 'check_in')
-  assert.equal(action.label, 'Check-in')
+  assert.equal(action.label, 'Xác nhận đã đến')
 })
 
 test('confirmed shift keeps check-in locked before the 30-minute window', () => {
@@ -85,7 +85,7 @@ test('checked-in shift allows check-out after shift start', () => {
   })
 
   assert.equal(action.kind, 'check_out')
-  assert.equal(action.label, 'Check-out')
+  assert.equal(action.label, 'Xác nhận kết thúc ca')
 })
 
 test('late-cancelled shift tells worker it was recorded as late', () => {
@@ -120,7 +120,7 @@ test('checked-out shift waits for business completion confirmation', () => {
 
   assert.deepEqual(action, {
     kind: 'none',
-    label: 'Đã check-out',
-    hint: 'Đang chờ nơi làm việc xác nhận hoàn thành ca.',
+    label: 'Đã kết thúc ca',
+    hint: 'Đang chờ nơi làm việc xác nhận ca đã hoàn thành.',
   })
 })

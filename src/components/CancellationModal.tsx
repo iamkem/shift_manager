@@ -39,11 +39,11 @@ export function CancellationModal({
     : null
   const body = isWorker
     ? workerCancellationTiming === 'late'
-      ? 'Bạn đang huỷ trong vòng 12 giờ trước ca. Chỗ sẽ được trả lại cho worker khác và lần huỷ này sẽ được ghi nhận là huỷ sát giờ trong reliability 90 ngày.'
-      : 'Chỗ của bạn sẽ được trả lại để worker khác có thể đặt. Huỷ sớm không ảnh hưởng reliability.'
+      ? 'Bạn đang huỷ trong vòng 12 giờ trước ca. Chỗ này sẽ mở lại cho người khác và lần huỷ được ghi nhận là huỷ sát giờ.'
+      : 'Chỗ này sẽ mở lại để người khác có thể đặt. Lần huỷ này không bị ghi nhận là huỷ sát giờ.'
     : affectedWorkers > 0
-      ? `Ca này đang có ${affectedWorkers} worker giữ chỗ. Khi huỷ, các booking đang hoạt động cũng sẽ được huỷ và ca biến mất khỏi danh sách đang mở.`
-      : 'Ca sẽ bị đóng và biến mất khỏi danh sách đang mở. Thao tác này chỉ áp dụng cho ca đã đăng và chưa bắt đầu.'
+      ? `Ca này đang có ${affectedWorkers} người đã đặt. Khi huỷ, các lượt đặt ca hiện tại cũng sẽ bị huỷ và ca không còn hiển thị trong danh sách đang mở.`
+      : 'Ca sẽ đóng và không còn hiển thị trong danh sách đang mở. Chỉ có thể huỷ ca đã đăng và chưa bắt đầu.'
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={isSubmitting ? undefined : onClose}>
@@ -66,7 +66,7 @@ export function CancellationModal({
 
         <p className="eyebrow">{isWorker ? 'Huỷ ca đã đặt' : 'Huỷ ca'}</p>
         <h2 id="cancellation-modal-title">
-          {isWorker ? 'Bạn muốn trả lại chỗ này?' : 'Huỷ ca này cho tất cả worker?'}
+          {isWorker ? 'Bạn muốn trả lại chỗ này?' : 'Huỷ ca này cho tất cả người đã đặt?'}
         </h2>
         <p className="cancellation-modal__intro">{body}</p>
 

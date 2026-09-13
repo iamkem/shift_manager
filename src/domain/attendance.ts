@@ -48,8 +48,8 @@ export function getWorkerShiftAction({
     if (nowMs >= startsAtMs - CHECK_IN_WINDOW_MS && nowMs < endsAtMs) {
       return {
         kind: 'check_in',
-        label: 'Check-in',
-        hint: 'Check-in khi bạn đã đến nơi làm việc.',
+        label: 'Xác nhận đã đến',
+        hint: 'Xác nhận khi bạn đã có mặt tại nơi làm việc.',
       }
     }
 
@@ -57,8 +57,8 @@ export function getWorkerShiftAction({
       kind: 'none',
       label: nowMs >= endsAtMs ? 'Ca đã kết thúc' : 'Đã xác nhận',
       hint: nowMs >= endsAtMs
-        ? 'Ca đã qua giờ check-in. Nơi làm việc sẽ cập nhật trạng thái nếu cần.'
-        : 'Check-in sẽ mở từ 30 phút trước giờ bắt đầu.',
+        ? 'Ca đã qua thời gian xác nhận có mặt. Nơi làm việc sẽ cập nhật nếu cần.'
+        : 'Bạn có thể xác nhận đã đến từ 30 phút trước giờ bắt đầu.',
     }
   }
 
@@ -66,23 +66,23 @@ export function getWorkerShiftAction({
     if (booking.checkedOutAt) {
       return {
         kind: 'none',
-        label: 'Đã check-out',
-        hint: 'Đang chờ nơi làm việc xác nhận hoàn thành ca.',
+        label: 'Đã kết thúc ca',
+        hint: 'Đang chờ nơi làm việc xác nhận ca đã hoàn thành.',
       }
     }
 
     if (nowMs >= startsAtMs) {
       return {
         kind: 'check_out',
-        label: 'Check-out',
-        hint: 'Check-out khi bạn đã kết thúc công việc tại ca này.',
+        label: 'Xác nhận kết thúc ca',
+        hint: 'Xác nhận khi bạn đã làm xong ca này.',
       }
     }
 
     return {
       kind: 'none',
-      label: 'Đã check-in',
-      hint: 'Check-out sẽ mở khi ca bắt đầu.',
+      label: 'Đã đến nơi',
+      hint: 'Khi làm xong ca, bạn có thể xác nhận kết thúc.'
     }
   }
 

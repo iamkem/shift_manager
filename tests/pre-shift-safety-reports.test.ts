@@ -26,5 +26,5 @@ test('pre-shift report rules preserve duplicate and category guards', () => {
 
 test('worker-facing safety copy is clear before accepting a shift', () => {
   assert.match(bookingModal, /Bạn không cần trả tiền hoặc đặt cọc để nhận ca trên ShiftHuế\./)
-  assert.match(app, /ShiftHuế đã kiểm tra thông tin nơi làm việc và quyền quản lý của tài khoản tuyển dụng\./)
+  assert.match(app, /ShiftHuế đã xác minh nơi làm việc và người đăng ca\./)
 })

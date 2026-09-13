@@ -8,6 +8,13 @@ const phoneSource = readFileSync(new URL('../src/domain/phoneVerification.ts', i
 const businessOnboardingSource = readFileSync(new URL('../src/components/BusinessOnboarding.tsx', import.meta.url), 'utf8')
 const businessCreateSource = readFileSync(new URL('../src/components/BusinessCreateModal.tsx', import.meta.url), 'utf8')
 const businessInvitesSource = readFileSync(new URL('../src/components/BusinessIncomingInvites.tsx', import.meta.url), 'utf8')
+const bookingModalSource = readFileSync(new URL('../src/components/BookingModal.tsx', import.meta.url), 'utf8')
+const attendanceModalSource = readFileSync(new URL('../src/components/AttendanceActionModal.tsx', import.meta.url), 'utf8')
+const cancellationModalSource = readFileSync(new URL('../src/components/CancellationModal.tsx', import.meta.url), 'utf8')
+const reviewModalSource = readFileSync(new URL('../src/components/ReviewModal.tsx', import.meta.url), 'utf8')
+const reportModalSource = readFileSync(new URL('../src/components/ReportModal.tsx', import.meta.url), 'utf8')
+const attendanceSource = readFileSync(new URL('../src/domain/attendance.ts', import.meta.url), 'utf8')
+const presentationSource = readFileSync(new URL('../src/domain/presentation.ts', import.meta.url), 'utf8')
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 
 test('E1 auth and phone copy avoids technical or machine-translated wording', () => {
@@ -62,4 +69,28 @@ test('E1 workplace onboarding is direct and avoids translated product language',
   assert.doesNotMatch(businessCreateSource, /Bắt đầu với ShiftHuế|Ví dụ:/)
   assert.match(businessCreateSource, /Nhập tên nơi làm việc/)
   assert.doesNotMatch(businessInvitesSource, /Được mời làm Quản lý|Lời mời vừa hết hạn|Mời bởi/)
+})
+
+test('E1 worker journey uses natural Vietnamese lifecycle copy', () => {
+  assert.doesNotMatch(appSource, />Setup</)
+  assert.doesNotMatch(presentationSource, /Setup sự kiện/)
+  assert.doesNotMatch(appSource, /Đã check-in|Đã check-out|giai đoạn beta|Lịch làm đã đặt|Gợi ý cho bạn/)
+  assert.match(appSource, /label: 'Chuẩn bị sự kiện'/)
+  assert.match(appSource, /Đã đến nơi/)
+  assert.match(appSource, /Đã kết thúc ca/)
+  assert.match(appSource, /Nơi làm việc trả tiền công trực tiếp sau ca\./)
+  assert.match(appSource, /<h1>Ca đã đặt<\/h1>/)
+})
+
+test('E1 worker action copy avoids English and internal marketplace wording', () => {
+  assert.doesNotMatch(attendanceSource, /Check-in|Check-out/)
+  assert.doesNotMatch(attendanceModalSource, /Check-in|Check-out/)
+  assert.doesNotMatch(cancellationModalSource, /worker khác|reliability 90 ngày|ảnh hưởng reliability/)
+  assert.doesNotMatch(reviewModalSource, /chất lượng beta/)
+  assert.doesNotMatch(reportModalSource, /hạ uy tín tài khoản/)
+  assert.match(bookingModalSource, /Chỉ đặt khi bạn chắc chắn có thể đến đúng giờ\./)
+  assert.match(attendanceModalSource, /Xác nhận đã đến/)
+  assert.match(attendanceModalSource, /Xác nhận kết thúc ca/)
+  assert.match(reviewModalSource, /Chọn mức đánh giá và những điểm đúng với trải nghiệm của ca này\./)
+  assert.match(reportModalSource, /ShiftHuế sẽ xem lại thông tin trước khi xử lý\./)
 })

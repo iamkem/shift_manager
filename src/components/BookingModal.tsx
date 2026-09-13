@@ -49,7 +49,7 @@ export function BookingModal({
         <p className="eyebrow">Xác nhận đặt ca</p>
         <h2 id="booking-modal-title">Chắc chắn bạn đi được ca này?</h2>
         <p className="booking-modal__intro">
-          Đặt ca là giữ một chỗ thật. Chỉ xác nhận khi bạn có thể đến đúng giờ nhé.
+          Chỉ đặt khi bạn chắc chắn có thể đến đúng giờ.
         </p>
 
         <div className="booking-summary">

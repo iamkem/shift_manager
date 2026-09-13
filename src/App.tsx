@@ -164,7 +164,7 @@ const filters: Array<{ value: ShiftFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
   { value: 'service', label: 'Phục vụ' },
   { value: 'kitchen_support', label: 'Phụ bếp' },
-  { value: 'event_setup', label: 'Setup' },
+  { value: 'event_setup', label: 'Chuẩn bị sự kiện' },
   { value: 'event_staff', label: 'Sự kiện' },
 ]
 
@@ -172,13 +172,13 @@ const bookingStatusLabels: Record<ShiftBooking['status'], string> = {
   booked: 'Đã đặt',
   confirmed: 'Đã xác nhận',
   cancelled: 'Đã huỷ',
-  checked_in: 'Đã check-in',
+  checked_in: 'Đã đến nơi',
   completed: 'Hoàn thành',
   no_show: 'Vắng mặt',
 }
 
 function getBookingStatusLabel(booking: ShiftBooking) {
-  if (booking.checkedOutAt) return 'Đã check-out'
+  if (booking.checkedOutAt) return 'Đã kết thúc ca'
   if (booking.status === 'cancelled' && booking.cancellationSource === 'worker' && booking.isLateCancellation) {
     return 'Huỷ sát giờ'
   }
@@ -2011,7 +2011,7 @@ function ShiftFeed({
       <section className="shift-section" aria-labelledby="available-shifts-title">
         <div className="section-heading">
           <div>
-            <p className="section-kicker">Gợi ý cho bạn</p>
+            <p className="section-kicker">Ca đang mở</p>
             <h2 id="available-shifts-title">Ca sắp tới</h2>
           </div>
           <span className="section-count">{visibleItems.length} ca</span>
@@ -2160,7 +2160,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
               <span>{business.address}</span>
               {business.isVerified ? (
                 <small className="workplace-card__verification-note">
-                  ShiftHuế đã kiểm tra thông tin nơi làm việc và quyền quản lý của tài khoản tuyển dụng.
+                  ShiftHuế đã xác minh nơi làm việc và người đăng ca.
                 </small>
               ) : null}
             </div>
@@ -2174,7 +2174,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
             <strong>{formatVnd(shift.payAmountVnd)}</strong>
             <span>/ ca</span>
           </div>
-          <p className="booking-panel__payment">Nơi làm việc trả trực tiếp sau ca trong giai đoạn beta.</p>
+          <p className="booking-panel__payment">Nơi làm việc trả tiền công trực tiếp sau ca.</p>
           <div className="booking-panel__divider" />
           <div className="booking-panel__row">
             <span>{formatShiftDate(shift.startsAt)}</span>
@@ -2250,8 +2250,8 @@ function MyShiftsPage({
       <section className="my-shifts-heading">
         <div>
           <p className="eyebrow">Ca của tôi</p>
-          <h1>Lịch làm đã đặt</h1>
-          <p>Theo dõi những ca bạn đã giữ chỗ trên ShiftHuế.</p>
+          <h1>Ca đã đặt</h1>
+          <p>Xem và quản lý các ca bạn đã đặt.</p>
         </div>
         <button className="secondary-button" type="button" onClick={onBrowse}>Tìm thêm ca</button>
       </section>
