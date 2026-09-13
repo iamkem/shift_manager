@@ -394,7 +394,17 @@ function AdminVerificationArea({
 }
 
 export function App() {
-  const { pathname, route, push: navigate, replace, backOr } = useAppNavigation()
+  const {
+    pathname,
+    route,
+    historyOverlay,
+    popSequence,
+    push: navigate,
+    replace,
+    backOr,
+    pushOverlay,
+    clearOverlayEntry,
+  } = useAppNavigation()
   const activeTopbarSection = getActiveTopbarSection(route)
   const analyticsRouteKeyRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
@@ -469,6 +479,119 @@ export function App() {
   const [trustReportSubmitting, setTrustReportSubmitting] = useState(false)
   const [trustReportError, setTrustReportError] = useState<string | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const previousOverlayRef = useRef<string | null>(null)
+  const handledPopSequenceRef = useRef(popSequence)
+  const pendingOverlayNavigationRef = useRef<{ mode: 'push' | 'replace'; url: string } | null>(null)
+
+  const activeOverlay =
+    authOpen ? 'auth'
+      : session && phoneGateAction ? 'phone-verification'
+        : businessCreateOpen ? 'business-create'
+          : businessInviteOpen ? 'business-invite'
+            : businessTeamAction ? 'business-team-action'
+              : bookingItem ? 'booking'
+                : attendanceItem ? 'attendance'
+                  : workerCancellationItem ? 'worker-cancellation'
+                    : businessCancellationShift ? 'business-cancellation'
+                      : businessNoShowItem ? 'business-no-show'
+                        : businessCompletionItem ? 'business-completion'
+                          : trustReviewTarget ? 'review'
+                            : trustReportTarget ? 'report'
+                              : null
+
+  const clearActiveOverlayState = useCallback((overlay: string) => {
+    if (overlay === 'auth') setAuthOpen(false)
+    if (overlay === 'phone-verification') setPhoneGateAction(null)
+    if (overlay === 'business-create') {
+      setBusinessCreateOpen(false)
+      setBusinessCreateError(null)
+    }
+    if (overlay === 'business-invite') {
+      setBusinessInviteOpen(false)
+      setBusinessInviteError(null)
+    }
+    if (overlay === 'business-team-action') {
+      setBusinessTeamAction(null)
+      setBusinessTeamActionError(null)
+    }
+    if (overlay === 'booking') {
+      setBookingItem(null)
+      setBookingError(null)
+    }
+    if (overlay === 'attendance') {
+      setAttendanceItem(null)
+      setAttendanceError(null)
+    }
+    if (overlay === 'worker-cancellation') {
+      setWorkerCancellationItem(null)
+      setWorkerCancellationError(null)
+    }
+    if (overlay === 'business-cancellation') {
+      setBusinessCancellationShift(null)
+      setBusinessCancellationError(null)
+    }
+    if (overlay === 'business-no-show') {
+      setBusinessNoShowItem(null)
+      setBusinessNoShowError(null)
+    }
+    if (overlay === 'business-completion') {
+      setBusinessCompletionItem(null)
+      setBusinessCompletionError(null)
+    }
+    if (overlay === 'review') {
+      setTrustReviewTarget(null)
+      setTrustReviewError(null)
+    }
+    if (overlay === 'report') {
+      setTrustReportTarget(null)
+      setTrustReportError(null)
+    }
+  }, [])
+
+  const closeOverlay = useCallback((overlay: string) => {
+    clearActiveOverlayState(overlay)
+  }, [clearActiveOverlayState])
+
+  const navigateAfterOverlay = useCallback((mode: 'push' | 'replace', url: string) => {
+    if (activeOverlay && historyOverlay === activeOverlay) {
+      pendingOverlayNavigationRef.current = { mode, url }
+      clearActiveOverlayState(activeOverlay)
+      return
+    }
+
+    if (activeOverlay) clearActiveOverlayState(activeOverlay)
+    if (mode === 'push') navigate(url)
+    else replace(url)
+  }, [activeOverlay, clearActiveOverlayState, historyOverlay, navigate, replace])
+
+  useEffect(() => {
+    const previousOverlay = previousOverlayRef.current
+    if (previousOverlay === activeOverlay) return
+
+    previousOverlayRef.current = activeOverlay
+    if (activeOverlay) {
+      pushOverlay(activeOverlay)
+    } else if (previousOverlay) {
+      clearOverlayEntry(previousOverlay)
+    }
+  }, [activeOverlay, clearOverlayEntry, pushOverlay])
+
+  useEffect(() => {
+    if (handledPopSequenceRef.current === popSequence) return
+    handledPopSequenceRef.current = popSequence
+
+    const pendingNavigation = pendingOverlayNavigationRef.current
+    if (pendingNavigation && !historyOverlay) {
+      pendingOverlayNavigationRef.current = null
+      if (pendingNavigation.mode === 'push') navigate(pendingNavigation.url)
+      else replace(pendingNavigation.url)
+      return
+    }
+
+    if (activeOverlay && historyOverlay !== activeOverlay) {
+      clearActiveOverlayState(activeOverlay)
+    }
+  }, [activeOverlay, clearActiveOverlayState, historyOverlay, navigate, popSequence, replace])
 
   const refreshFeed = useCallback(async () => {
     setFeedLoading(true)
@@ -928,7 +1051,7 @@ export function App() {
         const context = await ensureAndFetchBusinessVerificationContext(action.businessId)
         setSelectedBusinessId(action.businessId)
         setBusinessVerificationContext(context)
-        navigate(buildBusinessVerificationUrl(action.businessId, businessRouteTab))
+        navigateAfterOverlay('push', buildBusinessVerificationUrl(action.businessId, businessRouteTab))
       } catch (error) {
         if (isPhoneVerificationRequiredError(error)) {
           setPhoneGateAction(action)
@@ -1018,6 +1141,7 @@ export function App() {
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
         setBookingError(null)
+        setBookingItem(null)
         setPhoneGateAction({ kind: 'book_shift', shiftId: item.shift.id })
       } else {
         setBookingError(getBookingErrorMessage(error))
@@ -1157,7 +1281,7 @@ export function App() {
         refreshMyBookings(),
       ])
       setBusinessCancellationShift(null)
-      replace(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
+      navigateAfterOverlay('replace', buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
     } catch (error) {
       setBusinessCancellationError(getBusinessErrorMessage(error))
     } finally {
@@ -1382,10 +1506,11 @@ export function App() {
       setBusinessShifts([])
       setBusinessShiftsBusinessId(null)
       setBusinessCreateOpen(false)
-      replace(buildBusinessDashboardUrl(businessId))
+      navigateAfterOverlay('replace', buildBusinessDashboardUrl(businessId))
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
         setBusinessCreateError(null)
+        setBusinessCreateOpen(false)
         setPhoneGateAction({ kind: 'create_business' })
       } else {
         setBusinessCreateError(getBusinessOnboardingErrorMessage(error))
@@ -1409,7 +1534,7 @@ export function App() {
       setSelectedBusinessId(businessId)
       setBusinessShifts([])
       setBusinessShiftsBusinessId(null)
-      replace(buildBusinessDashboardUrl(businessId))
+      navigateAfterOverlay('replace', buildBusinessDashboardUrl(businessId))
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
         setIncomingBusinessInvitesError(null)
@@ -1499,7 +1624,7 @@ export function App() {
       setBusinessVerificationPreviewingId(null)
       setTrustReviewTarget(null)
       setTrustReportTarget(null)
-      navigate('/')
+      replace('/')
     }
   }
 
@@ -1979,7 +2104,7 @@ export function App() {
       )}
 
       {authOpen ? (
-        <AuthModal onClose={() => setAuthOpen(false)} />
+        <AuthModal onClose={() => closeOverlay('auth')} />
       ) : null}
 
       {businessCreateOpen ? (
@@ -1987,10 +2112,7 @@ export function App() {
           isSubmitting={businessCreateSubmitting}
           errorMessage={businessCreateError}
           onClose={() => {
-            if (!businessCreateSubmitting) {
-              setBusinessCreateOpen(false)
-              setBusinessCreateError(null)
-            }
+            if (!businessCreateSubmitting) closeOverlay('business-create')
           }}
           onSubmit={(values) => void handleCreateBusiness(values)}
         />
@@ -2002,10 +2124,7 @@ export function App() {
           isSubmitting={businessInviteSubmitting}
           errorMessage={businessInviteError}
           onClose={() => {
-            if (!businessInviteSubmitting) {
-              setBusinessInviteOpen(false)
-              setBusinessInviteError(null)
-            }
+            if (!businessInviteSubmitting) closeOverlay('business-invite')
           }}
           onSubmit={(email) => void handleInviteBusinessManager(email)}
         />
@@ -2017,10 +2136,7 @@ export function App() {
           isSubmitting={businessTeamActionSubmitting}
           errorMessage={businessTeamActionError}
           onClose={() => {
-            if (!businessTeamActionSubmitting) {
-              setBusinessTeamAction(null)
-              setBusinessTeamActionError(null)
-            }
+            if (!businessTeamActionSubmitting) closeOverlay('business-team-action')
           }}
           onConfirm={() => void handleConfirmBusinessTeamAction()}
         />
@@ -2031,10 +2147,7 @@ export function App() {
           shift={bookingItem.shift}
           business={bookingItem.business}
           onClose={() => {
-            if (!bookingSubmitting) {
-              setBookingItem(null)
-              setBookingError(null)
-            }
+            if (!bookingSubmitting) closeOverlay('booking')
           }}
           onConfirm={() => void handleConfirmBooking(bookingItem)}
           isSubmitting={bookingSubmitting}
@@ -2049,10 +2162,7 @@ export function App() {
           isSubmitting={attendanceSubmitting}
           errorMessage={attendanceError}
           onClose={() => {
-            if (!attendanceSubmitting) {
-              setAttendanceItem(null)
-              setAttendanceError(null)
-            }
+            if (!attendanceSubmitting) closeOverlay('attendance')
           }}
           onConfirm={() => void handleConfirmAttendance()}
         />
@@ -2066,10 +2176,7 @@ export function App() {
           isSubmitting={workerCancellationSubmitting}
           errorMessage={workerCancellationError}
           onClose={() => {
-            if (!workerCancellationSubmitting) {
-              setWorkerCancellationItem(null)
-              setWorkerCancellationError(null)
-            }
+            if (!workerCancellationSubmitting) closeOverlay('worker-cancellation')
           }}
           onConfirm={() => void handleConfirmWorkerCancellation()}
         />
@@ -2084,10 +2191,7 @@ export function App() {
           isSubmitting={businessCancellationSubmitting}
           errorMessage={businessCancellationError}
           onClose={() => {
-            if (!businessCancellationSubmitting) {
-              setBusinessCancellationShift(null)
-              setBusinessCancellationError(null)
-            }
+            if (!businessCancellationSubmitting) closeOverlay('business-cancellation')
           }}
           onConfirm={() => void handleConfirmBusinessCancellation()}
         />
@@ -2100,10 +2204,7 @@ export function App() {
           isSubmitting={businessNoShowSubmitting}
           errorMessage={businessNoShowError}
           onClose={() => {
-            if (!businessNoShowSubmitting) {
-              setBusinessNoShowItem(null)
-              setBusinessNoShowError(null)
-            }
+            if (!businessNoShowSubmitting) closeOverlay('business-no-show')
           }}
           onConfirm={() => void handleConfirmBusinessNoShow()}
         />
@@ -2116,10 +2217,7 @@ export function App() {
           isSubmitting={businessCompletionSubmitting}
           errorMessage={businessCompletionError}
           onClose={() => {
-            if (!businessCompletionSubmitting) {
-              setBusinessCompletionItem(null)
-              setBusinessCompletionError(null)
-            }
+            if (!businessCompletionSubmitting) closeOverlay('business-completion')
           }}
           onConfirm={() => void handleConfirmBusinessCompletion()}
         />
@@ -2134,10 +2232,7 @@ export function App() {
           isSubmitting={trustReviewSubmitting}
           errorMessage={trustReviewError}
           onClose={() => {
-            if (!trustReviewSubmitting) {
-              setTrustReviewTarget(null)
-              setTrustReviewError(null)
-            }
+            if (!trustReviewSubmitting) closeOverlay('review')
           }}
           onSubmit={(input) => void handleSaveTrustReview(input)}
         />
@@ -2151,10 +2246,7 @@ export function App() {
           isSubmitting={trustReportSubmitting}
           errorMessage={trustReportError}
           onClose={() => {
-            if (!trustReportSubmitting) {
-              setTrustReportTarget(null)
-              setTrustReportError(null)
-            }
+            if (!trustReportSubmitting) closeOverlay('report')
           }}
           onSubmit={(input) => void handleCreateTrustReport(input)}
         />
@@ -2163,7 +2255,7 @@ export function App() {
       {session && phoneGateAction ? (
         <PhoneVerificationModal
           requiredActionLabel={getPhoneRequiredActionLabel(phoneGateAction)}
-          onClose={() => setPhoneGateAction(null)}
+          onClose={() => closeOverlay('phone-verification')}
           onVerified={() => void handlePhoneVerified()}
         />
       ) : null}

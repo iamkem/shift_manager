@@ -13,7 +13,12 @@ import {
   getRouteBackFallback,
   parseAppRoute,
 } from '../src/domain/navigation.ts'
-import { createPushedHistoryState, shouldUseHistoryBack } from '../src/hooks/useAppNavigation.ts'
+import {
+  createOverlayHistoryState,
+  createPushedHistoryState,
+  getOverlayFromHistoryState,
+  shouldUseHistoryBack,
+} from '../src/hooks/useAppNavigation.ts'
 
 test('worker feed routes preserve job filter', () => {
   assert.deepEqual(parseAppRoute('/', '?job=service'), { kind: 'feed', job: 'service' })
@@ -85,4 +90,16 @@ test('backOr only trusts ShiftHuế pushed history entries', () => {
   assert.equal(shouldUseHistoryBack(null), false)
   assert.equal(shouldUseHistoryBack({ shiftHue: { appEntry: true } }), false)
   assert.equal(shouldUseHistoryBack({ shiftHue: { appEntry: true, fromUrl: 'external' } }), false)
+})
+
+test('overlay history state is namespaced and carries no user data', () => {
+  assert.deepEqual(createOverlayHistoryState('worker-cancellation'), {
+    shiftHue: { appEntry: true, overlay: 'worker-cancellation' },
+  })
+})
+
+test('overlay state is identified separately from pushed page state', () => {
+  assert.equal(getOverlayFromHistoryState({ shiftHue: { appEntry: true, overlay: 'auth' } }), 'auth')
+  assert.equal(getOverlayFromHistoryState({ shiftHue: { appEntry: true, fromUrl: '/' } }), null)
+  assert.equal(getOverlayFromHistoryState(null), null)
 })

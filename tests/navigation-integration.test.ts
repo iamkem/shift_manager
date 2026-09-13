@@ -68,7 +68,7 @@ test('business mutation success replaces transient pages instead of stacking the
 
   assert.match(saveShift, /replace\(buildBusinessShiftUrl/)
   assert.match(submitVerification, /replace\(buildBusinessDashboardUrl/)
-  assert.match(cancellation, /replace\(buildBusinessDashboardUrl/)
+  assert.match(cancellation, /navigateAfterOverlay\('replace', buildBusinessDashboardUrl/)
 })
 
 test('admin queue and case tabs are controlled by route context', () => {
@@ -86,4 +86,39 @@ test('admin navigation preserves queue and case view in URL', () => {
   assert.match(appSource, /route\.kind === 'admin_queue'/)
   assert.match(appSource, /route\.kind === 'admin_case'/)
   assert.match(appSource, /backOr\(buildAdminQueueUrl\(route\.queue\)\)/)
+})
+
+test('blocking overlays use one centralized browser-history integration', () => {
+  assert.match(appSource, /const activeOverlay\s*=/)
+  assert.match(appSource, /pushOverlay\(activeOverlay\)/)
+  assert.match(appSource, /popSequence/)
+  assert.match(appSource, /clearActiveOverlayState/)
+  assert.doesNotMatch(appSource, /window\.addEventListener\('popstate'/)
+})
+
+test('sign out replaces the protected route instead of pushing home', () => {
+  const signOut = appSource.slice(
+    appSource.indexOf('async function handleSignOut'),
+    appSource.indexOf('return (', appSource.indexOf('async function handleSignOut')),
+  )
+
+  assert.match(signOut, /replace\('\/'\)/)
+  assert.doesNotMatch(signOut, /navigate\('\/'\)/)
+})
+
+test('route changes from an overlay settle the overlay before navigating', () => {
+  assert.match(appSource, /pendingOverlayNavigationRef/)
+  assert.match(appSource, /navigateAfterOverlay/)
+
+  const createBusiness = appSource.slice(
+    appSource.indexOf('async function handleCreateBusiness'),
+    appSource.indexOf('async function performAcceptBusinessInvite'),
+  )
+  const businessCancellation = appSource.slice(
+    appSource.indexOf('async function handleConfirmBusinessCancellation'),
+    appSource.indexOf('function handleWorkerReviewRequest'),
+  )
+
+  assert.match(createBusiness, /navigateAfterOverlay\('replace'/)
+  assert.match(businessCancellation, /navigateAfterOverlay\('replace'/)
 })

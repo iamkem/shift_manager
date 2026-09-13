@@ -28,10 +28,19 @@ function isSafeAppUrl(value: string) {
   return value.startsWith('/') && !value.startsWith('//')
 }
 
-function readWindowLocation() {
+interface NavigationSnapshot {
+  pathname: string
+  search: string
+  historyState: unknown
+  popSequence: number
+}
+
+function readWindowSnapshot(popSequence = 0): NavigationSnapshot {
   return {
     pathname: window.location.pathname,
     search: window.location.search,
+    historyState: window.history.state,
+    popSequence,
   }
 }
 
@@ -77,39 +86,43 @@ function createReplacementHistoryState(state: unknown): ShiftHueHistoryState {
 }
 
 export function useAppNavigation() {
-  const [location, setLocation] = useState(readWindowLocation)
+  const [snapshot, setSnapshot] = useState(() => readWindowSnapshot())
 
-  const syncLocation = useCallback(() => {
-    setLocation(readWindowLocation())
+  const syncSnapshot = useCallback(() => {
+    setSnapshot((current) => readWindowSnapshot(current.popSequence))
   }, [])
 
   useEffect(() => {
     if (!getHistoryMeta(window.history.state)) {
       window.history.replaceState({ shiftHue: { appEntry: true } } satisfies ShiftHueHistoryState, '', getCurrentAppUrl())
+      syncSnapshot()
     }
 
-    window.addEventListener('popstate', syncLocation)
-    return () => window.removeEventListener('popstate', syncLocation)
-  }, [syncLocation])
+    const handlePopState = () => {
+      setSnapshot((current) => readWindowSnapshot(current.popSequence + 1))
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [syncSnapshot])
 
-  const url = `${location.pathname}${location.search}`
+  const url = `${snapshot.pathname}${snapshot.search}`
   const route = useMemo(
-    () => parseAppRoute(location.pathname, location.search),
-    [location.pathname, location.search],
+    () => parseAppRoute(snapshot.pathname, snapshot.search),
+    [snapshot.pathname, snapshot.search],
   )
 
   const push = useCallback((nextUrl: string) => {
     const currentUrl = getCurrentAppUrl()
     if (nextUrl === currentUrl) return
     window.history.pushState(createPushedHistoryState(currentUrl), '', nextUrl)
-    syncLocation()
+    syncSnapshot()
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [syncLocation])
+  }, [syncSnapshot])
 
   const replace = useCallback((nextUrl: string) => {
     window.history.replaceState(createReplacementHistoryState(window.history.state), '', nextUrl)
-    syncLocation()
-  }, [syncLocation])
+    syncSnapshot()
+  }, [syncSnapshot])
 
   const backOr = useCallback((fallbackUrl: string) => {
     if (shouldUseHistoryBack(window.history.state)) {
@@ -117,13 +130,20 @@ export function useAppNavigation() {
       return
     }
     window.history.replaceState(createReplacementHistoryState(window.history.state), '', fallbackUrl)
-    syncLocation()
-  }, [syncLocation])
+    syncSnapshot()
+  }, [syncSnapshot])
 
   const pushOverlay = useCallback((overlay: string) => {
-    if (getOverlayFromHistoryState(window.history.state) === overlay) return
-    window.history.pushState(createOverlayHistoryState(overlay), '', getCurrentAppUrl())
-  }, [])
+    const currentOverlay = getOverlayFromHistoryState(window.history.state)
+    if (currentOverlay === overlay) return
+
+    if (currentOverlay) {
+      window.history.replaceState(createOverlayHistoryState(overlay), '', getCurrentAppUrl())
+    } else {
+      window.history.pushState(createOverlayHistoryState(overlay), '', getCurrentAppUrl())
+    }
+    syncSnapshot()
+  }, [syncSnapshot])
 
   const clearOverlayEntry = useCallback((overlay: string) => {
     if (getOverlayFromHistoryState(window.history.state) === overlay) {
@@ -132,10 +152,12 @@ export function useAppNavigation() {
   }, [])
 
   return {
-    pathname: location.pathname,
-    search: location.search,
+    pathname: snapshot.pathname,
+    search: snapshot.search,
     url,
     route,
+    historyOverlay: getOverlayFromHistoryState(snapshot.historyState),
+    popSequence: snapshot.popSequence,
     push,
     replace,
     backOr,
