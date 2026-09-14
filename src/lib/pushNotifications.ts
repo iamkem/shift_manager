@@ -10,6 +10,9 @@ export interface PushPlatformState {
   isIos: boolean
   standalone: boolean
   needsIosInstall: boolean
+  hasServiceWorker: boolean
+  hasPushManager: boolean
+  hasNotification: boolean
 }
 
 export interface PushPlatformDetectionInput {
@@ -38,6 +41,9 @@ export function resolvePushPlatformState(input: PushPlatformDetectionInput): Pus
     isIos,
     standalone,
     needsIosInstall: isIos && !standalone,
+    hasServiceWorker: input.hasServiceWorker,
+    hasPushManager: input.hasPushManager,
+    hasNotification: input.hasNotification,
   }
 }
 
@@ -49,6 +55,9 @@ export function getPushPlatformState(): PushPlatformState {
       isIos: false,
       standalone: false,
       needsIosInstall: false,
+      hasServiceWorker: false,
+      hasPushManager: false,
+      hasNotification: false,
     }
   }
 

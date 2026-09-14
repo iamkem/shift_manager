@@ -31,6 +31,13 @@ test('notification center supports retry and pagination without marking on open'
   assert.match(app, /window\.setInterval[\s\S]{0,300}60_000/)
 })
 
+test('unsupported push state exposes a small diagnostic instead of disappearing', () => {
+  assert.match(center, /Chưa thể bật thông báo trên thiết bị này/)
+  assert.match(center, /Service Worker/)
+  assert.match(center, /Notifications/)
+  assert.match(center, /Push API/)
+})
+
 test('notification requests cannot write stale account results after session changes', () => {
   assert.match(app, /notificationUserIdRef/)
   assert.match(app, /notificationUserIdRef\.current !== requestUserId/)

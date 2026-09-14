@@ -70,6 +70,9 @@ test('platform detection permits installed iOS PWA even without global PushManag
   assert.equal(installedWithoutGlobalPushManager.standalone, true)
   assert.equal(installedWithoutGlobalPushManager.needsIosInstall, false)
   assert.equal(installedWithoutGlobalPushManager.supported, true)
+  assert.equal(installedWithoutGlobalPushManager.hasServiceWorker, true)
+  assert.equal(installedWithoutGlobalPushManager.hasNotification, true)
+  assert.equal(installedWithoutGlobalPushManager.hasPushManager, false)
 })
 
 test('platform detection permits installed iPad PWA and identifies unsupported browsers', () => {

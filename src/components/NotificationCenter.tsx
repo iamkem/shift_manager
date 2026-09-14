@@ -180,7 +180,14 @@ export function NotificationCenter({
           </button>
           {pushErrorMessage ? <p className="notification-center__push-error">{pushErrorMessage}</p> : null}
         </div>
-      ) : null}
+      ) : (
+        <div className="notification-center__push">
+          <strong>Chưa thể bật thông báo trên thiết bị này</strong>
+          <p className="notification-center__push-help">
+            Kiểm tra Web Push: Service Worker {pushState.hasServiceWorker ? '✓' : '✕'} · Notifications {pushState.hasNotification ? '✓' : '✕'} · Push API {pushState.hasPushManager ? '✓' : '✕'} · Home Screen {pushState.standalone ? '✓' : '✕'} · iOS {pushState.isIos ? '✓' : '✕'}
+          </p>
+        </div>
+      )}
     </div>
   )
 }
