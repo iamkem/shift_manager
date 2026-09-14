@@ -179,6 +179,7 @@ import {
   jobTypeLabels,
 } from './domain/presentation.ts'
 import { useAppNavigation } from './hooks/useAppNavigation.ts'
+import { registerShiftHueServiceWorker } from './lib/pushNotifications.ts'
 import { getSupabaseClient, type AppSession } from './lib/supabase.ts'
 
 type ShiftFilter = WorkerJobFilter
@@ -769,6 +770,12 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    void registerShiftHueServiceWorker().catch(() => {
+      // Push support is optional; core ShiftHuế flows must remain available.
+    })
+  }, [])
+
+  useEffect(() => {
     void refreshFeed()
 
     let subscription: { unsubscribe: () => void } | undefined
@@ -821,6 +828,24 @@ export function App() {
       window.removeEventListener('focus', refreshWhenVisible)
     }
   }, [refreshNotificationUnreadCount, session?.user.id])
+
+  useEffect(() => {
+    if (!session || !('serviceWorker' in navigator)) return undefined
+
+    const handleServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type !== 'shifthue:notification-received') return
+      void refreshNotificationUnreadCount()
+      if (notificationOpen) void refreshNotificationFirstPage()
+    }
+
+    navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage)
+  }, [
+    notificationOpen,
+    refreshNotificationFirstPage,
+    refreshNotificationUnreadCount,
+    session?.user.id,
+  ])
 
   useEffect(() => {
     setNotificationOpen(false)
