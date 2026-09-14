@@ -2431,6 +2431,7 @@ export function App() {
           workerId={session?.user.id ?? 'anonymous'}
           onBack={() => backOr(buildMyShiftsUrl(route.tab))}
           onBook={() => handleBookRequest(selectedItem)}
+          onAttendanceAction={handleAttendanceRequest}
         />
       ) : selectedItem && route.kind === 'feed_shift' ? (
         <ShiftDetail
@@ -2759,13 +2760,17 @@ interface ShiftDetailProps {
   workerId: string
   onBack: () => void
   onBook: () => void
+  onAttendanceAction?: (item: MyBookingItem) => void
 }
 
-function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailProps) {
+function ShiftDetail({ item, bookings, workerId, onBack, onBook, onAttendanceAction }: ShiftDetailProps) {
   const { shift, business, remainingSlots } = item
-  const alreadyBooked = bookings.some(
-    (booking) => booking.shiftId === shift.id && booking.status !== 'cancelled',
+  const booking = bookings.find(
+    (candidate) => candidate.shiftId === shift.id && candidate.status !== 'cancelled',
   )
+  const alreadyBooked = Boolean(booking)
+  const action = booking ? getWorkerShiftAction({ shift, booking }) : null
+  const canConfirmAttendance = Boolean(onAttendanceAction && booking && action?.kind === 'confirm')
   const bookingGuard = getBookingGuard({
     shift,
     bookings,
@@ -2773,9 +2778,11 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
     remainingSlots,
   })
 
-  const actionLabel = alreadyBooked
-    ? 'Bạn đã đặt ca này'
-    : bookingGuard.allowed
+  const actionLabel = canConfirmAttendance
+    ? action?.label ?? 'Xác nhận sẽ đi'
+    : alreadyBooked
+      ? 'Bạn đã đặt ca này'
+      : bookingGuard.allowed
       ? 'Đặt ca này'
       : bookingGuard.reason === 'shift_full'
         ? 'Ca đã đủ người'
@@ -2881,8 +2888,14 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook }: ShiftDetailPr
           <button
             className="primary-button primary-button--full"
             type="button"
-            disabled={alreadyBooked || !bookingGuard.allowed}
-            onClick={onBook}
+            disabled={!canConfirmAttendance && (alreadyBooked || !bookingGuard.allowed)}
+            onClick={() => {
+              if (canConfirmAttendance && booking && onAttendanceAction) {
+                onAttendanceAction({ ...item, booking })
+                return
+              }
+              onBook()
+            }}
           >
             {actionLabel}
           </button>

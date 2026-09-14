@@ -30,6 +30,27 @@ test('worker navigation is URL-owned and distinguishes my-shift detail', () => {
   assert.doesNotMatch(appSource, /const \[activeTab, setActiveTab\] = useState<MyShiftGroupKey>/)
 })
 
+test('worker my-shift detail exposes the existing reconfirm attendance action', () => {
+  const myShiftRoute = appSource.slice(
+    appSource.indexOf("route.kind === 'my_shift' ? ("),
+    appSource.indexOf("route.kind === 'feed_shift' ? ("),
+  )
+  const feedShiftRoute = appSource.slice(
+    appSource.indexOf("route.kind === 'feed_shift' ? ("),
+    appSource.indexOf("route.kind === 'my_shift' && !session ? ("),
+  )
+  const shiftDetail = appSource.slice(
+    appSource.indexOf('interface ShiftDetailProps'),
+    appSource.indexOf('interface MyShiftsPageProps'),
+  )
+
+  assert.match(myShiftRoute, /onAttendanceAction=\{handleAttendanceRequest\}/)
+  assert.doesNotMatch(feedShiftRoute, /onAttendanceAction=\{handleAttendanceRequest\}/)
+  assert.match(shiftDetail, /getWorkerShiftAction/)
+  assert.match(shiftDetail, /action\?\.kind === 'confirm'/)
+  assert.match(shiftDetail, /onAttendanceAction\(\{ \.\.\.item, booking \}\)/)
+})
+
 test('worker topbar active state comes from parsed route section', () => {
   assert.match(appSource, /getActiveTopbarSection\(route\)/)
   assert.match(appSource, /activeTopbarSection === 'my_shifts'/)
