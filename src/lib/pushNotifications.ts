@@ -1,3 +1,9 @@
+import {
+  disablePushSubscription,
+  registerPushSubscription,
+  type PushSubscriptionInput,
+} from '../data/notificationData.ts'
+
 export interface PushPlatformState {
   supported: boolean
   permission: NotificationPermission | 'unsupported'
@@ -24,14 +30,12 @@ export function resolvePushPlatformState(input: PushPlatformDetectionInput): Pus
   const isIos = iphoneOrIpad || touchMac
   const standalone = input.standaloneMedia || input.navigatorStandalone
   const supported = input.hasServiceWorker && input.hasPushManager && input.hasNotification
-  const potentialIosPush = isIos && input.hasServiceWorker && input.hasNotification
-
   return {
     supported,
     permission: input.hasNotification ? input.permission : 'unsupported',
     isIos,
     standalone,
-    needsIosInstall: potentialIosPush && !standalone,
+    needsIosInstall: isIos && !standalone,
   }
 }
 
@@ -91,4 +95,107 @@ export function urlBase64ToUint8Array(value: string) {
   }
 
   return bytes
+}
+
+export type PushEnableResult =
+  | { ok: true; status: 'enabled' }
+  | { ok: false; code: 'IOS_INSTALL_REQUIRED' | 'UNSUPPORTED' | 'PERMISSION_DENIED' }
+
+function serializePushSubscription(subscription: PushSubscription): PushSubscriptionInput {
+  const serialized = subscription.toJSON()
+  const p256dh = serialized.keys?.p256dh
+  const auth = serialized.keys?.auth
+
+  if (!serialized.endpoint || !p256dh || !auth) {
+    throw new Error('PUSH_SUBSCRIPTION_INVALID')
+  }
+
+  return {
+    endpoint: serialized.endpoint,
+    p256dh,
+    auth,
+    expirationTime: subscription.expirationTime
+      ? new Date(subscription.expirationTime).toISOString()
+      : undefined,
+  }
+}
+
+async function ensurePushSubscription(publicKey: string) {
+  if (!publicKey.trim()) throw new Error('WEB_PUSH_PUBLIC_KEY_MISSING')
+
+  const registration = await registerShiftHueServiceWorker()
+  if (!registration) throw new Error('PUSH_UNSUPPORTED')
+
+  let subscription = await registration.pushManager.getSubscription()
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    })
+  }
+
+  await registerPushSubscription(serializePushSubscription(subscription))
+  return subscription
+}
+
+export async function enablePushForCurrentBrowser(publicKey: string): Promise<PushEnableResult> {
+  const state = getPushPlatformState()
+  if (state.needsIosInstall) return { ok: false, code: 'IOS_INSTALL_REQUIRED' }
+  if (!state.supported) return { ok: false, code: 'UNSUPPORTED' }
+
+  const permission = await Notification.requestPermission()
+  if (permission !== 'granted') return { ok: false, code: 'PERMISSION_DENIED' }
+
+  await ensurePushSubscription(publicKey)
+  return { ok: true, status: 'enabled' }
+}
+
+export async function refreshGrantedPushSubscription(publicKey: string) {
+  const state = getPushPlatformState()
+  if (state.needsIosInstall || !state.supported || state.permission !== 'granted') return null
+  return ensurePushSubscription(publicKey)
+}
+
+export async function disablePushForCurrentBrowser() {
+  const subscription = await getCurrentPushSubscription()
+  if (!subscription) return false
+
+  try {
+    await disablePushSubscription(subscription.endpoint)
+  } catch {
+    // Browser unsubscribe still protects the outgoing account if server cleanup is unavailable.
+  }
+
+  return subscription.unsubscribe()
+}
+
+const PUSH_PROMPT_SNOOZE_PREFIX = 'shifthue:push-prompt-snooze:'
+const PUSH_PROMPT_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
+
+function getPushPromptSnoozeKey(userId: string) {
+  return `${PUSH_PROMPT_SNOOZE_PREFIX}${userId}`
+}
+
+export function snoozePushPrompt(userId: string, now = new Date()): void {
+  try {
+    const expiresAt = new Date(now.getTime() + PUSH_PROMPT_SNOOZE_MS).toISOString()
+    globalThis.localStorage?.setItem(getPushPromptSnoozeKey(userId), expiresAt)
+  } catch {
+    // Snooze persistence is UX-only and must never block app actions.
+  }
+}
+
+export function isPushPromptSnoozed(userId: string, now = new Date()): boolean {
+  try {
+    const stored = globalThis.localStorage?.getItem(getPushPromptSnoozeKey(userId))
+    if (!stored) return false
+    const expiresAt = new Date(stored).getTime()
+    if (!Number.isFinite(expiresAt) || expiresAt <= now.getTime()) {
+      globalThis.localStorage?.removeItem(getPushPromptSnoozeKey(userId))
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
 }

@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   formatNotificationRelativeTime,
   groupNotificationsByDay,
   type AppNotification,
 } from '../domain/notifications.ts'
+import type { PushPlatformState } from '../lib/pushNotifications.ts'
 
 interface NotificationCenterProps {
   open: boolean
@@ -13,11 +14,15 @@ interface NotificationCenterProps {
   loadingMore: boolean
   hasMore: boolean
   errorMessage: string | null
+  pushState: PushPlatformState
+  pushBusy: boolean
+  pushErrorMessage: string | null
   onClose: () => void
   onMarkAllRead: () => void
   onOpenItem: (item: AppNotification) => void
   onLoadMore: () => void
   onRetry: () => void
+  onEnablePush: () => void
 }
 
 function NotificationGroup({
@@ -63,13 +68,18 @@ export function NotificationCenter({
   loadingMore,
   hasMore,
   errorMessage,
+  pushState,
+  pushBusy,
+  pushErrorMessage,
   onClose,
   onMarkAllRead,
   onOpenItem,
   onLoadMore,
   onRetry,
+  onEnablePush,
 }: NotificationCenterProps) {
   const groups = useMemo(() => groupNotificationsByDay(items), [items])
+  const [pushHelp, setPushHelp] = useState<'ios-install' | 'denied' | null>(null)
 
   useEffect(() => {
     if (!open) return undefined
@@ -131,6 +141,46 @@ export function NotificationCenter({
           </>
         )}
       </div>
+
+      {pushState.needsIosInstall ? (
+        <div className="notification-center__push">
+          <strong>Nhận thông báo trên iPhone</strong>
+          <p>Đưa ShiftHuế ra Màn hình chính để nhận nhắc ca kể cả khi Safari đang đóng.</p>
+          <button type="button" onClick={() => setPushHelp((current) => current === 'ios-install' ? null : 'ios-install')}>
+            Xem cách thêm
+          </button>
+          {pushHelp === 'ios-install' ? (
+            <p className="notification-center__push-help">
+              Safari → Chia sẻ → Thêm vào Màn hình chính → mở ShiftHuế từ biểu tượng vừa thêm.
+            </p>
+          ) : null}
+        </div>
+      ) : pushState.supported && pushState.permission === 'granted' ? (
+        <div className="notification-center__push notification-center__push--enabled">
+          <span className="notification-center__push-dot" aria-hidden="true" />
+          <strong>Thông báo quan trọng đang bật</strong>
+        </div>
+      ) : pushState.supported && pushState.permission === 'denied' ? (
+        <div className="notification-center__push">
+          <strong>Thông báo trình duyệt đang bị tắt.</strong>
+          <button type="button" onClick={() => setPushHelp((current) => current === 'denied' ? null : 'denied')}>
+            Xem cách bật lại
+          </button>
+          {pushHelp === 'denied' ? (
+            <p className="notification-center__push-help">
+              Mở cài đặt trang web của trình duyệt và cho phép thông báo cho ShiftHuế, sau đó mở lại trang.
+            </p>
+          ) : null}
+        </div>
+      ) : pushState.supported && pushState.permission === 'default' ? (
+        <div className="notification-center__push">
+          <strong>Nhận thay đổi quan trọng về ca</strong>
+          <button type="button" onClick={onEnablePush} disabled={pushBusy}>
+            {pushBusy ? 'Đang bật…' : 'Bật thông báo'}
+          </button>
+          {pushErrorMessage ? <p className="notification-center__push-error">{pushErrorMessage}</p> : null}
+        </div>
+      ) : null}
     </div>
   )
 }

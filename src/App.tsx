@@ -20,6 +20,7 @@ import { CancellationModal } from './components/CancellationModal.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
 import { NotificationBell } from './components/NotificationBell.tsx'
 import { NotificationCenter } from './components/NotificationCenter.tsx'
+import { PushPrompt } from './components/PushPrompt.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
 import { ReviewModal } from './components/ReviewModal.tsx'
@@ -179,7 +180,15 @@ import {
   jobTypeLabels,
 } from './domain/presentation.ts'
 import { useAppNavigation } from './hooks/useAppNavigation.ts'
-import { registerShiftHueServiceWorker } from './lib/pushNotifications.ts'
+import {
+  disablePushForCurrentBrowser,
+  enablePushForCurrentBrowser,
+  getPushPlatformState,
+  isPushPromptSnoozed,
+  refreshGrantedPushSubscription,
+  registerShiftHueServiceWorker,
+  snoozePushPrompt,
+} from './lib/pushNotifications.ts'
 import { getSupabaseClient, type AppSession } from './lib/supabase.ts'
 
 type ShiftFilter = WorkerJobFilter
@@ -429,6 +438,10 @@ export function App() {
   const [notificationLoadingMore, setNotificationLoadingMore] = useState(false)
   const [notificationHasMore, setNotificationHasMore] = useState(false)
   const [notificationError, setNotificationError] = useState<string | null>(null)
+  const [pushPlatformState, setPushPlatformState] = useState(() => getPushPlatformState())
+  const [pushBusy, setPushBusy] = useState(false)
+  const [pushErrorMessage, setPushErrorMessage] = useState<string | null>(null)
+  const [pushPromptOpen, setPushPromptOpen] = useState(false)
   const [authReady, setAuthReady] = useState(false)
   const [feedLoading, setFeedLoading] = useState(true)
   const [myBookingsLoading, setMyBookingsLoading] = useState(false)
@@ -769,6 +782,18 @@ export function App() {
     }
   }, [])
 
+  const maybeShowPushPrompt = useCallback(() => {
+    const userId = session?.user.id
+    if (!userId || isPushPromptSnoozed(userId)) return
+
+    const state = getPushPlatformState()
+    setPushPlatformState(state)
+    if (!state.supported || state.needsIosInstall || state.permission !== 'default') return
+
+    setPushErrorMessage(null)
+    setPushPromptOpen(true)
+  }, [session?.user.id])
+
   useEffect(() => {
     void registerShiftHueServiceWorker().catch(() => {
       // Push support is optional; core ShiftHuế flows must remain available.
@@ -828,6 +853,33 @@ export function App() {
       window.removeEventListener('focus', refreshWhenVisible)
     }
   }, [refreshNotificationUnreadCount, session?.user.id])
+
+  useEffect(() => {
+    const state = getPushPlatformState()
+    setPushPlatformState(state)
+    setPushPromptOpen(false)
+    setPushErrorMessage(null)
+
+    if (!session) return undefined
+
+    const publicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY?.trim()
+    if (!publicKey || !state.supported || state.needsIosInstall || state.permission !== 'granted') {
+      return undefined
+    }
+
+    let active = true
+    void refreshGrantedPushSubscription(publicKey)
+      .then(() => {
+        if (active) setPushPlatformState(getPushPlatformState())
+      })
+      .catch(() => {
+        // Existing permission can remain granted even if subscription refresh is temporarily unavailable.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [session?.user.id])
 
   useEffect(() => {
     if (!session || !('serviceWorker' in navigator)) return undefined
@@ -1249,6 +1301,7 @@ export function App() {
     try {
       await bookShift(item.shift.id)
       await Promise.all([refreshFeed(), refreshMyBookings()])
+      maybeShowPushPrompt()
       setBookingItem(null)
     } catch (error) {
       if (isPhoneVerificationRequiredError(error)) {
@@ -1522,6 +1575,7 @@ export function App() {
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
       ])
+      if (publish) maybeShowPushPrompt()
       replace(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
     } catch (error) {
       setBusinessShiftEditorError(getBusinessErrorMessage(error))
@@ -1559,6 +1613,7 @@ export function App() {
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
       ])
+      maybeShowPushPrompt()
     } catch (error) {
       setBusinessShiftPublishError(getBusinessErrorMessage(error))
     } finally {
@@ -1741,11 +1796,58 @@ export function App() {
       return
     }
 
+    setPushPlatformState(getPushPlatformState())
+    setPushErrorMessage(null)
     setNotificationOpen(true)
     void Promise.all([
       refreshNotificationFirstPage(),
       refreshNotificationUnreadCount(),
     ])
+  }
+
+  async function handleEnablePush() {
+    const publicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY?.trim()
+    if (!publicKey) {
+      setPushErrorMessage('Thông báo trình duyệt chưa sẵn sàng lúc này.')
+      return
+    }
+
+    setPushBusy(true)
+    setPushErrorMessage(null)
+    try {
+      const result = await enablePushForCurrentBrowser(publicKey)
+      const state = getPushPlatformState()
+      setPushPlatformState(state)
+
+      if (result.ok) {
+        setPushPromptOpen(false)
+        return
+      }
+
+      if (result.code === 'IOS_INSTALL_REQUIRED') {
+        setPushPromptOpen(false)
+        setNotificationOpen(true)
+        return
+      }
+
+      if (result.code === 'PERMISSION_DENIED') {
+        setPushPromptOpen(false)
+        setPushErrorMessage('Trình duyệt đang tắt quyền thông báo cho ShiftHuế.')
+        return
+      }
+
+      setPushErrorMessage('Trình duyệt này chưa hỗ trợ thông báo đẩy.')
+    } catch {
+      setPushErrorMessage('Chưa bật được thông báo. Vui lòng thử lại.')
+    } finally {
+      setPushBusy(false)
+    }
+  }
+
+  function handlePushLater() {
+    if (session?.user.id) snoozePushPrompt(session.user.id)
+    setPushPromptOpen(false)
+    setPushErrorMessage(null)
   }
 
   async function handleLoadMoreNotifications() {
@@ -1812,6 +1914,7 @@ export function App() {
 
   async function handleSignOut() {
     try {
+      await disablePushForCurrentBrowser().catch(() => false)
       await getSupabaseClient().auth.signOut()
     } finally {
       setSession(null)
@@ -1854,6 +1957,10 @@ export function App() {
       setNotificationLoadingMore(false)
       setNotificationHasMore(false)
       setNotificationError(null)
+      setPushPlatformState(getPushPlatformState())
+      setPushBusy(false)
+      setPushErrorMessage(null)
+      setPushPromptOpen(false)
       replace('/')
     }
   }
@@ -1911,6 +2018,9 @@ export function App() {
                   loadingMore={notificationLoadingMore}
                   hasMore={notificationHasMore}
                   errorMessage={notificationError}
+                  pushState={pushPlatformState}
+                  pushBusy={pushBusy}
+                  pushErrorMessage={pushErrorMessage}
                   onClose={() => setNotificationOpen(false)}
                   onMarkAllRead={() => void handleMarkAllNotificationsRead()}
                   onOpenItem={(item) => void handleOpenNotification(item)}
@@ -1919,6 +2029,7 @@ export function App() {
                     refreshNotificationFirstPage(),
                     refreshNotificationUnreadCount(),
                   ])}
+                  onEnablePush={() => void handleEnablePush()}
                 />
               </div>
               <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
@@ -1933,6 +2044,14 @@ export function App() {
           )}
         </div>
       </header>
+
+      <PushPrompt
+        open={Boolean(session) && pushPromptOpen}
+        busy={pushBusy}
+        errorMessage={pushErrorMessage}
+        onEnable={() => void handleEnablePush()}
+        onLater={handlePushLater}
+      />
 
       {route.kind === 'feed' ? (
         <ShiftFeed

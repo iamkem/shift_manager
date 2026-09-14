@@ -48,3 +48,27 @@ export async function markAllNotificationsRead() {
   const { error } = await getSupabaseClient().rpc('mark_all_notifications_read')
   if (error) throw new Error(error.message)
 }
+
+export interface PushSubscriptionInput {
+  endpoint: string
+  p256dh: string
+  auth: string
+  expirationTime?: string
+}
+
+export async function registerPushSubscription(input: PushSubscriptionInput) {
+  const { error } = await getSupabaseClient().rpc('register_push_subscription', {
+    p_endpoint: input.endpoint,
+    p_p256dh: input.p256dh,
+    p_auth: input.auth,
+    p_expiration_time: input.expirationTime ?? null,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function disablePushSubscription(endpoint: string) {
+  const { error } = await getSupabaseClient().rpc('disable_push_subscription', {
+    p_endpoint: endpoint,
+  })
+  if (error) throw new Error(error.message)
+}

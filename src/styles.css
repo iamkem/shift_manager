@@ -1297,6 +1297,125 @@ input:focus-visible {
   border-top: 1px solid var(--line);
 }
 
+.notification-center__push {
+  display: grid;
+  gap: 7px;
+  padding: 13px 18px 15px;
+  border-top: 1px solid var(--line);
+  background: #fbfcf9;
+}
+
+.notification-center__push strong {
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.notification-center__push p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.notification-center__push button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.notification-center__push button:disabled {
+  color: #9ca49f;
+  cursor: default;
+}
+
+.notification-center__push--enabled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-center__push-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #4d9a63;
+  box-shadow: 0 0 0 4px rgba(77, 154, 99, 0.12);
+}
+
+.notification-center__push-help {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.notification-center__push-error {
+  color: #984d3d !important;
+  font-weight: 700;
+}
+
+.push-prompt {
+  position: fixed;
+  z-index: 85;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  width: min(390px, calc(100vw - 32px));
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 22px 60px rgba(24, 37, 31, 0.18);
+}
+
+.push-prompt__copy {
+  display: grid;
+  gap: 6px;
+}
+
+.push-prompt__copy strong {
+  font-size: 0.94rem;
+}
+
+.push-prompt__copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.push-prompt__copy .push-prompt__error {
+  color: #984d3d;
+  font-weight: 700;
+}
+
+.push-prompt__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.push-prompt__later {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.push-prompt__later:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .topbar-link,
 .account-button,
 .secondary-button {
