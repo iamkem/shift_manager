@@ -31,11 +31,10 @@ test('notification center supports retry and pagination without marking on open'
   assert.match(app, /window\.setInterval[\s\S]{0,300}60_000/)
 })
 
-test('unsupported push state exposes a small diagnostic instead of disappearing', () => {
-  assert.match(center, /Chưa thể bật thông báo trên thiết bị này/)
-  assert.match(center, /Service Worker/)
-  assert.match(center, /Notifications/)
-  assert.match(center, /Push API/)
+test('unsupported iOS Home Screen push uses user-facing copy without technical diagnostics', () => {
+  assert.match(center, /Thiết bị này chưa hỗ trợ thông báo ngoài ứng dụng/)
+  assert.match(center, /pushState\.isIos && pushState\.standalone/)
+  assert.doesNotMatch(center, /Kiểm tra Web Push|Service Worker|Push API/)
 })
 
 test('notification requests cannot write stale account results after session changes', () => {

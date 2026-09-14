@@ -180,14 +180,12 @@ export function NotificationCenter({
           </button>
           {pushErrorMessage ? <p className="notification-center__push-error">{pushErrorMessage}</p> : null}
         </div>
-      ) : (
+      ) : pushState.isIos && pushState.standalone ? (
         <div className="notification-center__push">
-          <strong>Chưa thể bật thông báo trên thiết bị này</strong>
-          <p className="notification-center__push-help">
-            Kiểm tra Web Push: Service Worker {pushState.hasServiceWorker ? '✓' : '✕'} · Notifications {pushState.hasNotification ? '✓' : '✕'} · Push API {pushState.hasPushManager ? '✓' : '✕'} · Home Screen {pushState.standalone ? '✓' : '✕'} · iOS {pushState.isIos ? '✓' : '✕'}
-          </p>
+          <strong>Thiết bị này chưa hỗ trợ thông báo ngoài ứng dụng</strong>
+          <p>Bạn vẫn có thể xem đầy đủ thông báo trong ShiftHuế.</p>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
