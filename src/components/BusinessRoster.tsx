@@ -13,6 +13,10 @@ interface BusinessRosterProps {
   errorMessage: string | null
   onBack: () => void
   onEdit: () => void
+  canPublish: boolean
+  publishing: boolean
+  publishError: string | null
+  onPublish: () => void
   onComplete: (item: BusinessRosterItem) => void
   canMarkNoShow: boolean
   onMarkNoShow: (item: BusinessRosterItem) => void
@@ -38,6 +42,10 @@ export function BusinessRoster({
   errorMessage,
   onBack,
   onEdit,
+  canPublish,
+  publishing,
+  publishError,
+  onPublish,
   onComplete,
   canMarkNoShow,
   onMarkNoShow,
@@ -54,10 +62,13 @@ export function BusinessRoster({
     return () => window.clearInterval(intervalId)
   }, [])
 
-  const canEdit = (
-    ['draft', 'open', 'filled'].includes(shift.shift.status)
-    && new Date(shift.shift.startsAt).getTime() > now.getTime()
+  const startsInFuture = new Date(shift.shift.startsAt).getTime() > now.getTime()
+  const isDraft = shift.shift.status === 'draft'
+  const canEdit = isDraft || (
+    ['open', 'filled'].includes(shift.shift.status)
+    && startsInFuture
   )
+  const canPublishDraft = isDraft && canPublish
   const canCancel = getBusinessCancellationState({ shift: shift.shift, now }).allowed
 
   return (
@@ -85,13 +96,28 @@ export function BusinessRoster({
               </button>
             ) : null}
             {canEdit ? (
-              <button className="secondary-button" type="button" onClick={onEdit}>
+              <button className="secondary-button" type="button" onClick={onEdit} disabled={publishing}>
                 Chỉnh sửa ca
+              </button>
+            ) : null}
+            {canPublishDraft ? (
+              <button
+                className="primary-button"
+                type="button"
+                onClick={onPublish}
+                disabled={publishing || !startsInFuture}
+              >
+                {publishing ? 'Đang đăng…' : 'Đăng ca'}
               </button>
             ) : null}
           </div>
         </div>
       </section>
+
+      {publishError ? <p className="form-message form-message--error">{publishError}</p> : null}
+      {canPublishDraft && !startsInFuture ? (
+        <p className="form-message">Ca đã qua giờ bắt đầu. Chỉnh sửa thời gian trước khi đăng ca.</p>
+      ) : null}
 
       <section className="business-roster-summary" aria-label="Tình trạng ca">
         <div><span>Đã đặt</span><strong>{shift.bookedWorkers}</strong></div>

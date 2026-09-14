@@ -26,10 +26,91 @@ export interface ShiftMutationInput {
   benefits: string[]
 }
 
+function padDatePart(part: number) {
+  return String(part).padStart(2, '0')
+}
+
+function formatLocalDate(date: Date) {
+  return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`
+}
+
 function formatDateTimeLocal(value: string) {
   const date = new Date(value)
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${formatLocalDate(date)}T${padDatePart(date.getHours())}:${padDatePart(date.getMinutes())}`
+}
+
+function nextLocalDate(value: string) {
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  date.setDate(date.getDate() + 1)
+  return formatLocalDate(date)
+}
+
+export function normalizeBusinessShiftTimeToHalfHour(value: string) {
+  const [hours, minutes] = value.split(':').map(Number)
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    return value
+  }
+  if (minutes === 0 || minutes === 30) return value
+
+  const roundedMinutes = Math.min(23 * 60 + 30, Math.max(0, Math.round((hours * 60 + minutes) / 30) * 30))
+  return `${padDatePart(Math.floor(roundedMinutes / 60))}:${padDatePart(roundedMinutes % 60)}`
+}
+
+export function composeBusinessShiftSchedule(
+  date: string,
+  startTime: string,
+  endTime: string,
+): Pick<BusinessShiftFormValues, 'startsAtLocal' | 'endsAtLocal'> {
+  if (!date || !startTime || !endTime) {
+    return {
+      startsAtLocal: date && startTime ? `${date}T${startTime}` : '',
+      endsAtLocal: '',
+    }
+  }
+
+  const endsNextDay = endTime <= startTime
+  return {
+    startsAtLocal: `${date}T${startTime}`,
+    endsAtLocal: `${endsNextDay ? nextLocalDate(date) : date}T${endTime}`,
+  }
+}
+
+export function splitBusinessShiftSchedule(startsAtLocal: string, endsAtLocal: string) {
+  const [date = '', startTime = ''] = startsAtLocal.split('T')
+  const [endDate = '', endTime = ''] = endsAtLocal.split('T')
+
+  return {
+    date,
+    startTime: startTime.slice(0, 5),
+    endTime: endTime.slice(0, 5),
+    endsNextDay: Boolean(date && endDate && endDate !== date),
+  }
+}
+
+export function formatBusinessShiftDuration(startsAtLocal: string, endsAtLocal: string) {
+  if (!startsAtLocal || !endsAtLocal) return ''
+
+  const startsAt = new Date(startsAtLocal)
+  const endsAt = new Date(endsAtLocal)
+  const durationMinutes = Math.round((endsAt.getTime() - startsAt.getTime()) / 60_000)
+  if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) return ''
+
+  const hours = Math.floor(durationMinutes / 60)
+  const minutes = durationMinutes % 60
+  if (hours && minutes) return `${hours} giờ ${minutes} phút`
+  if (hours) return `${hours} giờ`
+  return `${minutes} phút`
+}
+
+export function normalizeBusinessIntegerInput(value: string) {
+  return value.replace(/\D/g, '')
+}
+
+export function formatBusinessPayInput(value: string) {
+  const digits = normalizeBusinessIntegerInput(value)
+  if (!digits) return ''
+  return Number(digits).toLocaleString('vi-VN')
 }
 
 export function shiftToBusinessShiftFormValues(shift: Shift): BusinessShiftFormValues {

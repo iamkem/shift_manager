@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { BusinessShiftSchedulePicker } from './BusinessShiftSchedulePicker.tsx'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCapabilities } from '../domain/businessOnboarding.ts'
 import {
+  formatBusinessPayInput,
   getBusinessShiftFormError,
+  normalizeBusinessIntegerInput,
   shiftToBusinessShiftFormValues,
   type BusinessShiftFormValues,
 } from '../domain/businessShiftForm.ts'
@@ -97,20 +100,22 @@ export function BusinessShiftEditor({
     <main className="page-container business-editor-page">
       <button className="back-button" type="button" onClick={onBack} disabled={isSubmitting}>
         <span aria-hidden="true">←</span>
-        {shift ? 'Danh sách người làm' : 'Nơi làm việc'}
+        {shift ? 'Chi tiết ca' : 'Nơi làm việc'}
       </button>
 
       <section className="business-editor-heading">
         <div>
           <p className="eyebrow">{shift ? 'Chỉnh sửa ca' : 'Tạo ca mới'}</p>
-          <h1>{shift ? shift.shift.title : 'Đăng một ca làm'}</h1>
+          <div className="business-editor-title-row">
+            <h1>{shift ? shift.shift.title : 'Đăng một ca làm'}</h1>
+            {shift ? (
+              <span className={`business-shift-status business-shift-status--${shift.shift.status}`}>
+                {shift.shift.status === 'draft' ? 'Bản nháp' : isPublished ? 'Đã đăng' : 'Đã khóa'}
+              </span>
+            ) : null}
+          </div>
           <p>{membership.business.name} · {membership.business.address}</p>
         </div>
-        {shift ? (
-          <span className={`business-shift-status business-shift-status--${shift.shift.status}`}>
-            {shift.shift.status === 'draft' ? 'Bản nháp' : isPublished ? 'Đã đăng' : 'Đã khóa'}
-          </span>
-        ) : null}
       </section>
 
       {isLocked ? (
@@ -125,7 +130,7 @@ export function BusinessShiftEditor({
               <span>1</span>
               <div>
                 <h2>Công việc</h2>
-                <p>Giúp người làm hiểu rõ công việc trong ca.</p>
+                <p>Thông tin người làm sẽ thấy khi xem ca.</p>
               </div>
             </div>
 
@@ -157,7 +162,7 @@ export function BusinessShiftEditor({
               <label className="business-editor-field--full">
                 <span>Mô tả công việc</span>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={values.description}
                   placeholder="Mô tả ngắn gọn các việc chính trong ca…"
                   onChange={(event) => updateField('description', event.target.value)}
@@ -172,38 +177,29 @@ export function BusinessShiftEditor({
               <span>2</span>
               <div>
                 <h2>Thời gian & tiền công</h2>
-                <p>Người tìm ca sẽ thấy các thông tin này trước khi đặt.</p>
               </div>
             </div>
 
-            <div className="business-editor-grid business-editor-grid--four">
-              <label>
-                <span>Bắt đầu</span>
-                <input
-                  type="datetime-local"
-                  value={values.startsAtLocal}
-                  onChange={(event) => updateField('startsAtLocal', event.target.value)}
-                  disabled={isSubmitting}
-                />
-              </label>
-              <label>
-                <span>Kết thúc</span>
-                <input
-                  type="datetime-local"
-                  value={values.endsAtLocal}
-                  onChange={(event) => updateField('endsAtLocal', event.target.value)}
-                  disabled={isSubmitting}
-                />
-              </label>
+            <BusinessShiftSchedulePicker
+              startsAtLocal={values.startsAtLocal}
+              endsAtLocal={values.endsAtLocal}
+              disabled={isSubmitting}
+              onChange={(startsAtLocal, endsAtLocal) => {
+                setValues((current) => ({ ...current, startsAtLocal, endsAtLocal }))
+                setValidationError(null)
+              }}
+            />
+
+            <div className="business-editor-grid business-editor-grid--payment">
               <label>
                 <span>Số người</span>
                 <input
-                  type="number"
-                  min="1"
-                  step="1"
+                  name="shift-slots"
+                  type="text"
                   inputMode="numeric"
+                  autoComplete="off"
                   value={values.slotsTotal}
-                  onChange={(event) => updateField('slotsTotal', event.target.value)}
+                  onChange={(event) => updateField('slotsTotal', normalizeBusinessIntegerInput(event.target.value))}
                   disabled={isSubmitting}
                 />
               </label>
@@ -211,13 +207,13 @@ export function BusinessShiftEditor({
                 <span>Tiền công / người</span>
                 <div className="business-money-input">
                   <input
-                    type="number"
-                    min="0"
-                    step="1000"
+                    name="shift-pay"
+                    type="text"
                     inputMode="numeric"
-                    value={values.payAmountVnd}
-                    placeholder="150000"
-                    onChange={(event) => updateField('payAmountVnd', event.target.value)}
+                    autoComplete="off"
+                    value={formatBusinessPayInput(values.payAmountVnd)}
+                    placeholder="Ví dụ: 150.000"
+                    onChange={(event) => updateField('payAmountVnd', normalizeBusinessIntegerInput(event.target.value))}
                     disabled={isSubmitting}
                   />
                   <span>đ</span>
@@ -231,7 +227,6 @@ export function BusinessShiftEditor({
               <span>3</span>
               <div>
                 <h2>Nơi làm & chuẩn bị</h2>
-                <p>Viết ngắn, cụ thể và đúng với ca thực tế.</p>
               </div>
             </div>
 
@@ -248,7 +243,7 @@ export function BusinessShiftEditor({
               <label>
                 <span>Cần chuẩn bị</span>
                 <textarea
-                  rows={5}
+                  rows={3}
                   value={values.requirementsText}
                   placeholder={'Mỗi dòng một ý\nVí dụ: Có mặt trước ca 10 phút'}
                   onChange={(event) => updateField('requirementsText', event.target.value)}
@@ -258,7 +253,7 @@ export function BusinessShiftEditor({
               <label>
                 <span>Quyền lợi trong ca</span>
                 <textarea
-                  rows={5}
+                  rows={3}
                   value={values.benefitsText}
                   placeholder={'Mỗi dòng một ý\nVí dụ: Có nước uống trong ca'}
                   onChange={(event) => updateField('benefitsText', event.target.value)}
@@ -274,13 +269,13 @@ export function BusinessShiftEditor({
 
           <div className="business-editor-actions">
             <div>
-              <strong>{isPublished ? 'Ca đang được hiển thị' : 'Ca chưa được hiển thị'}</strong>
+              <strong>{isPublished ? 'Ca đang hiển thị' : 'Bản nháp'}</strong>
               <span>
                 {isPublished
-                  ? 'Lưu thay đổi sẽ cập nhật thông tin ca đang đăng.'
+                  ? 'Lưu để cập nhật thông tin ca.'
                   : capabilities.canPublish
-                    ? 'Lưu nháp để hoàn thiện sau, hoặc đăng ca khi đã sẵn sàng.'
-                    : 'Chờ ShiftHuế xác minh để đăng ca. Bạn vẫn có thể lưu nháp.'}
+                    ? 'Ca chưa hiển thị với người tìm ca.'
+                    : 'Bạn có thể lưu nháp trong khi chờ xác minh.'}
               </span>
             </div>
             <div className="business-editor-actions__buttons">

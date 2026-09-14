@@ -1886,9 +1886,12 @@ input:focus-visible {
   padding: 30px 0 72px;
 }
 
-.business-roster-page,
-.business-editor-page {
+.business-roster-page {
   padding: 38px 0 88px;
+}
+
+.business-editor-page {
+  padding: 28px 0 112px;
 }
 
 .business-heading,
@@ -2424,50 +2427,55 @@ input:focus-visible {
 }
 
 .business-editor-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 12px 0 28px;
+  padding: 8px 0 20px;
   border-bottom: 1px solid #dde2dc;
 }
 
+.business-editor-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
 .business-editor-heading h1 {
-  margin: 7px 0 0;
-  font-size: clamp(2.25rem, 7vw, 4.6rem);
-  line-height: 0.98;
-  letter-spacing: -0.055em;
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
 }
 
 .business-editor-heading p:last-child {
-  margin: 13px 0 0;
+  margin: 9px 0 0;
   color: #69756e;
 }
 
 .business-editor-form {
   display: grid;
-  gap: 18px;
-  margin-top: 24px;
+  gap: 14px;
+  margin-top: 18px;
 }
 
 .business-editor-section {
-  padding: 24px;
+  padding: 20px;
   border: 1px solid #dce2dc;
-  border-radius: 20px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.72);
 }
 
 .business-editor-section__heading {
   display: flex;
   align-items: flex-start;
-  gap: 13px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .business-editor-section__heading > span {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 10px;
@@ -2492,11 +2500,16 @@ input:focus-visible {
 .business-editor-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
 
 .business-editor-grid--four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.business-editor-grid--payment {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 14px;
 }
 
 .business-editor-grid label {
@@ -2527,13 +2540,13 @@ input:focus-visible {
 
 .business-editor-grid input,
 .business-editor-grid select {
-  min-height: 48px;
+  min-height: 46px;
   padding: 0 13px;
 }
 
 .business-editor-grid textarea {
-  min-height: 118px;
-  padding: 12px 13px;
+  min-height: 94px;
+  padding: 11px 13px;
   resize: vertical;
   line-height: 1.55;
 }
@@ -2559,6 +2572,321 @@ input:focus-visible {
   grid-column: 1 / -1;
 }
 
+.business-schedule-picker {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e0e5df;
+  border-radius: 15px;
+  background: #fbfcf9;
+}
+
+.business-schedule-date {
+  display: grid;
+  gap: 8px;
+}
+
+.business-schedule-label,
+.business-schedule-time-row label > span {
+  color: #405149;
+  font-size: 0.8rem;
+  font-weight: 760;
+}
+
+.business-calendar {
+  position: relative;
+  width: min(360px, 100%);
+}
+
+.business-calendar-trigger {
+  display: grid;
+  width: 100%;
+  min-height: 46px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid #d4dbd4;
+  border-radius: 12px;
+  background: #fff;
+  color: #35483e;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 760;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  touch-action: manipulation;
+}
+
+.business-calendar-trigger span {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.business-calendar-trigger svg {
+  flex: 0 0 auto;
+}
+
+.business-calendar-trigger:hover:not(:disabled) {
+  border-color: #b7c7b8;
+  background: #f8faf6;
+}
+
+.business-calendar-trigger:focus-visible,
+.business-daypicker-nav-button:focus-visible,
+.business-daypicker-day-button:focus-visible,
+.business-daypicker-shortcut:focus-visible,
+.business-schedule-time-row select:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(31, 90, 61, 0.1);
+}
+
+.business-calendar-trigger:focus-visible,
+.business-schedule-time-row select:focus-visible {
+  border-color: #98ad9d;
+}
+
+.business-calendar-trigger:disabled,
+.business-schedule-time-row select:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.business-calendar-popover {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 336px;
+  padding: 14px;
+  border: 1px solid #d8dfd8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(27, 39, 32, 0.16);
+}
+
+.business-daypicker {
+  position: relative;
+  width: 100%;
+  color: #34483d;
+}
+
+.business-daypicker-months,
+.business-daypicker-month {
+  width: 100%;
+}
+
+.business-daypicker-caption {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 42px;
+}
+
+.business-daypicker-caption-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.business-daypicker-nav {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.business-daypicker-nav-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #64736b;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.business-daypicker-nav-button:hover:not([aria-disabled='true']) {
+  background: var(--surface-soft);
+  color: var(--green-dark);
+}
+
+.business-daypicker-nav-button[aria-disabled='true'] {
+  color: #c2c8c3;
+  cursor: default;
+}
+
+.business-daypicker-chevron {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.business-daypicker-grid {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.business-daypicker-weekday {
+  height: 26px;
+  color: #89948e;
+  font-size: 0.68rem;
+  font-weight: 720;
+  text-align: center;
+}
+
+.business-daypicker-day {
+  height: 36px;
+  padding: 0;
+  text-align: center;
+}
+
+.business-daypicker-day-button {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #41534a;
+  font: inherit;
+  font-size: 0.77rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.business-daypicker-day-button:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--green-dark);
+}
+
+.business-daypicker-day--today .business-daypicker-day-button {
+  border-color: #c5d1c6;
+  color: var(--green-dark);
+  font-weight: 800;
+}
+
+.business-daypicker-day--selected .business-daypicker-day-button {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+  font-weight: 800;
+}
+
+.business-daypicker-day--disabled .business-daypicker-day-button {
+  color: #c0c7c2;
+  cursor: not-allowed;
+}
+
+.business-daypicker-day--outside {
+  visibility: hidden;
+}
+
+.business-daypicker-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0eb;
+}
+
+.business-daypicker-shortcut {
+  min-height: 38px;
+  border: 1px solid #d8ded8;
+  border-radius: 10px;
+  background: #fff;
+  color: #56655d;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.business-daypicker-shortcut:hover,
+.business-daypicker-shortcut--active {
+  border-color: #b8c9ba;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.business-schedule-time-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) auto minmax(160px, 240px) minmax(100px, 130px);
+  align-items: end;
+  justify-content: start;
+  gap: 10px;
+}
+
+.business-schedule-time-row label {
+  display: grid;
+  gap: 7px;
+}
+
+.business-schedule-time-row select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #d4dbd4;
+  border-radius: 12px;
+  background-color: #fff;
+  color: #223129;
+  font: inherit;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 680;
+}
+
+.business-schedule-arrow {
+  display: grid;
+  min-height: 46px;
+  place-items: center;
+  color: #87928b;
+  font-size: 1rem;
+}
+
+.business-schedule-summary {
+  display: grid;
+  min-height: 46px;
+  align-content: center;
+  gap: 2px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: #eef3ed;
+}
+
+.business-schedule-summary strong {
+  color: #344a3e;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.business-schedule-summary span {
+  color: #728078;
+  font-size: 0.68rem;
+}
+
+.business-schedule-warning {
+  margin: -2px 0 0;
+  color: #8a5b2d;
+  font-size: 0.76rem;
+  font-weight: 680;
+}
+
 .business-money-input {
   position: relative;
 }
@@ -2577,18 +2905,16 @@ input:focus-visible {
 }
 
 .business-editor-actions {
-  position: sticky;
-  z-index: 15;
-  bottom: 12px;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 16px 18px;
+  gap: 18px;
+  padding: 12px 14px;
   border: 1px solid #d8dfd8;
-  border-radius: 17px;
-  background: rgba(250, 251, 247, 0.95);
-  box-shadow: 0 16px 44px rgba(27, 39, 32, 0.11);
+  border-radius: 15px;
+  background: rgba(250, 251, 247, 0.96);
+  box-shadow: 0 12px 34px rgba(27, 39, 32, 0.1);
   backdrop-filter: blur(12px);
 }
 
@@ -2610,7 +2936,12 @@ input:focus-visible {
 .business-editor-actions__buttons {
   display: flex;
   flex: 0 0 auto;
-  gap: 9px;
+  gap: 8px;
+}
+
+.business-editor-actions__buttons .primary-button,
+.business-editor-actions__buttons .secondary-button {
+  min-height: 44px;
 }
 
 .business-editor-locked {
@@ -2920,8 +3251,33 @@ input:focus-visible {
   }
 
   .business-editor-grid,
-  .business-editor-grid--four {
+  .business-editor-grid--four,
+  .business-editor-grid--payment {
     grid-template-columns: 1fr;
+  }
+
+  .business-schedule-picker {
+    padding: 14px;
+  }
+
+  .business-calendar {
+    width: 100%;
+  }
+
+  .business-calendar-trigger {
+    width: 100%;
+  }
+
+  .business-calendar-popover {
+    width: min(336px, calc(100vw - 56px));
+  }
+
+  .business-schedule-time-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .business-schedule-summary {
+    grid-column: 1 / -1;
   }
 
   .business-editor-field--wide,
@@ -2930,6 +3286,8 @@ input:focus-visible {
   }
 
   .business-editor-actions {
+    position: sticky;
+    z-index: 15;
     bottom: 8px;
     align-items: stretch;
     flex-direction: column;

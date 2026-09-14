@@ -448,6 +448,8 @@ export function App() {
   const [businessCancellationError, setBusinessCancellationError] = useState<string | null>(null)
   const [businessShiftEditorSubmitting, setBusinessShiftEditorSubmitting] = useState(false)
   const [businessShiftEditorError, setBusinessShiftEditorError] = useState<string | null>(null)
+  const [businessShiftPublishing, setBusinessShiftPublishing] = useState(false)
+  const [businessShiftPublishError, setBusinessShiftPublishError] = useState<string | null>(null)
   const [incomingBusinessInvites, setIncomingBusinessInvites] = useState<BusinessIncomingInvite[]>([])
   const [incomingBusinessInvitesLoading, setIncomingBusinessInvitesLoading] = useState(false)
   const [incomingBusinessInvitesError, setIncomingBusinessInvitesError] = useState<string | null>(null)
@@ -1418,6 +1420,42 @@ export function App() {
     }
   }
 
+  async function handlePublishBusinessShift(shift: BusinessShiftSummary) {
+    if (!currentBusinessId) return
+
+    setBusinessShiftPublishing(true)
+    setBusinessShiftPublishError(null)
+
+    try {
+      await saveBusinessShift({
+        businessId: currentBusinessId,
+        shiftId: shift.shift.id,
+        input: {
+          jobType: shift.shift.jobType,
+          title: shift.shift.title,
+          description: shift.shift.description,
+          startsAt: shift.shift.startsAt,
+          endsAt: shift.shift.endsAt,
+          slotsTotal: shift.shift.slotsTotal,
+          payAmountVnd: shift.shift.payAmountVnd,
+          address: shift.shift.address,
+          requirements: shift.shift.requirements,
+          benefits: shift.shift.benefits,
+        },
+        publish: true,
+      })
+
+      await Promise.all([
+        refreshBusinessShifts(currentBusinessId),
+        refreshFeed(),
+      ])
+    } catch (error) {
+      setBusinessShiftPublishError(getBusinessErrorMessage(error))
+    } finally {
+      setBusinessShiftPublishing(false)
+    }
+  }
+
   async function handleUploadBusinessVerificationEvidence(
     kind: VerificationEvidenceKind,
     file: File,
@@ -1857,6 +1895,7 @@ export function App() {
               if (currentBusinessId) replace(buildBusinessDashboardUrl(currentBusinessId, tab))
             }}
             onOpenShift={(shiftId) => {
+              setBusinessShiftPublishError(null)
               if (currentBusinessId) navigate(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
             }}
             onCreateShift={() => {
@@ -2014,8 +2053,13 @@ export function App() {
             onEdit={() => {
               if (!currentBusinessId) return
               setBusinessShiftEditorError(null)
+              setBusinessShiftPublishError(null)
               navigate(buildBusinessShiftEditUrl(currentBusinessId, businessRosterShiftId, businessRouteTab))
             }}
+            canPublish={Boolean(selectedBusinessCapabilities?.canPublish)}
+            publishing={businessShiftPublishing}
+            publishError={businessShiftPublishError}
+            onPublish={() => void handlePublishBusinessShift(selectedBusinessShift)}
             onComplete={handleBusinessCompletionRequest}
             canMarkNoShow={Boolean(selectedBusinessCapabilities?.canOperate)}
             onMarkNoShow={handleBusinessNoShowRequest}
