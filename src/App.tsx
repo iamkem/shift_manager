@@ -18,6 +18,8 @@ import { BusinessVerificationForm } from './components/BusinessVerificationForm.
 import { BusinessVerificationPanel } from './components/BusinessVerificationPanel.tsx'
 import { CancellationModal } from './components/CancellationModal.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
+import { NotificationBell } from './components/NotificationBell.tsx'
+import { NotificationCenter } from './components/NotificationCenter.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
 import { ReviewModal } from './components/ReviewModal.tsx'
@@ -36,6 +38,12 @@ import {
   type BusinessShiftSummary,
 } from './data/businessData.ts'
 import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
+import {
+  fetchMyNotifications,
+  fetchUnreadNotificationCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from './data/notificationData.ts'
 import {
   createAdminEvidencePreview,
   createAdminVerificationFlag,
@@ -128,6 +136,7 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { ShiftBooking } from './domain/models.ts'
+import type { AppNotification } from './domain/notifications.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
   buildAdminCaseUrl,
@@ -183,6 +192,7 @@ interface TrustTarget {
 }
 
 const WORKER_FEED_PAGE_SIZE = 8
+const NOTIFICATION_PAGE_SIZE = 50
 
 const filters: Array<{ value: ShiftFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
@@ -407,9 +417,17 @@ export function App() {
   } = useAppNavigation()
   const activeTopbarSection = getActiveTopbarSection(route)
   const analyticsRouteKeyRef = useRef<string | null>(null)
+  const notificationUserIdRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
   const [session, setSession] = useState<AppSession | null>(null)
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [notificationUnreadCount, setNotificationUnreadCount] = useState(0)
+  const [notificationOpen, setNotificationOpen] = useState(false)
+  const [notificationLoading, setNotificationLoading] = useState(false)
+  const [notificationLoadingMore, setNotificationLoadingMore] = useState(false)
+  const [notificationHasMore, setNotificationHasMore] = useState(false)
+  const [notificationError, setNotificationError] = useState<string | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [feedLoading, setFeedLoading] = useState(true)
   const [myBookingsLoading, setMyBookingsLoading] = useState(false)
@@ -716,6 +734,40 @@ export function App() {
     }
   }, [])
 
+  const refreshNotificationUnreadCount = useCallback(async () => {
+    const requestUserId = notificationUserIdRef.current
+    if (!requestUserId) return null
+
+    try {
+      const count = await fetchUnreadNotificationCount()
+      if (notificationUserIdRef.current !== requestUserId) return null
+      setNotificationUnreadCount(Math.max(count, 0))
+      return count
+    } catch {
+      return null
+    }
+  }, [])
+
+  const refreshNotificationFirstPage = useCallback(async () => {
+    const requestUserId = notificationUserIdRef.current
+    if (!requestUserId) return
+
+    setNotificationLoading(true)
+    setNotificationError(null)
+    try {
+      const items = await fetchMyNotifications(50)
+      if (notificationUserIdRef.current !== requestUserId) return
+      setNotifications(items)
+      setNotificationHasMore(items.length === NOTIFICATION_PAGE_SIZE)
+    } catch {
+      if (notificationUserIdRef.current === requestUserId) {
+        setNotificationError('Chưa tải được thông báo. Vui lòng thử lại.')
+      }
+    } finally {
+      if (notificationUserIdRef.current === requestUserId) setNotificationLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     void refreshFeed()
 
@@ -740,6 +792,39 @@ export function App() {
 
     return () => subscription?.unsubscribe()
   }, [refreshFeed])
+
+  useEffect(() => {
+    notificationUserIdRef.current = session?.user.id ?? null
+
+    if (!session) {
+      setNotifications([])
+      setNotificationUnreadCount(0)
+      setNotificationOpen(false)
+      setNotificationLoading(false)
+      setNotificationLoadingMore(false)
+      setNotificationHasMore(false)
+      setNotificationError(null)
+      return undefined
+    }
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'hidden') return
+      void refreshNotificationUnreadCount()
+    }
+
+    refreshWhenVisible()
+    const intervalId = window.setInterval(refreshWhenVisible, 60_000)
+    window.addEventListener('focus', refreshWhenVisible)
+
+    return () => {
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshWhenVisible)
+    }
+  }, [refreshNotificationUnreadCount, session?.user.id])
+
+  useEffect(() => {
+    setNotificationOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     if (!session) return
@@ -1625,6 +1710,81 @@ export function App() {
     }
   }
 
+  function handleNotificationToggle() {
+    if (notificationOpen) {
+      setNotificationOpen(false)
+      return
+    }
+
+    setNotificationOpen(true)
+    void Promise.all([
+      refreshNotificationFirstPage(),
+      refreshNotificationUnreadCount(),
+    ])
+  }
+
+  async function handleLoadMoreNotifications() {
+    if (notificationLoadingMore || !notificationHasMore || notifications.length === 0) return
+
+    const requestUserId = notificationUserIdRef.current
+    if (!requestUserId) return
+
+    const lastItem = notifications[notifications.length - 1]
+    setNotificationLoadingMore(true)
+    setNotificationError(null)
+    try {
+      const nextItems = await fetchMyNotifications(50, lastItem.createdAt)
+      if (notificationUserIdRef.current !== requestUserId) return
+      setNotifications((current) => {
+        const existingIds = new Set(current.map((item) => item.id))
+        const unseenItems = nextItems.filter((item) => !existingIds.has(item.id))
+        return [...current, ...unseenItems]
+      })
+      setNotificationHasMore(nextItems.length === NOTIFICATION_PAGE_SIZE)
+    } catch {
+      if (notificationUserIdRef.current === requestUserId) {
+        setNotificationError('Chưa tải thêm được thông báo. Vui lòng thử lại.')
+      }
+    } finally {
+      if (notificationUserIdRef.current === requestUserId) setNotificationLoadingMore(false)
+    }
+  }
+
+  async function handleOpenNotification(item: AppNotification) {
+    setNotificationError(null)
+    try {
+      if (!item.readAt) {
+        await markNotificationRead(item.id)
+        const readAt = new Date().toISOString()
+        setNotifications((current) => current.map((candidate) => (
+          candidate.id === item.id ? { ...candidate, readAt } : candidate
+        )))
+        setNotificationUnreadCount((count) => Math.max(count - 1, 0))
+      }
+    } catch {
+      setNotificationError('Chưa cập nhật được trạng thái thông báo.')
+    }
+
+    setNotificationOpen(false)
+    navigate(item.actionUrl)
+  }
+
+  async function handleMarkAllNotificationsRead() {
+    if (notificationUnreadCount === 0) return
+
+    setNotificationError(null)
+    try {
+      await markAllNotificationsRead()
+      const readAt = new Date().toISOString()
+      setNotifications((current) => current.map((item) => (
+        item.readAt ? item : { ...item, readAt }
+      )))
+      setNotificationUnreadCount(0)
+    } catch {
+      setNotificationError('Chưa đánh dấu hết thông báo đã đọc. Vui lòng thử lại.')
+    }
+  }
+
   async function handleSignOut() {
     try {
       await getSupabaseClient().auth.signOut()
@@ -1662,6 +1822,13 @@ export function App() {
       setBusinessVerificationPreviewingId(null)
       setTrustReviewTarget(null)
       setTrustReportTarget(null)
+      setNotifications([])
+      setNotificationUnreadCount(0)
+      setNotificationOpen(false)
+      setNotificationLoading(false)
+      setNotificationLoadingMore(false)
+      setNotificationHasMore(false)
+      setNotificationError(null)
       replace('/')
     }
   }
@@ -1705,6 +1872,30 @@ export function App() {
                   Quản trị
                 </button>
               ) : null}
+              <div className="notification-shell">
+                <NotificationBell
+                  unreadCount={notificationUnreadCount}
+                  open={notificationOpen}
+                  onToggle={handleNotificationToggle}
+                />
+                <NotificationCenter
+                  open={notificationOpen}
+                  items={notifications}
+                  unreadCount={notificationUnreadCount}
+                  loading={notificationLoading}
+                  loadingMore={notificationLoadingMore}
+                  hasMore={notificationHasMore}
+                  errorMessage={notificationError}
+                  onClose={() => setNotificationOpen(false)}
+                  onMarkAllRead={() => void handleMarkAllNotificationsRead()}
+                  onOpenItem={(item) => void handleOpenNotification(item)}
+                  onLoadMore={() => void handleLoadMoreNotifications()}
+                  onRetry={() => void Promise.all([
+                    refreshNotificationFirstPage(),
+                    refreshNotificationUnreadCount(),
+                  ])}
+                />
+              </div>
               <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
                 <span>{session.user.email?.charAt(0).toUpperCase() ?? 'W'}</span>
                 <span className="account-button__label">Đăng xuất</span>
