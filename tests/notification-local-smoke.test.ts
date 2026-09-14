@@ -31,6 +31,7 @@ test('notification smoke fixture is transactional and covers approved semantics'
   assert.match(fixture, /mark_notification_read/i)
   assert.match(fixture, /get_my_unread_notification_count/i)
   assert.match(fixture, /register_push_subscription/i)
+  assert.match(fixture, /claim_due_push_jobs/i)
   assert.match(fixture, /push_jobs/i)
   assert.match(fixture, /raise exception/i)
 })

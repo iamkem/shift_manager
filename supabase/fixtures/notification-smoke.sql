@@ -402,6 +402,13 @@ begin
     raise exception 'SMOKE_IMPORTANT_NOTIFICATION_EXPECTED_ONE_JOB';
   end if;
 
+  select count(*)::integer into v_count
+  from public.claim_due_push_jobs(1)
+  where notification_id = v_important_notification;
+  if v_count <> 1 then
+    raise exception 'SMOKE_PUSH_JOB_MUST_BE_CLAIMABLE';
+  end if;
+
   perform set_config('request.jwt.claim.sub', v_owner::text, true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_owner::text, 'role', 'authenticated')::text, true);
   perform public.register_push_subscription(
