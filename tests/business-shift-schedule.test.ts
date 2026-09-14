@@ -30,6 +30,31 @@ test('business shift schedule composes same-day and overnight local datetimes', 
   })
 })
 
+test('choosing a work date before times preserves the selected date', () => {
+  const compose = (shiftForm as unknown as {
+    composeBusinessShiftSchedule?: (date: string, startTime: string, endTime: string) => ScheduleResult
+  }).composeBusinessShiftSchedule
+  const split = (shiftForm as unknown as {
+    splitBusinessShiftSchedule?: (startsAtLocal: string, endsAtLocal: string) => {
+      date: string
+      startTime: string
+      endTime: string
+      endsNextDay: boolean
+    }
+  }).splitBusinessShiftSchedule
+
+  assert.equal(typeof compose, 'function')
+  assert.equal(typeof split, 'function')
+  if (!compose || !split) return
+
+  const partial = compose('2026-09-20', '', '')
+  assert.deepEqual(partial, {
+    startsAtLocal: '2026-09-20T',
+    endsAtLocal: '',
+  })
+  assert.equal(split(partial.startsAtLocal, partial.endsAtLocal).date, '2026-09-20')
+})
+
 test('business shift schedule exposes date, time and duration for an existing overnight shift', () => {
   const split = (shiftForm as unknown as {
     splitBusinessShiftSchedule?: (startsAtLocal: string, endsAtLocal: string) => {

@@ -64,7 +64,7 @@ export function composeBusinessShiftSchedule(
 ): Pick<BusinessShiftFormValues, 'startsAtLocal' | 'endsAtLocal'> {
   if (!date || !startTime || !endTime) {
     return {
-      startsAtLocal: date && startTime ? `${date}T${startTime}` : '',
+      startsAtLocal: date ? `${date}T${startTime}` : '',
       endsAtLocal: '',
     }
   }
