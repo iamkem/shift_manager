@@ -53,6 +53,25 @@ test('platform detection treats iPhone browser as install-required before push',
   assert.equal(state.needsIosInstall, true)
 })
 
+test('platform detection permits installed iOS PWA even without global PushManager', () => {
+  const installedWithoutGlobalPushManager = resolvePushPlatformState({
+    hasServiceWorker: true,
+    hasPushManager: false,
+    hasNotification: true,
+    permission: 'default',
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    platform: 'iPhone',
+    maxTouchPoints: 5,
+    standaloneMedia: true,
+    navigatorStandalone: true,
+  })
+
+  assert.equal(installedWithoutGlobalPushManager.isIos, true)
+  assert.equal(installedWithoutGlobalPushManager.standalone, true)
+  assert.equal(installedWithoutGlobalPushManager.needsIosInstall, false)
+  assert.equal(installedWithoutGlobalPushManager.supported, true)
+})
+
 test('platform detection permits installed iPad PWA and identifies unsupported browsers', () => {
   const installed = resolvePushPlatformState({
     hasServiceWorker: true,

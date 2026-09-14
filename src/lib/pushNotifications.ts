@@ -29,7 +29,9 @@ export function resolvePushPlatformState(input: PushPlatformDetectionInput): Pus
   const touchMac = input.platform === 'MacIntel' && input.maxTouchPoints > 1
   const isIos = iphoneOrIpad || touchMac
   const standalone = input.standaloneMedia || input.navigatorStandalone
-  const supported = input.hasServiceWorker && input.hasPushManager && input.hasNotification
+  const supported = input.hasServiceWorker && input.hasNotification && (
+    input.hasPushManager || (isIos && standalone)
+  )
   return {
     supported,
     permission: input.hasNotification ? input.permission : 'unsupported',
@@ -125,6 +127,8 @@ async function ensurePushSubscription(publicKey: string) {
 
   const registration = await registerShiftHueServiceWorker()
   if (!registration) throw new Error('PUSH_UNSUPPORTED')
+
+  if (!('pushManager' in registration)) throw new Error('PUSH_UNSUPPORTED')
 
   let subscription = await registration.pushManager.getSubscription()
   if (!subscription) {
