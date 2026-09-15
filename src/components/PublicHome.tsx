@@ -4,11 +4,11 @@ import { ShiftBrowseSection, type ShiftBrowseCopy } from './ShiftBrowseSection.t
 
 const publicHomeBrowseCopy: ShiftBrowseCopy = {
   kicker: 'Ca làm tại Huế',
-  heading: 'Ca đang mở',
-  loading: 'Đang tải ca đang mở…',
+  heading: 'Ca đang cần người',
+  loading: 'Đang tải các ca đang cần người…',
   loadErrorHeading: 'Chưa tải được danh sách ca',
   loadErrorBody: 'Thử lại sau một chút nhé.',
-  marketplaceEmptyHeading: 'Chưa có ca nào đang mở',
+  marketplaceEmptyHeading: 'Hiện chưa có ca nào cần người',
   marketplaceEmptyBody: 'Bạn có thể quay lại sau để xem ca mới.',
   filteredEmptyHeading: 'Không có ca phù hợp với lựa chọn này',
   filteredEmptyBody: 'Thử xem loại công việc khác.',
@@ -42,20 +42,29 @@ export function PublicHome({
     <main className="page-container public-home">
       <section className="public-home__hero" aria-labelledby="public-home-title">
         <div>
-          <p className="eyebrow">Ca làm linh hoạt tại Huế</p>
+          <p className="eyebrow">Tìm ca làm tại Huế</p>
           <h1 id="public-home-title">Rảnh ca nào, làm ca đó.</h1>
-          <p>Xem rõ công việc, thời gian và tiền công trước khi nhận ca.</p>
+          <p>Biết rõ công việc, giờ làm và tiền công trước khi nhận ca.</p>
           <div className="public-home__hero-actions">
-            <button type="button" className="primary-button" onClick={onWorkerCta}>Xem ca đang mở</button>
+            <button type="button" className="primary-button" onClick={onWorkerCta}>Xem ca cần người</button>
             <button type="button" className="secondary-button" onClick={onBusinessIntent}>Tôi cần người làm</button>
           </div>
         </div>
       </section>
 
       <section className="public-home__trust" aria-label="Điểm cần biết">
-        <span>Rõ tiền công trước khi nhận</span>
-        <span>Nơi làm việc đã xác minh</span>
-        <span>Không thu phí đặt ca</span>
+        <div className="public-home__trust-item">
+          <span className="public-home__trust-mark" aria-hidden="true">✓</span>
+          <span>Biết trước tiền công</span>
+        </div>
+        <div className="public-home__trust-item">
+          <span className="public-home__trust-mark" aria-hidden="true">✓</span>
+          <span>Nơi làm việc đã được xác minh</span>
+        </div>
+        <div className="public-home__trust-item">
+          <span className="public-home__trust-mark" aria-hidden="true">✓</span>
+          <span>Nhận ca không mất phí</span>
+        </div>
       </section>
 
       <ShiftBrowseSection
@@ -71,23 +80,22 @@ export function PublicHome({
       />
 
       <section className="public-home__how" aria-labelledby="public-home-how-title">
-        <p className="eyebrow">Cách hoạt động</p>
-        <h2 id="public-home-how-title">Dùng ShiftHuế rất đơn giản</h2>
+        <h2 id="public-home-how-title">Cách dùng ShiftHuế</h2>
         <div className="public-home__paths">
           <article className="public-home__path">
             <h3>Bạn muốn tìm ca</h3>
             <ol>
               <li><strong>Xem ca</strong><span>Xem công việc, giờ làm và tiền công.</span></li>
-              <li><strong>Chọn ca phù hợp</strong><span>Nhận ca hợp với thời gian của bạn.</span></li>
-              <li><strong>Đi làm</strong><span>Hoàn thành ca và nhận tiền công trực tiếp từ nơi làm việc.</span></li>
+              <li><strong>Chọn ca phù hợp</strong><span>Nhận ca phù hợp với lịch của bạn.</span></li>
+              <li><strong>Đi làm</strong><span>Đi làm đúng giờ và nhận tiền công trực tiếp từ nơi làm việc.</span></li>
             </ol>
           </article>
           <article className="public-home__path">
             <h3>Bạn cần người làm</h3>
             <ol>
-              <li><strong>Đăng ca</strong><span>Ghi rõ việc cần làm, thời gian và tiền công.</span></li>
-              <li><strong>Có người nhận ca</strong><span>Theo dõi những người đã nhận ca.</span></li>
-              <li><strong>Hoàn tất ca</strong><span>Xác nhận khi công việc đã xong.</span></li>
+              <li><strong>Đăng ca</strong><span>Ghi rõ công việc, giờ làm và tiền công.</span></li>
+              <li><strong>Xem ai nhận ca</strong><span>Biết ai sẽ đến làm.</span></li>
+              <li><strong>Xác nhận ca đã xong</strong><span>Xác nhận sau khi ca kết thúc.</span></li>
             </ol>
           </article>
         </div>
@@ -96,14 +104,14 @@ export function PublicHome({
       <section className="public-home__business-cta" aria-labelledby="public-home-business-title">
         <div>
           <p className="eyebrow">Dành cho nơi làm việc</p>
-          <h2 id="public-home-business-title">Thiếu người cho một ca?</h2>
-          <p>Đăng công việc, thời gian và tiền công. Người phù hợp tại Huế có thể nhận ca.</p>
-          <small>Chỉ đăng được ca sau khi nơi làm việc được xác minh.</small>
+          <h2 id="public-home-business-title">Cần thêm người cho một ca?</h2>
+          <p>Đăng giờ làm, công việc và tiền công để tìm người phù hợp tại Huế.</p>
+          <small>Nơi làm việc cần được xác minh trước khi đăng ca.</small>
         </div>
-        <button type="button" className="primary-button" onClick={onBusinessIntent}>Đăng ca cần người</button>
+        <button type="button" className="primary-button" onClick={onBusinessIntent}>Đăng ca tìm người</button>
       </section>
 
-      <footer className="public-home__footer">ShiftHuế — Ca làm linh hoạt tại Huế</footer>
+      <footer className="public-home__footer">ShiftHuế — Việc làm theo ca tại Huế</footer>
     </main>
   )
 }

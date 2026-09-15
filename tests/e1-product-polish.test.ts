@@ -18,6 +18,7 @@ const presentationSource = readFileSync(new URL('../src/domain/presentation.ts',
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const shiftCardSource = readFileSync(new URL('../src/components/ShiftCard.tsx', import.meta.url), 'utf8')
 const shiftBrowseSource = readFileSync(new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url), 'utf8')
+const publicHomeSource = readFileSync(new URL('../src/components/PublicHome.tsx', import.meta.url), 'utf8')
 
 test('E1 auth and phone copy avoids technical or machine-translated wording', () => {
   assert.doesNotMatch(authSource, /Tạo tài khoản worker/)
@@ -118,6 +119,17 @@ test('E1 my shifts keeps lifecycle management compact and avoids repeated suppor
   assert.doesNotMatch(appSource, /<strong>An toàn & hỗ trợ<\/strong>/)
   assert.match(stylesSource, /\.my-shifts-tabs/)
   assert.match(stylesSource, /\.my-shifts-heading h1[\s\S]*?font-size:\s*clamp\(2rem,\s*5vw,\s*3\.8rem\)/)
+})
+
+test('E1 public home keeps local product language without HR or SaaS copy', () => {
+  assert.doesNotMatch(publicHomeSource, /['"`](ứng viên|nhà tuyển dụng|workforce|nguồn lực|tối ưu nhân sự)['"`]/i)
+  assert.doesNotMatch(publicHomeSource, />\s*(Worker|Business|Marketplace|Matching)\s*</i)
+  assert.doesNotMatch(publicHomeSource, /Ca làm linh hoạt tại Huế|Ca đang mở|Cách hoạt động|Dùng ShiftHuế rất đơn giản|Đăng ca cần người/)
+  assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
+  assert.match(publicHomeSource, /Tìm ca làm tại Huế/)
+  assert.match(publicHomeSource, /Ca đang cần người/)
+  assert.match(publicHomeSource, /Cách dùng ShiftHuế/)
+  assert.match(publicHomeSource, /Đăng ca tìm người/)
 })
 
 test('E1 worker action copy avoids English and internal marketplace wording', () => {
