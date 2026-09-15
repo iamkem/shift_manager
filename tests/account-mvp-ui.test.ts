@@ -38,9 +38,30 @@ test('Account hub reuses existing sign-out cleanup path', () => {
   assert.match(appSource, /onSignOut=\{\(\) => void handleSignOut\(\)\}/)
 })
 
+test('Account summary loads only for the authenticated Account route', () => {
+  assert.match(appSource, /fetchMyAccountSummary/)
+  assert.match(appSource, /const \[accountSummary, setAccountSummary\]/)
+  assert.match(appSource, /route\.kind !== 'account'/)
+  assert.match(appSource, /void refreshAccountSummary\(\)/)
+  assert.match(appSource, /phoneVerified=\{Boolean\(session\.user\.phone_confirmed_at\)\}/)
+})
+
+test('Account hub shows real Worker and phone trust summary with retry-safe fallback', () => {
+  assert.match(accountSource, /Hoạt động làm ca/)
+  assert.match(accountSource, /Ca đã hoàn thành/)
+  assert.match(accountSource, /Đúng giờ/)
+  assert.match(accountSource, /Số điện thoại đã xác thực/)
+  assert.match(accountSource, /Chưa xác thực số điện thoại/)
+  assert.match(accountSource, /onRetrySummary/)
+  assert.match(accountSource, /summary\?\.displayName/)
+  assert.doesNotMatch(accountSource, /session\.user\.phone|phone[^\n]*\{[^}]*\}/i)
+})
+
 test('Account hub has compact responsive styling', () => {
   assert.match(stylesSource, /\.account-hub\b/)
   assert.match(stylesSource, /\.account-hub__identity\b/)
+  assert.match(stylesSource, /\.account-hub__stats\b/)
+  assert.match(stylesSource, /\.account-hub__summary-error\b/)
   assert.match(stylesSource, /\.account-hub__links\b/)
   assert.match(stylesSource, /@media[^]*\.account-hub/s)
 })

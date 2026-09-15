@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccountHub } from './components/AccountHub.tsx'
+import { fetchMyAccountSummary } from './data/accountData.ts'
 import { AdminBusinessVerificationCase } from './components/AdminBusinessVerificationCase.tsx'
 import { AdminBusinessVerificationList } from './components/AdminBusinessVerificationList.tsx'
 import { AdminMfaGate } from './components/AdminMfaGate.tsx'
@@ -110,6 +111,7 @@ import {
   getTrustErrorMessage,
   saveBookingReview,
 } from './data/trustData.ts'
+import type { AccountSummary } from './domain/account.ts'
 import {
   getBookingCtaAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
@@ -424,9 +426,13 @@ export function App() {
   const activeTopbarSection = getActiveTopbarSection(route)
   const analyticsRouteKeyRef = useRef<string | null>(null)
   const notificationUserIdRef = useRef<string | null>(null)
+  const accountSummaryUserIdRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
   const [session, setSession] = useState<AppSession | null>(null)
+  const [accountSummary, setAccountSummary] = useState<AccountSummary | null>(null)
+  const [accountSummaryLoading, setAccountSummaryLoading] = useState(false)
+  const [accountSummaryError, setAccountSummaryError] = useState<string | null>(null)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [notificationUnreadCount, setNotificationUnreadCount] = useState(0)
   const [notificationOpen, setNotificationOpen] = useState(false)
@@ -648,6 +654,25 @@ export function App() {
     }
   }, [])
 
+  const refreshAccountSummary = useCallback(async () => {
+    const requestUserId = accountSummaryUserIdRef.current
+    if (!requestUserId) return
+
+    setAccountSummaryLoading(true)
+    setAccountSummaryError(null)
+    try {
+      const summary = await fetchMyAccountSummary()
+      if (accountSummaryUserIdRef.current !== requestUserId) return
+      setAccountSummary(summary)
+    } catch {
+      if (accountSummaryUserIdRef.current === requestUserId) {
+        setAccountSummaryError('Chưa tải được hoạt động làm ca. Vui lòng thử lại.')
+      }
+    } finally {
+      if (accountSummaryUserIdRef.current === requestUserId) setAccountSummaryLoading(false)
+    }
+  }, [])
+
   const refreshBusinessMemberships = useCallback(async () => {
     setBusinessMembershipsLoading(true)
     try {
@@ -821,6 +846,21 @@ export function App() {
 
     return () => subscription?.unsubscribe()
   }, [refreshFeed])
+
+  useEffect(() => {
+    const userId = session?.user.id ?? null
+    const accountChanged = accountSummaryUserIdRef.current !== userId
+    accountSummaryUserIdRef.current = userId
+
+    if (accountChanged) {
+      setAccountSummary(null)
+      setAccountSummaryLoading(false)
+      setAccountSummaryError(null)
+    }
+
+    if (!userId || route.kind !== 'account') return
+    void refreshAccountSummary()
+  }, [refreshAccountSummary, route.kind, session?.user.id])
 
   useEffect(() => {
     notificationUserIdRef.current = session?.user.id ?? null
@@ -1955,6 +1995,9 @@ export function App() {
       await getSupabaseClient().auth.signOut()
     } finally {
       setSession(null)
+      setAccountSummary(null)
+      setAccountSummaryLoading(false)
+      setAccountSummaryError(null)
       setPhoneGateAction(null)
       setPendingBooking(null)
       setMyBookings([])
@@ -2165,6 +2208,11 @@ export function App() {
           <AccountHub
             email={session.user.email}
             displayName={typeof session.user.user_metadata?.display_name === 'string' ? session.user.user_metadata.display_name : undefined}
+            summary={accountSummary}
+            phoneVerified={Boolean(session.user.phone_confirmed_at)}
+            summaryLoading={accountSummaryLoading}
+            summaryError={accountSummaryError}
+            onRetrySummary={() => void refreshAccountSummary()}
             onOpenMyShifts={() => navigate(buildMyShiftsUrl())}
             onOpenBusiness={() => navigate('/business')}
             onSignOut={() => void handleSignOut()}

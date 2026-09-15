@@ -1,10 +1,19 @@
+import type { AccountSummary } from '../domain/account.ts'
+
 interface AccountHubProps {
   email?: string
   displayName?: string
+  summary?: AccountSummary | null
+  phoneVerified: boolean
+  summaryLoading: boolean
+  summaryError?: string | null
+  onRetrySummary: () => void
   onOpenMyShifts: () => void
   onOpenBusiness: () => void
   onSignOut: () => void
 }
+
+const punctualityFormatter = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
 function getAccountName(displayName: string | undefined, email: string | undefined) {
   const cleanName = displayName?.trim()
@@ -16,11 +25,16 @@ function getAccountName(displayName: string | undefined, email: string | undefin
 export function AccountHub({
   email,
   displayName,
+  summary,
+  phoneVerified,
+  summaryLoading,
+  summaryError,
+  onRetrySummary,
   onOpenMyShifts,
   onOpenBusiness,
   onSignOut,
 }: AccountHubProps) {
-  const name = getAccountName(displayName, email)
+  const name = getAccountName(summary?.displayName ?? displayName, email)
   const initial = name.charAt(0).toUpperCase() || 'S'
 
   return (
@@ -33,6 +47,41 @@ export function AccountHub({
           <strong>{name}</strong>
           {email ? <p className="account-hub__email">{email}</p> : null}
         </div>
+      </section>
+
+      <section className="account-hub__section" aria-labelledby="account-activity-heading">
+        <div className="account-hub__section-heading">
+          <h2 id="account-activity-heading">Hoạt động làm ca</h2>
+        </div>
+
+        <div className="account-hub__stats">
+          <div className="account-hub__stat">
+            <span>Ca đã hoàn thành</span>
+            <strong>{summary?.completedShifts ?? (summaryLoading ? '…' : '—')}</strong>
+          </div>
+          {summary?.punctualityRate != null ? (
+            <div className="account-hub__stat">
+              <span>Đúng giờ</span>
+              <strong>{punctualityFormatter.format(summary.punctualityRate)}%</strong>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="account-hub__trust">
+          <span className={phoneVerified ? 'account-hub__trust-mark account-hub__trust-mark--verified' : 'account-hub__trust-mark'} aria-hidden="true">
+            {phoneVerified ? '✓' : '!'}
+          </span>
+          <span>{phoneVerified ? 'Số điện thoại đã xác thực' : 'Chưa xác thực số điện thoại'}</span>
+        </div>
+
+        {summaryError ? (
+          <div className="account-hub__summary-error" role="status">
+            <p>{summaryError}</p>
+            <button className="secondary-button" type="button" onClick={onRetrySummary} disabled={summaryLoading}>
+              {summaryLoading ? 'Đang thử lại…' : 'Thử lại'}
+            </button>
+          </div>
+        ) : null}
       </section>
 
       <section className="account-hub__section" aria-labelledby="account-links-heading">
