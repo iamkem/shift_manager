@@ -9,6 +9,7 @@ export type AppRoute =
   | { kind: 'feed_shift'; shiftId: string; job: WorkerJobFilter }
   | { kind: 'my_shifts'; tab: WorkerMyShiftTab }
   | { kind: 'my_shift'; shiftId: string; tab: WorkerMyShiftTab }
+  | { kind: 'account' }
   | { kind: 'business_entry' }
   | { kind: 'business_dashboard'; businessId: string; tab: BusinessRouteTab }
   | { kind: 'business_verification'; businessId: string; tab: BusinessRouteTab }
@@ -87,6 +88,8 @@ export function parseAppRoute(pathname: string, search: string): AppRoute {
     const shiftId = decodeSegment(myShiftMatch[1])
     return shiftId ? { kind: 'my_shift', shiftId, tab: workerTab() } : { kind: 'not_found' }
   }
+
+  if (path === '/account') return { kind: 'account' }
 
   if (path === '/business') return { kind: 'business_entry' }
   if (path === '/business/verification') return { kind: 'legacy_business_verification' }
@@ -168,6 +171,10 @@ export function buildMyShiftUrl(shiftId: string, tab: WorkerMyShiftTab = 'upcomi
   return withSingleQuery(`/my-shifts/${encoded(shiftId)}`, 'tab', tab, 'upcoming')
 }
 
+export function buildAccountUrl() {
+  return '/account'
+}
+
 export function buildBusinessDashboardUrl(businessId: string, tab: BusinessRouteTab = 'active') {
   return withSingleQuery(`/business/${encoded(businessId)}`, 'tab', tab, 'active')
 }
@@ -216,7 +223,8 @@ export function getRouteBackFallback(route: AppRoute): string | null {
   return null
 }
 
-export function getActiveTopbarSection(route: AppRoute): 'my_shifts' | 'business' | 'admin' | null {
+export function getActiveTopbarSection(route: AppRoute): 'my_shifts' | 'business' | 'admin' | 'account' | null {
+  if (route.kind === 'account') return 'account'
   if (route.kind === 'my_shifts' || route.kind === 'my_shift') return 'my_shifts'
   if (route.kind.startsWith('business_') || route.kind.startsWith('legacy_business_')) return 'business'
   if (route.kind === 'admin_queue' || route.kind === 'admin_case') return 'admin'

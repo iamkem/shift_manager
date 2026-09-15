@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AccountHub } from './components/AccountHub.tsx'
 import { AdminBusinessVerificationCase } from './components/AdminBusinessVerificationCase.tsx'
 import { AdminBusinessVerificationList } from './components/AdminBusinessVerificationList.tsx'
 import { AdminMfaGate } from './components/AdminMfaGate.tsx'
@@ -143,6 +144,7 @@ import type { ShiftBooking } from './domain/models.ts'
 import type { AppNotification } from './domain/notifications.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
+  buildAccountUrl,
   buildAdminCaseUrl,
   buildAdminQueueUrl,
   buildBusinessDashboardUrl,
@@ -2067,9 +2069,14 @@ export function App() {
                   onEnablePush={() => void handleEnablePush()}
                 />
               </div>
-              <button className="account-button" type="button" onClick={() => void handleSignOut()} title="Đăng xuất">
-                <span>{session.user.email?.charAt(0).toUpperCase() ?? 'W'}</span>
-                <span className="account-button__label">Đăng xuất</span>
+              <button
+                className={activeTopbarSection === 'account' ? 'account-button account-button--active' : 'account-button'}
+                type="button"
+                onClick={() => navigate(buildAccountUrl())}
+                title="Tài khoản"
+              >
+                <span>{session.user.email?.charAt(0).toUpperCase() ?? 'S'}</span>
+                <span className="account-button__label">Tài khoản</span>
               </button>
             </>
           ) : (
@@ -2143,6 +2150,26 @@ export function App() {
           onReview={handleWorkerReviewRequest}
           onReport={handleWorkerReportRequest}
         />
+      ) : route.kind === 'account' ? (
+        !authReady ? (
+          <main className="page-container empty-state">
+            <h1>Đang mở ShiftHuế…</h1>
+          </main>
+        ) : !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Tài khoản</p>
+            <h1>Đăng nhập để xem tài khoản</h1>
+            <button className="primary-button" type="button" onClick={openGenericAuth}>Đăng nhập</button>
+          </main>
+        ) : (
+          <AccountHub
+            email={session.user.email}
+            displayName={typeof session.user.user_metadata?.display_name === 'string' ? session.user.user_metadata.display_name : undefined}
+            onOpenMyShifts={() => navigate(buildMyShiftsUrl())}
+            onOpenBusiness={() => navigate('/business')}
+            onSignOut={() => void handleSignOut()}
+          />
+        )
       ) : route.kind === 'admin_queue' || route.kind === 'admin_case' ? (
         !session ? (
           <main className="page-container empty-state">

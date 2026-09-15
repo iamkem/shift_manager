@@ -1678,7 +1678,8 @@ input:focus-visible {
   transform: translateY(-1px);
 }
 
-.topbar-link--active {
+.topbar-link--active,
+.account-button--active {
   border-color: rgba(31, 90, 61, 0.22);
   background: rgba(31, 90, 61, 0.09);
   color: var(--green);
@@ -1704,6 +1705,142 @@ input:focus-visible {
 
 .account-button__label {
   font-size: 0.82rem;
+}
+
+.account-hub {
+  width: min(100%, 760px);
+  padding-top: 38px;
+  padding-bottom: 72px;
+}
+
+.account-hub__identity,
+.account-hub__section {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.account-hub__identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+}
+
+.account-hub__identity h1,
+.account-hub__section h2,
+.account-hub__identity p {
+  margin: 0;
+}
+
+.account-hub__identity h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+.account-hub__avatar {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 1.1rem;
+  font-weight: 850;
+}
+
+.account-hub__email {
+  margin-top: 4px !important;
+  color: var(--muted);
+}
+
+.account-hub__section {
+  margin-top: 16px;
+  padding: 20px;
+}
+
+.account-hub__section-heading {
+  margin-bottom: 12px;
+}
+
+.account-hub__section h2 {
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.account-hub__links {
+  display: grid;
+  gap: 10px;
+}
+
+.account-hub__link {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.account-hub__link:hover {
+  border-color: #c8d2c9;
+  background: var(--surface-soft);
+  transform: translateY(-1px);
+}
+
+.account-hub__link > span:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.account-hub__link small {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.account-hub__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.account-hub__controls .account-hub__section-heading {
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .account-hub {
+    padding-top: 22px;
+    padding-bottom: 48px;
+  }
+
+  .account-hub__identity,
+  .account-hub__section {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .account-hub__controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .account-hub__controls .danger-outline-button {
+    width: 100%;
+  }
 }
 
 .secondary-button {

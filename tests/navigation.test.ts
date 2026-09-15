@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildAccountUrl,
   buildAdminCaseUrl,
   buildBusinessDashboardUrl,
   buildBusinessShiftEditUrl,
@@ -36,6 +37,14 @@ test('worker my-shift detail preserves its parent tab and section', () => {
   assert.equal(getRouteBackFallback(route), '/my-shifts?tab=past')
   assert.equal(getActiveTopbarSection(route), 'my_shifts')
   assert.equal(buildMyShiftsUrl('upcoming'), '/my-shifts')
+})
+
+test('account route is first class and owns its topbar section', () => {
+  const route = parseAppRoute('/account', '')
+  assert.deepEqual(route, { kind: 'account' })
+  assert.equal(buildAccountUrl(), '/account')
+  assert.equal(getActiveTopbarSection(route), 'account')
+  assert.equal(getRouteBackFallback(route), null)
 })
 
 test('invalid query values resolve to safe defaults', () => {
