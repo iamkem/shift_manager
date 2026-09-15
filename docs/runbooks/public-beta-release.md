@@ -242,6 +242,22 @@ Required production path:
 
 ## 13. Go / no-go boundary
 
+### Account MVP smoke
+
+Before final Go/No-Go, verify the Account hub through the normal UI:
+
+1. signed-in user clicks the avatar/account control and reaches `/account`;
+2. Account → `Ca của tôi` → Back → Account;
+3. Account → `Nơi làm việc` → Back → Account;
+4. direct `/account` while signed out shows the login gate only after auth readiness resolves;
+5. sign in from `/account` and confirm the hub appears on the same route;
+6. a dual-role account sees one Account hub and no Worker/Business role selector;
+7. sign out from Account and confirm the existing cleanup returns to `/`;
+8. mobile Account has no horizontal overflow and keeps actions easy to tap;
+9. `Tiền công từ ca đã hoàn thành` is informational only: tiền công không được mô tả là `đã thanh toán`, số dư, ví, or money available to withdraw.
+
+Do not mark the Account MVP smoke complete from source tests alone; run this checklist in the deployed beta candidate.
+
 Do not start controlled public beta until all are true:
 
 - [x] Trust QA manual flow completed.
@@ -257,5 +273,6 @@ Do not start controlled public beta until all are true:
 - [x] Database cleanup migration applied successfully.
 - [x] Post-cleanup identity + empty marketplace invariants pass.
 - [ ] First real Business passes production verification and publishes a real shift.
+- [ ] Account MVP smoke passes on the deployed beta candidate.
 
 After the first real Business/shift exists, never rerun broad cleanup logic. Future corrections must be targeted operations.

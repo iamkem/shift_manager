@@ -7,6 +7,7 @@ const accountSource = fs.existsSync(new URL('../src/components/AccountHub.tsx', 
   ? fs.readFileSync(new URL('../src/components/AccountHub.tsx', import.meta.url), 'utf8')
   : ''
 const stylesSource = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+const releaseRunbook = fs.readFileSync(new URL('../docs/runbooks/public-beta-release.md', import.meta.url), 'utf8')
 
 test('authenticated account control opens Account instead of signing out immediately', () => {
   assert.match(appSource, /onClick=\{\(\) => navigate\(buildAccountUrl\(\)\)\}/)
@@ -24,6 +25,16 @@ test('Account hub keeps canonical Worker and workplace navigation plus sign out'
   assert.match(accountSource, /onOpenBusiness/)
   assert.match(accountSource, /onSignOut/)
   assert.doesNotMatch(accountSource, /Ví|Số dư|Đã thanh toán|Account Center|Profile Dashboard/)
+})
+
+test('Account hub uses one clear heading and natural Vietnamese actions', () => {
+  assert.equal(accountSource.match(/<h1\b/g)?.length ?? 0, 1)
+  assert.match(accountSource, /<h1 id="account-heading">Thông tin của bạn<\/h1>/)
+  assert.match(accountSource, /<button className="account-hub__link"[^>]*onClick=\{onOpenMyShifts\}/)
+  assert.match(accountSource, /<button className="account-hub__link"[^>]*onClick=\{onOpenBusiness\}/)
+  assert.match(accountSource, /<button className="danger-outline-button"[^>]*onClick=\{onSignOut\}>Đăng xuất<\/button>/)
+  assert.match(accountSource, /Truy cập nhanh/)
+  assert.doesNotMatch(accountSource, /Đi nhanh|Account Center|Profile Dashboard|Worker profile|Business profile|Ví|Số dư|Đã thanh toán/)
 })
 
 test('Account route waits for auth readiness and gates anonymous users', () => {
@@ -81,5 +92,19 @@ test('Account hub has compact responsive styling', () => {
   assert.match(stylesSource, /\.account-hub__trust-list\b/)
   assert.match(stylesSource, /\.account-hub__summary-error\b/)
   assert.match(stylesSource, /\.account-hub__links\b/)
-  assert.match(stylesSource, /@media[^]*\.account-hub/s)
+  assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__stats\s*\{[^}]*grid-template-columns:\s*1fr/s)
+  assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__controls[^]*flex-direction:\s*column/s)
+  assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__controls \.danger-outline-button[^]*width:\s*100%/s)
+  assert.doesNotMatch(stylesSource, /\.account-hub\s*\{[^}]*\bheight:/s)
+  assert.doesNotMatch(stylesSource, /\.account-hub__identity\s*\{[^}]*\bheight:/s)
+  assert.doesNotMatch(stylesSource, /\.account-hub__section\s*\{[^}]*\bheight:/s)
+})
+
+test('public beta runbook includes Account MVP smoke before final go or no-go', () => {
+  assert.match(releaseRunbook, /Account MVP smoke/)
+  assert.match(releaseRunbook, /avatar[^\n]*\/account/i)
+  assert.match(releaseRunbook, /Ca của tôi[^\n]*Back[^\n]*Account/i)
+  assert.match(releaseRunbook, /Nơi làm việc[^\n]*Back[^\n]*Account/i)
+  assert.match(releaseRunbook, /dual-role/i)
+  assert.match(releaseRunbook, /tiền công[^\n]*không[^\n]*đã thanh toán/i)
 })

@@ -115,7 +115,7 @@ export function AccountHub({
 
       <section className="account-hub__section" aria-labelledby="account-links-heading">
         <div className="account-hub__section-heading">
-          <h2 id="account-links-heading">Đi nhanh</h2>
+          <h2 id="account-links-heading">Truy cập nhanh</h2>
         </div>
         <div className="account-hub__links">
           <button className="account-hub__link" type="button" onClick={onOpenMyShifts}>

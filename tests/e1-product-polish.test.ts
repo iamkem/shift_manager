@@ -19,6 +19,7 @@ const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url),
 const shiftCardSource = readFileSync(new URL('../src/components/ShiftCard.tsx', import.meta.url), 'utf8')
 const shiftBrowseSource = readFileSync(new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url), 'utf8')
 const publicHomeSource = readFileSync(new URL('../src/components/PublicHome.tsx', import.meta.url), 'utf8')
+const accountSource = readFileSync(new URL('../src/components/AccountHub.tsx', import.meta.url), 'utf8')
 
 test('E1 auth and phone copy avoids technical or machine-translated wording', () => {
   assert.doesNotMatch(authSource, /Tạo tài khoản worker/)
@@ -130,6 +131,13 @@ test('E1 public home keeps local product language without HR or SaaS copy', () =
   assert.match(publicHomeSource, /Ca đang cần người/)
   assert.match(publicHomeSource, /Cách dùng ShiftHuế/)
   assert.match(publicHomeSource, /Đăng ca tìm người/)
+})
+
+test('E1 account hub keeps concise Vietnamese and avoids finance or role jargon', () => {
+  assert.match(accountSource, /Thông tin của bạn/)
+  assert.match(accountSource, /Truy cập nhanh/)
+  assert.match(accountSource, /Tiền công từ ca đã hoàn thành/)
+  assert.doesNotMatch(accountSource, /Đi nhanh|Account Center|Profile Dashboard|Worker profile|Business profile|Ví|Số dư|Đã thanh toán|Có thể rút/)
 })
 
 test('E1 worker action copy avoids English and internal marketplace wording', () => {
