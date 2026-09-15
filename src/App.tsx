@@ -24,7 +24,7 @@ import { PushPrompt } from './components/PushPrompt.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
 import { ReviewModal } from './components/ReviewModal.tsx'
-import { ShiftCard } from './components/ShiftCard.tsx'
+import { ShiftBrowseSection, type ShiftBrowseCopy } from './components/ShiftBrowseSection.tsx'
 import {
   cancelBusinessShift,
   completeBusinessBooking,
@@ -201,16 +201,7 @@ interface TrustTarget {
   review?: BookingReviewState
 }
 
-const WORKER_FEED_PAGE_SIZE = 8
 const NOTIFICATION_PAGE_SIZE = 50
-
-const filters: Array<{ value: ShiftFilter; label: string }> = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'service', label: 'Phục vụ' },
-  { value: 'kitchen_support', label: 'Phụ bếp' },
-  { value: 'event_setup', label: 'Chuẩn bị sự kiện' },
-  { value: 'event_staff', label: 'Sự kiện' },
-]
 
 const bookingStatusLabels: Record<ShiftBooking['status'], string> = {
   booked: 'Đã đặt',
@@ -2653,6 +2644,18 @@ interface ShiftFeedProps {
   onRetry: () => void
 }
 
+const workerFeedBrowseCopy: ShiftBrowseCopy = {
+  kicker: 'Ca dành cho bạn',
+  heading: 'Ca sắp tới',
+  loading: 'Đang tải các ca đang mở…',
+  loadErrorHeading: 'Chưa tải được ca',
+  marketplaceEmptyHeading: 'Không có ca phù hợp với bộ lọc này',
+  marketplaceEmptyBody: 'Thử chọn loại công việc khác.',
+  filteredEmptyHeading: 'Không có ca phù hợp với bộ lọc này',
+  filteredEmptyBody: 'Thử chọn loại công việc khác.',
+  showCount: true,
+}
+
 function ShiftFeed({
   items,
   loading,
@@ -2662,14 +2665,6 @@ function ShiftFeed({
   onOpenShift,
   onRetry,
 }: ShiftFeedProps) {
-  const [showAll, setShowAll] = useState(false)
-  const matchingItems = items
-    .filter((item) => filter === 'all' || item.shift.jobType === filter)
-    .sort((left, right) => new Date(left.shift.startsAt).getTime() - new Date(right.shift.startsAt).getTime())
-  const visibleItems = showAll
-    ? matchingItems
-    : matchingItems.slice(0, WORKER_FEED_PAGE_SIZE)
-
   return (
     <main className="page-container feed-page">
       <section className="feed-hero" aria-labelledby="feed-title">
@@ -2684,72 +2679,16 @@ function ShiftFeed({
         </div>
       </section>
 
-      <section className="shift-section" aria-labelledby="available-shifts-title">
-        <div className="section-heading">
-          <div>
-            <p className="section-kicker">Ca dành cho bạn</p>
-            <h2 id="available-shifts-title">Ca sắp tới</h2>
-          </div>
-          <span className="section-count">{matchingItems.length} ca</span>
-        </div>
-
-        <div className="filter-row" aria-label="Lọc theo công việc">
-          {filters.map((item) => (
-            <button
-              className={`filter-chip${filter === item.value ? ' filter-chip--active' : ''}`}
-              type="button"
-              key={item.value}
-              aria-pressed={filter === item.value}
-              onClick={() => {
-                setShowAll(false)
-                onFilterChange(item.value)
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {loading ? (
-          <div className="data-state">
-            <strong>Đang tải các ca đang mở…</strong>
-          </div>
-        ) : errorMessage ? (
-          <div className="data-state data-state--error">
-            <strong>Chưa tải được ca</strong>
-            <span>{errorMessage}</span>
-            <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
-          </div>
-        ) : matchingItems.length === 0 ? (
-          <div className="data-state">
-            <strong>Không có ca phù hợp với bộ lọc này</strong>
-            <span>Thử chọn loại công việc khác.</span>
-          </div>
-        ) : (
-          <>
-            <div className="shift-list">
-              {visibleItems.map((item) => (
-                <ShiftCard
-                  key={item.shift.id}
-                  shift={item.shift}
-                  business={item.business}
-                  remainingSlots={item.remainingSlots}
-                  onOpen={() => onOpenShift(item)}
-                />
-              ))}
-            </div>
-            {matchingItems.length > WORKER_FEED_PAGE_SIZE ? (
-              <button
-                className="secondary-button worker-feed-more"
-                type="button"
-                onClick={() => setShowAll((current) => !current)}
-              >
-                {showAll ? 'Thu gọn' : `Xem thêm ${matchingItems.length - WORKER_FEED_PAGE_SIZE} ca`}
-              </button>
-            ) : null}
-          </>
-        )}
-      </section>
+      <ShiftBrowseSection
+        items={items}
+        loading={loading}
+        errorMessage={errorMessage}
+        filter={filter}
+        copy={workerFeedBrowseCopy}
+        onFilterChange={onFilterChange}
+        onOpenShift={onOpenShift}
+        onRetry={onRetry}
+      />
     </main>
   )
 }

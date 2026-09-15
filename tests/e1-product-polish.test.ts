@@ -17,6 +17,7 @@ const attendanceSource = readFileSync(new URL('../src/domain/attendance.ts', imp
 const presentationSource = readFileSync(new URL('../src/domain/presentation.ts', import.meta.url), 'utf8')
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const shiftCardSource = readFileSync(new URL('../src/components/ShiftCard.tsx', import.meta.url), 'utf8')
+const shiftBrowseSource = readFileSync(new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url), 'utf8')
 
 test('E1 auth and phone copy avoids technical or machine-translated wording', () => {
   assert.doesNotMatch(authSource, /Tạo tài khoản worker/)
@@ -76,7 +77,7 @@ test('E1 worker journey uses natural Vietnamese lifecycle copy', () => {
   assert.doesNotMatch(appSource, />Setup</)
   assert.doesNotMatch(presentationSource, /Setup sự kiện/)
   assert.doesNotMatch(appSource, /Đã check-in|Đã check-out|giai đoạn beta|Lịch làm đã đặt|Gợi ý cho bạn/)
-  assert.match(appSource, /label: 'Chuẩn bị sự kiện'/)
+  assert.match(shiftBrowseSource, /label: 'Chuẩn bị sự kiện'/)
   assert.match(appSource, /Đã đến nơi/)
   assert.match(appSource, /Đã kết thúc ca/)
   assert.match(appSource, /Nơi làm việc trả tiền công trực tiếp sau ca\./)
@@ -90,11 +91,11 @@ test('E1 verified workplace mark explains its meaning on hover', () => {
 })
 
 test('E1 worker feed stays compact and easy to scan at normal zoom', () => {
-  assert.match(appSource, /<p className="section-kicker">Ca dành cho bạn<\/p>/)
+  assert.match(appSource, /kicker: 'Ca dành cho bạn'/)
   assert.match(appSource, /Chọn ca làm phù hợp với bạn, xem rõ việc và tiền công trước khi đặt\./)
   assert.doesNotMatch(appSource, /<p className="section-kicker">Ca đang mở<\/p>/)
-  assert.match(appSource, /WORKER_FEED_PAGE_SIZE\s*=\s*8/)
-  assert.match(appSource, /Xem thêm \$\{matchingItems\.length - WORKER_FEED_PAGE_SIZE\} ca/)
+  assert.match(shiftBrowseSource, /WORKER_FEED_PAGE_SIZE\s*=\s*8/)
+  assert.match(shiftBrowseSource, /Xem thêm \$\{matchingItems\.length - WORKER_FEED_PAGE_SIZE\} ca/)
   assert.match(stylesSource, /\.feed-hero\s*\{[\s\S]*?padding:\s*clamp\(22px,\s*4vw,\s*38px\)/)
   assert.match(stylesSource, /\.feed-hero h1\s*\{[\s\S]*?font-size:\s*clamp\(2\.15rem,\s*4\.2vw,\s*3\.7rem\)/)
   assert.match(stylesSource, /\.shift-card__button\s*\{[\s\S]*?padding:\s*18px/)
