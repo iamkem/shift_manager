@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const authModalSource = readFileSync(new URL('../src/components/AuthModal.tsx', import.meta.url), 'utf8')
 const browseUrl = new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url)
 const publicHomeUrl = new URL('../src/components/PublicHome.tsx', import.meta.url)
 const browseSource = existsSync(browseUrl) ? readFileSync(browseUrl, 'utf8') : ''
@@ -48,4 +49,27 @@ test('public home avoids fake social proof and user-facing HR or SaaS wording', 
   assert.doesNotMatch(publicHomeSource, /testimonials?|10\.000|logo đối tác/i)
   assert.doesNotMatch(publicHomeSource, /['"`](ứng viên|nhà tuyển dụng|workforce|nguồn lực|tối ưu nhân sự)['"`]/i)
   assert.doesNotMatch(publicHomeSource, />\s*(Worker|Business|Marketplace|Matching)\s*</i)
+})
+
+test('anonymous root waits for auth readiness then renders Public Home instead of Worker feed', () => {
+  assert.match(appSource, /route\.kind === 'feed'/)
+  assert.match(appSource, /!authReady/)
+  assert.match(appSource, /session\s*\?\s*\(/)
+  assert.match(appSource, /<PublicHome/)
+  assert.match(appSource, /<ShiftFeed/)
+})
+
+test('business intent keeps the business route while opening contextual auth', () => {
+  assert.match(appSource, /navigate\('\/business'\)/)
+  assert.match(appSource, /setAuthContext\('business'\)/)
+  assert.match(appSource, /setAuthOpen\(true\)/)
+  assert.match(authModalSource, /business/)
+  assert.match(authModalSource, /Đăng nhập để đăng ca/)
+})
+
+test('booking auth context explains the intended shift and keeps pending booking authoritative', () => {
+  assert.match(appSource, /setPendingBooking\(item\)/)
+  assert.match(appSource, /setAuthContext\('book_shift'\)/)
+  assert.match(authModalSource, /Đăng nhập để đặt ca này/)
+  assert.match(authModalSource, /Bạn sẽ quay lại đúng ca này sau khi đăng nhập\./)
 })

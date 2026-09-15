@@ -3,9 +3,35 @@ import { validateAuthForm, type AuthMode } from '../domain/auth.ts'
 import { PHONE_ONBOARDING_STORAGE_KEY } from '../domain/phoneVerification.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
+export type AuthPresentationContext = 'generic' | 'book_shift' | 'business'
+
 interface AuthModalProps {
   onClose: () => void
   onAuthenticated?: () => void
+  context?: AuthPresentationContext
+}
+
+function getAuthPresentation(context: AuthPresentationContext, mode: AuthMode) {
+  if (context === 'book_shift') {
+    return {
+      heading: mode === 'login' ? 'Đăng nhập để đặt ca này' : 'Đăng ký để đặt ca này',
+      body: 'Bạn sẽ quay lại đúng ca này sau khi đăng nhập.',
+    }
+  }
+
+  if (context === 'business') {
+    return {
+      heading: mode === 'login' ? 'Đăng nhập để đăng ca' : 'Đăng ký để đăng ca',
+      body: 'Tài khoản này cũng có thể dùng để tìm và nhận ca.',
+    }
+  }
+
+  return {
+    heading: mode === 'login' ? 'Đăng nhập' : 'Đăng ký tài khoản',
+    body: mode === 'login'
+      ? 'Nhập email và mật khẩu để tiếp tục.'
+      : 'Tạo tài khoản để tìm ca hoặc quản lý nơi làm việc.',
+  }
 }
 
 function getAuthErrorMessage(message: string) {
@@ -21,7 +47,7 @@ function getAuthErrorMessage(message: string) {
   return 'Chưa thể tiếp tục. Vui lòng thử lại.'
 }
 
-export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
+export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,6 +55,7 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const presentation = getAuthPresentation(context, mode)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -133,12 +160,8 @@ export function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           ×
         </button>
 
-        <h2 id="auth-modal-title">{mode === 'login' ? 'Đăng nhập' : 'Đăng ký tài khoản'}</h2>
-        <p className="auth-modal__intro">
-          {mode === 'login'
-            ? 'Nhập email và mật khẩu để tiếp tục.'
-            : 'Tạo tài khoản để tìm ca hoặc quản lý nơi làm việc.'}
-        </p>
+        <h2 id="auth-modal-title">{presentation.heading}</h2>
+        <p className="auth-modal__intro">{presentation.body}</p>
 
         <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký">
           <button

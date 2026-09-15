@@ -3,7 +3,7 @@ import { AdminBusinessVerificationCase } from './components/AdminBusinessVerific
 import { AdminBusinessVerificationList } from './components/AdminBusinessVerificationList.tsx'
 import { AdminMfaGate } from './components/AdminMfaGate.tsx'
 import { AttendanceActionModal } from './components/AttendanceActionModal.tsx'
-import { AuthModal } from './components/AuthModal.tsx'
+import { AuthModal, type AuthPresentationContext } from './components/AuthModal.tsx'
 import { BookingModal } from './components/BookingModal.tsx'
 import { BusinessCompletionModal } from './components/BusinessCompletionModal.tsx'
 import { BusinessCreateModal } from './components/BusinessCreateModal.tsx'
@@ -20,6 +20,7 @@ import { CancellationModal } from './components/CancellationModal.tsx'
 import { NoShowModal } from './components/NoShowModal.tsx'
 import { NotificationBell } from './components/NotificationBell.tsx'
 import { NotificationCenter } from './components/NotificationCenter.tsx'
+import { PublicHome } from './components/PublicHome.tsx'
 import { PushPrompt } from './components/PushPrompt.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
@@ -439,6 +440,7 @@ export function App() {
   const [feedError, setFeedError] = useState<string | null>(null)
   const [myBookingsError, setMyBookingsError] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
+  const [authContext, setAuthContext] = useState<AuthPresentationContext>('generic')
   const [phoneGateAction, setPhoneGateAction] = useState<PhoneGatedAction | null>(null)
   const [pendingBooking, setPendingBooking] = useState<ShiftFeedItem | null>(null)
   const [bookingItem, setBookingItem] = useState<ShiftFeedItem | null>(null)
@@ -1223,11 +1225,38 @@ export function App() {
     if (invite) await performAcceptBusinessInvite(invite)
   }
 
+  function openGenericAuth() {
+    setAuthContext('generic')
+    setAuthOpen(true)
+  }
+
+  function openBusinessAuth() {
+    setAuthContext('business')
+    setAuthOpen(true)
+  }
+
+  function handleBusinessIntent() {
+    navigate('/business')
+    if (!session) openBusinessAuth()
+  }
+
+  function handlePublicWorkerCta() {
+    const section = document.getElementById('public-open-shifts')
+    if (!section) return
+    const heading = section.querySelector<HTMLElement>('h2')
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+    heading?.focus({ preventScroll: true })
+  }
+
   async function requestPhoneGatedAction(action: PhoneGatedAction) {
     if (!session) {
       if (action.kind === 'book_shift') {
         const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
         if (item) setPendingBooking(item)
+        setAuthContext('book_shift')
+      } else {
+        setAuthContext('generic')
       }
       setAuthOpen(true)
       return
@@ -2029,9 +2058,14 @@ export function App() {
               </button>
             </>
           ) : (
-            <button className="topbar-link" type="button" onClick={() => setAuthOpen(true)} disabled={!authReady}>
-              Đăng nhập
-            </button>
+            <>
+              <button className="topbar-link" type="button" onClick={handleBusinessIntent} disabled={!authReady}>
+                Đăng ca
+              </button>
+              <button className="topbar-link" type="button" onClick={openGenericAuth} disabled={!authReady}>
+                Đăng nhập
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -2045,15 +2079,33 @@ export function App() {
       />
 
       {route.kind === 'feed' ? (
-        <ShiftFeed
-          items={feedItems}
-          loading={feedLoading}
-          errorMessage={feedError}
-          filter={route.job}
-          onFilterChange={(job) => replace(buildFeedUrl(job))}
-          onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
-          onRetry={() => void refreshFeed()}
-        />
+        !authReady ? (
+          <main className="page-container empty-state">
+            <h1>Đang mở ShiftHuế…</h1>
+          </main>
+        ) : session ? (
+          <ShiftFeed
+            items={feedItems}
+            loading={feedLoading}
+            errorMessage={feedError}
+            filter={route.job}
+            onFilterChange={(job) => replace(buildFeedUrl(job))}
+            onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
+            onRetry={() => void refreshFeed()}
+          />
+        ) : (
+          <PublicHome
+            items={feedItems}
+            loading={feedLoading}
+            errorMessage={feedError}
+            filter={route.job}
+            onFilterChange={(job) => replace(buildFeedUrl(job))}
+            onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
+            onRetry={() => void refreshFeed()}
+            onWorkerCta={handlePublicWorkerCta}
+            onBusinessIntent={handleBusinessIntent}
+          />
+        )
       ) : route.kind === 'my_shifts' ? (
         <MyShiftsPage
           session={session}
@@ -2062,7 +2114,7 @@ export function App() {
           items={myBookings}
           activeTab={route.tab}
           onTabChange={(tab) => replace(buildMyShiftsUrl(tab))}
-          onLogin={() => setAuthOpen(true)}
+          onLogin={openGenericAuth}
           onOpenShift={(item) => navigate(buildMyShiftUrl(item.shift.id, route.tab))}
           onBrowse={() => navigate(buildFeedUrl())}
           onRetry={() => void refreshMyBookings()}
@@ -2076,7 +2128,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Quản trị</p>
             <h1>Bạn cần đăng nhập</h1>
-            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+            <button className="primary-button" type="button" onClick={openGenericAuth}>Đăng nhập</button>
           </main>
         ) : (
           <AdminMfaGate>
@@ -2102,7 +2154,7 @@ export function App() {
             <p className="eyebrow">Nơi làm việc</p>
             <h1>Đăng nhập để quản lý nơi làm việc</h1>
             <p>Tạo ca, quản lý người làm và theo dõi các ca đã đăng.</p>
-            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
           </main>
         ) : businessMembershipsLoading || incomingBusinessInvitesLoading ? (
           <main className="page-container empty-state">
@@ -2239,7 +2291,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Xác minh nơi làm việc</p>
             <h1>Đăng nhập để tiếp tục.</h1>
-            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
           </main>
         ) : businessMembershipsLoading ? (
           <main className="page-container empty-state">
@@ -2300,7 +2352,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Tạo ca mới</p>
             <h1>Đăng nhập để tạo ca.</h1>
-            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
           </main>
         ) : businessMembershipsLoading ? (
           <main className="page-container empty-state">
@@ -2330,7 +2382,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Chỉnh sửa ca</p>
             <h1>Đăng nhập để chỉnh sửa ca</h1>
-            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
           </main>
         ) : selectedBusinessShift && selectedBusinessMembership && selectedBusinessCapabilities?.canOperate ? (
           <BusinessShiftEditor
@@ -2364,7 +2416,7 @@ export function App() {
           <main className="page-container empty-state">
             <p className="eyebrow">Danh sách người làm</p>
             <h1>Đăng nhập để xem danh sách người làm</h1>
-            <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
           </main>
         ) : selectedBusinessShift && selectedBusinessCapabilities?.canOperate ? (
           <BusinessRoster
@@ -2436,7 +2488,7 @@ export function App() {
         <main className="page-container empty-state">
           <p className="eyebrow">Ca của tôi</p>
           <h1>Đăng nhập để xem ca này</h1>
-          <button className="primary-button" type="button" onClick={() => setAuthOpen(true)}>Đăng nhập</button>
+          <button className="primary-button" type="button" onClick={openGenericAuth}>Đăng nhập</button>
         </main>
       ) : route.kind === 'my_shift' && myBookingsLoading ? (
         <main className="page-container empty-state">
@@ -2475,7 +2527,7 @@ export function App() {
       )}
 
       {authOpen ? (
-        <AuthModal onClose={() => closeOverlay('auth')} />
+        <AuthModal context={authContext} onClose={() => closeOverlay('auth')} />
       ) : null}
 
       {businessCreateOpen ? (

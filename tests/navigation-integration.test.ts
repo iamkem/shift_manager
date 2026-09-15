@@ -51,6 +51,11 @@ test('worker my-shift detail exposes the existing reconfirm attendance action', 
   assert.match(shiftDetail, /onAttendanceAction\(\{ \.\.\.item, booking \}\)/)
 })
 
+test('public home does not add a new route and business acquisition uses the existing business entry', () => {
+  assert.match(appSource, /navigate\('\/business'\)/)
+  assert.doesNotMatch(appSource, /navigate\('\/(home|jobs|for-business)'\)/)
+})
+
 test('worker topbar active state comes from parsed route section', () => {
   assert.match(appSource, /getActiveTopbarSection\(route\)/)
   assert.match(appSource, /activeTopbarSection === 'my_shifts'/)
