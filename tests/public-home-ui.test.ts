@@ -23,3 +23,29 @@ test('worker feed delegates reusable shift browsing to one shared component', ()
   assert.doesNotMatch(shiftFeed, /visibleItems\.map/)
   assert.doesNotMatch(shiftFeed, /<ShiftCard/)
 })
+
+test('public home leads with approved local copy and real shift inventory', () => {
+  assert.match(publicHomeSource, /Ca làm linh hoạt tại Huế/)
+  assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
+  assert.match(publicHomeSource, /Xem rõ công việc, thời gian và tiền công trước khi nhận ca\./)
+  assert.match(publicHomeSource, /Xem ca đang mở/)
+  assert.match(publicHomeSource, /Tôi cần người làm/)
+  assert.match(publicHomeSource, /Rõ tiền công trước khi nhận/)
+  assert.match(publicHomeSource, /Nơi làm việc đã xác minh/)
+  assert.match(publicHomeSource, /Không thu phí đặt ca/)
+  assert.match(publicHomeSource, /<ShiftBrowseSection/)
+  assert.match(publicHomeSource, /sectionId="public-open-shifts"/)
+})
+
+test('public home keeps real inventory before explanatory and business sections', () => {
+  const browse = publicHomeSource.indexOf('<ShiftBrowseSection')
+  const how = publicHomeSource.indexOf('Dùng ShiftHuế rất đơn giản')
+  const business = publicHomeSource.indexOf('Thiếu người cho một ca?')
+  assert.ok(browse >= 0 && how > browse && business > how)
+})
+
+test('public home avoids fake social proof and user-facing HR or SaaS wording', () => {
+  assert.doesNotMatch(publicHomeSource, /testimonials?|10\.000|logo đối tác/i)
+  assert.doesNotMatch(publicHomeSource, /['"`](ứng viên|nhà tuyển dụng|workforce|nguồn lực|tối ưu nhân sự)['"`]/i)
+  assert.doesNotMatch(publicHomeSource, />\s*(Worker|Business|Marketplace|Matching)\s*</i)
+})
