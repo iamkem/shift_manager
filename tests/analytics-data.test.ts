@@ -24,6 +24,17 @@ test('feed analytics payload sends null shift id', () => {
   }).p_shift_id, null)
 })
 
+test('public home analytics events send null shift id and no caller user id', () => {
+  assert.deepEqual(buildAnalyticsRpcArgs({
+    eventName: 'public_home_viewed',
+    sessionId: '11111111-1111-4111-8111-111111111111',
+  }), {
+    p_event_name: 'public_home_viewed',
+    p_session_id: '11111111-1111-4111-8111-111111111111',
+    p_shift_id: null,
+  })
+})
+
 test('analytics failure is swallowed', async () => {
   await assert.doesNotReject(() => runAnalyticsBestEffort(async () => {
     throw new Error('analytics offline')

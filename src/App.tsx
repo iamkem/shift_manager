@@ -111,6 +111,8 @@ import {
 } from './data/trustData.ts'
 import {
   getBookingCtaAnalyticsEvent,
+  getPublicHomeBusinessCtaAnalyticsEvent,
+  getPublicHomeWorkerCtaAnalyticsEvent,
   resolveRouteAnalyticsEvent,
 } from './domain/analytics.ts'
 import type {
@@ -1159,17 +1161,24 @@ export function App() {
     return undefined
   }, [feedItems, myBookings, route])
 
+  const analyticsAudience = !authReady
+    ? 'unknown'
+    : session
+      ? 'authenticated'
+      : 'anonymous'
+
   useEffect(() => {
     const resolved = resolveRouteAnalyticsEvent({
       previousKey: analyticsRouteKeyRef.current,
       pathname,
       feedReady: !feedLoading && !feedError,
       shiftId: selectedItem?.shift.id,
+      audience: analyticsAudience,
     })
 
     analyticsRouteKeyRef.current = resolved.nextKey
     if (resolved.event) trackAnalyticsEventBestEffort(resolved.event)
-  }, [feedError, feedLoading, pathname, selectedItem?.shift.id])
+  }, [analyticsAudience, feedError, feedLoading, pathname, selectedItem?.shift.id])
 
   const ownBookingRecords = useMemo(
     () => myBookings.map((item) => item.booking),
@@ -1241,12 +1250,18 @@ export function App() {
   }
 
   function handlePublicWorkerCta() {
+    trackAnalyticsEventBestEffort(getPublicHomeWorkerCtaAnalyticsEvent())
     const section = document.getElementById('public-open-shifts')
     if (!section) return
     const heading = section.querySelector<HTMLElement>('h2')
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
     heading?.focus({ preventScroll: true })
+  }
+
+  function handlePublicBusinessIntent() {
+    trackAnalyticsEventBestEffort(getPublicHomeBusinessCtaAnalyticsEvent())
+    handleBusinessIntent()
   }
 
   async function requestPhoneGatedAction(action: PhoneGatedAction) {
@@ -2059,7 +2074,12 @@ export function App() {
             </>
           ) : (
             <>
-              <button className="topbar-link" type="button" onClick={handleBusinessIntent} disabled={!authReady}>
+              <button
+                className="topbar-link"
+                type="button"
+                onClick={route.kind === 'feed' ? handlePublicBusinessIntent : handleBusinessIntent}
+                disabled={!authReady}
+              >
                 Đăng ca
               </button>
               <button className="topbar-link" type="button" onClick={openGenericAuth} disabled={!authReady}>
@@ -2103,7 +2123,7 @@ export function App() {
             onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
             onRetry={() => void refreshFeed()}
             onWorkerCta={handlePublicWorkerCta}
-            onBusinessIntent={handleBusinessIntent}
+            onBusinessIntent={handlePublicBusinessIntent}
           />
         )
       ) : route.kind === 'my_shifts' ? (

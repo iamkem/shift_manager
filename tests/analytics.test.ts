@@ -3,6 +3,8 @@ import test from 'node:test'
 import {
   ANALYTICS_SESSION_TIMEOUT_MS,
   getBookingCtaAnalyticsEvent,
+  getPublicHomeBusinessCtaAnalyticsEvent,
+  getPublicHomeWorkerCtaAnalyticsEvent,
   resolveAnalyticsSession,
   resolveRouteAnalyticsEvent,
 } from '../src/domain/analytics.ts'
@@ -34,10 +36,11 @@ test('loaded feed emits once until route lifecycle changes', () => {
     previousKey: null,
     pathname: '/',
     feedReady: true,
+    audience: 'authenticated',
   })
 
   assert.deepEqual(first, {
-    nextKey: 'feed:feed',
+    nextKey: 'feed:member',
     event: { eventName: 'feed_viewed' },
   })
 
@@ -45,15 +48,17 @@ test('loaded feed emits once until route lifecycle changes', () => {
     previousKey: first.nextKey,
     pathname: '/',
     feedReady: true,
-  }), { nextKey: 'feed:feed' })
+    audience: 'authenticated',
+  }), { nextKey: 'feed:member' })
 })
 
 test('loaded shift detail emits once per active shift route', () => {
   const first = resolveRouteAnalyticsEvent({
-    previousKey: 'feed:feed',
+    previousKey: 'feed:member',
     pathname: '/shifts/shift-1',
     feedReady: true,
     shiftId: 'shift-1',
+    audience: 'authenticated',
   })
 
   assert.deepEqual(first, {
@@ -68,6 +73,7 @@ test('booked shift detail emits the same shift viewed analytics event', () => {
     pathname: '/my-shifts/shift-1',
     feedReady: true,
     shiftId: 'shift-1',
+    audience: 'authenticated',
   })
 
   assert.deepEqual(result, {
@@ -81,7 +87,50 @@ test('leaving tracked routes clears route key so returning records a new activat
     previousKey: 'shift:shift-1',
     pathname: '/my-shifts',
     feedReady: true,
+    audience: 'authenticated',
   }), { nextKey: null })
+})
+
+test('anonymous root records public home view but not authenticated feed view', () => {
+  assert.deepEqual(resolveRouteAnalyticsEvent({
+    previousKey: null,
+    pathname: '/',
+    feedReady: true,
+    audience: 'anonymous',
+  }), {
+    nextKey: 'feed:public',
+    event: { eventName: 'public_home_viewed' },
+  })
+})
+
+test('authenticated root preserves feed viewed analytics', () => {
+  assert.deepEqual(resolveRouteAnalyticsEvent({
+    previousKey: null,
+    pathname: '/',
+    feedReady: true,
+    audience: 'authenticated',
+  }), {
+    nextKey: 'feed:member',
+    event: { eventName: 'feed_viewed' },
+  })
+})
+
+test('unresolved auth does not record a root audience event', () => {
+  assert.deepEqual(resolveRouteAnalyticsEvent({
+    previousKey: null,
+    pathname: '/',
+    feedReady: true,
+    audience: 'unknown',
+  }), { nextKey: null })
+})
+
+test('public home CTA analytics contains no shift or identity data', () => {
+  assert.deepEqual(getPublicHomeWorkerCtaAnalyticsEvent(), {
+    eventName: 'public_home_worker_cta_clicked',
+  })
+  assert.deepEqual(getPublicHomeBusinessCtaAnalyticsEvent(), {
+    eventName: 'public_home_business_cta_clicked',
+  })
 })
 
 test('booking CTA analytics contains only event name and shift id', () => {

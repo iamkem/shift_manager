@@ -1,4 +1,12 @@
-export type AnalyticsEventName = 'feed_viewed' | 'shift_viewed' | 'booking_cta_clicked'
+export type AnalyticsEventName =
+  | 'feed_viewed'
+  | 'shift_viewed'
+  | 'booking_cta_clicked'
+  | 'public_home_viewed'
+  | 'public_home_worker_cta_clicked'
+  | 'public_home_business_cta_clicked'
+
+export type HomeAnalyticsAudience = 'unknown' | 'anonymous' | 'authenticated'
 
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000
 
@@ -8,7 +16,7 @@ export interface StoredAnalyticsSession {
 }
 
 export interface AnalyticsRouteEvent {
-  eventName: 'feed_viewed' | 'shift_viewed'
+  eventName: 'feed_viewed' | 'shift_viewed' | 'public_home_viewed'
   shiftId?: string
 }
 
@@ -36,16 +44,30 @@ export function getBookingCtaAnalyticsEvent(shiftId: string) {
   }
 }
 
+export function getPublicHomeWorkerCtaAnalyticsEvent() {
+  return {
+    eventName: 'public_home_worker_cta_clicked' as const,
+  }
+}
+
+export function getPublicHomeBusinessCtaAnalyticsEvent() {
+  return {
+    eventName: 'public_home_business_cta_clicked' as const,
+  }
+}
+
 export function resolveRouteAnalyticsEvent({
   previousKey,
   pathname,
   feedReady,
   shiftId,
+  audience,
 }: {
   previousKey: string | null
   pathname: string
   feedReady: boolean
   shiftId?: string
+  audience: HomeAnalyticsAudience
 }): {
   nextKey: string | null
   event?: AnalyticsRouteEvent
@@ -54,8 +76,15 @@ export function resolveRouteAnalyticsEvent({
   let event: AnalyticsRouteEvent | undefined
 
   if (pathname === '/' && feedReady) {
-    nextKey = 'feed:feed'
-    event = { eventName: 'feed_viewed' }
+    if (audience === 'unknown') return { nextKey: null }
+
+    if (audience === 'anonymous') {
+      nextKey = 'feed:public'
+      event = { eventName: 'public_home_viewed' }
+    } else {
+      nextKey = 'feed:member'
+      event = { eventName: 'feed_viewed' }
+    }
   } else if (
     shiftId
     && (pathname === `/shifts/${shiftId}` || pathname === `/my-shifts/${shiftId}`)
