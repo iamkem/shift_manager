@@ -9,9 +9,10 @@ const accountSource = fs.existsSync(new URL('../src/components/AccountHub.tsx', 
 const stylesSource = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const releaseRunbook = fs.readFileSync(new URL('../docs/runbooks/public-beta-release.md', import.meta.url), 'utf8')
 
-test('authenticated account control opens Account instead of signing out immediately', () => {
+test('authenticated account control opens Account without repeating the text label', () => {
   assert.match(appSource, /onClick=\{\(\) => navigate\(buildAccountUrl\(\)\)\}/)
-  assert.match(appSource, /account-button__label">Tài khoản</)
+  assert.match(appSource, /aria-label="Tài khoản"/)
+  assert.doesNotMatch(appSource, /account-button__label/)
   assert.doesNotMatch(appSource, /className="account-button"[^>]*onClick=\{\(\) => void handleSignOut\(\)\}/)
 })
 
@@ -30,10 +31,13 @@ test('Account hub keeps canonical Worker and workplace navigation plus sign out'
 test('Account hub uses one clear heading and natural Vietnamese actions', () => {
   assert.equal(accountSource.match(/<h1\b/g)?.length ?? 0, 1)
   assert.match(accountSource, /<h1 id="account-heading">Thông tin của bạn<\/h1>/)
+  assert.doesNotMatch(accountSource, /<p className="eyebrow">Tài khoản<\/p>/)
   assert.match(accountSource, /<button className="account-hub__link"[^>]*onClick=\{onOpenMyShifts\}/)
   assert.match(accountSource, /<button className="account-hub__link"[^>]*onClick=\{onOpenBusiness\}/)
   assert.match(accountSource, /<button className="danger-outline-button"[^>]*onClick=\{onSignOut\}>Đăng xuất<\/button>/)
   assert.match(accountSource, /Truy cập nhanh/)
+  assert.match(accountSource, /Ca đã đặt và lịch sử làm ca/)
+  assert.match(accountSource, /Đăng ca và quản lý nơi làm việc/)
   assert.doesNotMatch(accountSource, /Đi nhanh|Account Center|Profile Dashboard|Worker profile|Business profile|Ví|Số dư|Đã thanh toán/)
 })
 
@@ -57,12 +61,17 @@ test('Account summary loads only for the authenticated Account route', () => {
   assert.match(appSource, /phoneVerified=\{Boolean\(session\.user\.phone_confirmed_at\)\}/)
 })
 
-test('Account hub shows real Worker and phone trust summary with retry-safe fallback', () => {
+test('Account hub separates work activity from account and notification state', () => {
   assert.match(accountSource, /Hoạt động làm ca/)
   assert.match(accountSource, /Ca đã hoàn thành/)
   assert.match(accountSource, /Đúng giờ/)
-  assert.match(accountSource, /Số điện thoại đã xác thực/)
-  assert.match(accountSource, /Chưa xác thực số điện thoại/)
+  assert.match(accountSource, /Tài khoản &amp; thông báo/)
+  assert.match(accountSource, />Số điện thoại</)
+  assert.match(accountSource, />Thông báo</)
+  assert.match(accountSource, /Đã xác thực/)
+  assert.match(accountSource, /Chưa xác thực/)
+  assert.match(accountSource, /Đang bật/)
+  assert.match(accountSource, /Chưa bật/)
   assert.match(accountSource, /onRetrySummary/)
   assert.match(accountSource, /summary\?\.displayName/)
   assert.doesNotMatch(accountSource, /session\.user\.phone|phone[^\n]*\{[^}]*\}/i)
@@ -76,25 +85,28 @@ test('Account activity uses existing bookings and operator workplaces without an
 })
 
 test('Account activity copy describes completed-shift money without claiming payout state', () => {
-  assert.match(accountSource, /Tiền công từ ca đã hoàn thành/)
+  assert.match(accountSource, /Tiền công từ ca hoàn thành/)
   assert.match(accountSource, /formatVnd\(activitySummary\.completedShiftPayVnd\)/)
   assert.match(accountSource, /activitySummary\.workplaceCount > 0/)
-  assert.match(accountSource, /Nơi đang quản lý/)
-  assert.match(accountSource, /Đã bật thông báo/)
-  assert.match(accountSource, /Chưa bật thông báo/)
-  assert.doesNotMatch(accountSource, /Đã thanh toán|Ví|Số dư|Có thể rút/)
+  assert.match(accountSource, />Nơi làm việc</)
+  assert.doesNotMatch(accountSource, /Tiền công từ ca đã hoàn thành|Nơi đang quản lý|Đã thanh toán|Ví|Số dư|Có thể rút/)
 })
 
 test('Account hub has compact responsive styling', () => {
   assert.match(stylesSource, /\.account-hub\b/)
   assert.match(stylesSource, /\.account-hub__identity\b/)
   assert.match(stylesSource, /\.account-hub__stats\b/)
-  assert.match(stylesSource, /\.account-hub__trust-list\b/)
+  assert.match(stylesSource, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(150px,\s*1fr\)\)/)
+  assert.match(stylesSource, /\.account-hub__status-list\b/)
+  assert.match(stylesSource, /\.account-hub__status-row\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+124px/s)
+  assert.match(stylesSource, /\.account-hub__status-value\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*20px\s+minmax\(0,\s*1fr\)/s)
+  assert.match(stylesSource, /\.account-hub__status-value\s*\{[^}]*width:\s*124px/s)
   assert.match(stylesSource, /\.account-hub__summary-error\b/)
   assert.match(stylesSource, /\.account-hub__links\b/)
+  assert.match(stylesSource, /\.account-hub__link-icon\b/)
+  assert.match(stylesSource, /\.account-hub__signout\b/)
   assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__stats\s*\{[^}]*grid-template-columns:\s*1fr/s)
-  assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__controls[^]*flex-direction:\s*column/s)
-  assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__controls \.danger-outline-button[^]*width:\s*100%/s)
+  assert.match(stylesSource, /@media \(max-width: 700px\)[^]*\.account-hub__signout \.danger-outline-button[^]*width:\s*100%/s)
   assert.doesNotMatch(stylesSource, /\.account-hub\s*\{[^}]*\bheight:/s)
   assert.doesNotMatch(stylesSource, /\.account-hub__identity\s*\{[^}]*\bheight:/s)
   assert.doesNotMatch(stylesSource, /\.account-hub__section\s*\{[^}]*\bheight:/s)

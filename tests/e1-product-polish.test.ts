@@ -135,9 +135,10 @@ test('E1 public home keeps local product language without HR or SaaS copy', () =
 
 test('E1 account hub keeps concise Vietnamese and avoids finance or role jargon', () => {
   assert.match(accountSource, /Thông tin của bạn/)
+  assert.match(accountSource, /Tài khoản &amp; thông báo/)
   assert.match(accountSource, /Truy cập nhanh/)
-  assert.match(accountSource, /Tiền công từ ca đã hoàn thành/)
-  assert.doesNotMatch(accountSource, /Đi nhanh|Account Center|Profile Dashboard|Worker profile|Business profile|Ví|Số dư|Đã thanh toán|Có thể rút/)
+  assert.match(accountSource, /Tiền công từ ca hoàn thành/)
+  assert.doesNotMatch(accountSource, /Tiền công từ ca đã hoàn thành|Nơi đang quản lý|Đi nhanh|Account Center|Profile Dashboard|Worker profile|Business profile|Ví|Số dư|Đã thanh toán|Có thể rút/)
 })
 
 test('E1 worker action copy avoids English and internal marketplace wording', () => {

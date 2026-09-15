@@ -2126,10 +2126,10 @@ export function App() {
                 className={activeTopbarSection === 'account' ? 'account-button account-button--active' : 'account-button'}
                 type="button"
                 onClick={() => navigate(buildAccountUrl())}
+                aria-label="Tài khoản"
                 title="Tài khoản"
               >
                 <span>{session.user.email?.charAt(0).toUpperCase() ?? 'S'}</span>
-                <span className="account-button__label">Tài khoản</span>
               </button>
             </>
           ) : (

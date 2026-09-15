@@ -1688,8 +1688,8 @@ input:focus-visible {
 .account-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 5px;
+  justify-content: center;
+  padding: 4px;
 }
 
 .account-button > span:first-child {
@@ -1703,28 +1703,29 @@ input:focus-visible {
   font-weight: 850;
 }
 
-.account-button__label {
-  font-size: 0.82rem;
-}
 
 .account-hub {
   width: min(100%, 760px);
-  padding-top: 38px;
-  padding-bottom: 72px;
+  padding-top: 30px;
+  padding-bottom: 64px;
 }
 
 .account-hub__identity,
 .account-hub__section {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--surface);
 }
 
 .account-hub__identity {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 22px;
+  gap: 15px;
+  padding: 18px 20px;
+}
+
+.account-hub__identity-copy {
+  min-width: 0;
 }
 
 .account-hub__identity h1,
@@ -1734,8 +1735,8 @@ input:focus-visible {
 }
 
 .account-hub__identity h1 {
-  margin: 4px 0 8px;
-  font-size: clamp(1.55rem, 3vw, 2rem);
+  margin: 0 0 7px;
+  font-size: clamp(1.35rem, 2.6vw, 1.72rem);
   letter-spacing: -0.035em;
 }
 
@@ -1758,12 +1759,12 @@ input:focus-visible {
 }
 
 .account-hub__section {
-  margin-top: 16px;
-  padding: 20px;
+  margin-top: 14px;
+  padding: 18px 20px;
 }
 
 .account-hub__section-heading {
-  margin-bottom: 12px;
+  margin-bottom: 11px;
 }
 
 .account-hub__section h2 {
@@ -1773,15 +1774,16 @@ input:focus-visible {
 
 .account-hub__stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
 }
 
 .account-hub__stat {
   display: grid;
-  gap: 5px;
-  padding: 14px;
-  border-radius: 14px;
+  min-width: 0;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
@@ -1796,37 +1798,63 @@ input:focus-visible {
   letter-spacing: -0.035em;
 }
 
-.account-hub__trust-list {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
+.account-hub__status-section {
+  padding-top: 16px;
+  padding-bottom: 16px;
 }
 
-.account-hub__trust {
-  display: flex;
+.account-hub__status-list {
+  display: grid;
+}
+
+.account-hub__status-row {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) 124px;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid #ecefea;
   color: #536159;
   font-size: 0.88rem;
+}
+
+.account-hub__status-row:first-child {
+  border-top: 0;
+}
+
+.account-hub__status-row > span {
   font-weight: 700;
 }
 
-.account-hub__trust-mark {
+.account-hub__status-value {
+  display: grid;
+  width: 124px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  color: #984d3d;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.account-hub__status-value > span {
   display: inline-grid;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
+  width: 20px;
+  height: 20px;
   place-items: center;
   border-radius: 999px;
   background: #f6e9e5;
-  color: #984d3d;
-  font-size: 0.75rem;
-  font-weight: 900;
+  font-size: 0.7rem;
 }
 
-.account-hub__trust-mark--verified {
-  background: var(--green-soft);
+.account-hub__status-value--good {
   color: var(--green);
+}
+
+.account-hub__status-value--good > span {
+  background: var(--green-soft);
 }
 
 .account-hub__summary-error {
@@ -1852,15 +1880,15 @@ input:focus-visible {
 }
 
 .account-hub__link {
-  display: flex;
+  display: grid;
   width: 100%;
-  min-height: 64px;
+  min-height: 62px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: inherit;
   text-align: left;
@@ -1874,52 +1902,80 @@ input:focus-visible {
   transform: translateY(-1px);
 }
 
-.account-hub__link > span:first-child {
+.account-hub__link-icon {
   display: grid;
-  gap: 3px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.account-hub__link-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.account-hub__link-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
 }
 
 .account-hub__link small {
   color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
-.account-hub__controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.account-hub__link-arrow {
+  color: #6a756f;
+  font-size: 1.05rem;
 }
 
-.account-hub__controls .account-hub__section-heading {
-  margin-bottom: 0;
+.account-hub__signout {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 700px) {
   .account-hub {
-    padding-top: 22px;
-    padding-bottom: 48px;
+    padding-top: 20px;
+    padding-bottom: 44px;
   }
 
   .account-hub__identity,
   .account-hub__section {
-    padding: 16px;
-    border-radius: 16px;
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .account-hub__identity {
+    gap: 13px;
   }
 
   .account-hub__stats {
     grid-template-columns: 1fr;
   }
 
-  .account-hub__summary-error,
-  .account-hub__controls {
+  .account-hub__status-row {
+    min-height: 44px;
+  }
+
+  .account-hub__summary-error {
     align-items: stretch;
     flex-direction: column;
   }
 
   .account-hub__summary-error .secondary-button,
-  .account-hub__controls .danger-outline-button {
+  .account-hub__signout .danger-outline-button {
     width: 100%;
   }
 }
@@ -2678,13 +2734,6 @@ input:focus-visible {
     font-size: 0.74rem;
   }
 
-  .account-button {
-    padding-right: 4px;
-  }
-
-  .account-button__label {
-    display: none;
-  }
 
   .feed-hero {
     padding: 23px 19px;

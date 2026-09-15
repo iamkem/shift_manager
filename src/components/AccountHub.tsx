@@ -26,6 +26,23 @@ function getAccountName(displayName: string | undefined, email: string | undefin
   return emailName || 'Tài khoản ShiftHuế'
 }
 
+function ShiftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 3v3M17 3v3M4.5 9h15M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
+      <path d="m9.5 14 1.6 1.6 3.6-3.7" />
+    </svg>
+  )
+}
+
+function WorkplaceIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 20h16M6 20V8l6-4 6 4v12M9 11h1M14 11h1M9 15h1M14 15h1" />
+    </svg>
+  )
+}
+
 export function AccountHub({
   email,
   displayName,
@@ -50,8 +67,7 @@ export function AccountHub({
     <main className="page-container account-hub">
       <section className="account-hub__identity" aria-labelledby="account-heading">
         <div className="account-hub__avatar" aria-hidden="true">{initial}</div>
-        <div>
-          <p className="eyebrow">Tài khoản</p>
+        <div className="account-hub__identity-copy">
           <h1 id="account-heading">Thông tin của bạn</h1>
           <strong>{name}</strong>
           {email ? <p className="account-hub__email">{email}</p> : null}
@@ -69,7 +85,7 @@ export function AccountHub({
             <strong>{completedShiftCount}</strong>
           </div>
           <div className="account-hub__stat">
-            <span>Tiền công từ ca đã hoàn thành</span>
+            <span>Tiền công từ ca hoàn thành</span>
             <strong>{activityLoading ? '…' : formatVnd(activitySummary.completedShiftPayVnd)}</strong>
           </div>
           {summary?.punctualityRate != null ? (
@@ -80,25 +96,8 @@ export function AccountHub({
           ) : null}
           {activitySummary.workplaceCount > 0 ? (
             <div className="account-hub__stat">
-              <span>Nơi đang quản lý</span>
+              <span>Nơi làm việc</span>
               <strong>{activityLoading ? '…' : activitySummary.workplaceCount}</strong>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="account-hub__trust-list">
-          <div className="account-hub__trust">
-            <span className={phoneVerified ? 'account-hub__trust-mark account-hub__trust-mark--verified' : 'account-hub__trust-mark'} aria-hidden="true">
-              {phoneVerified ? '✓' : '!'}
-            </span>
-            <span>{phoneVerified ? 'Số điện thoại đã xác thực' : 'Chưa xác thực số điện thoại'}</span>
-          </div>
-          {notificationStatus ? (
-            <div className="account-hub__trust">
-              <span className={notificationStatus === 'enabled' ? 'account-hub__trust-mark account-hub__trust-mark--verified' : 'account-hub__trust-mark'} aria-hidden="true">
-                {notificationStatus === 'enabled' ? '✓' : '!'}
-              </span>
-              <span>{notificationStatus === 'enabled' ? 'Đã bật thông báo' : 'Chưa bật thông báo'}</span>
             </div>
           ) : null}
         </div>
@@ -113,34 +112,57 @@ export function AccountHub({
         ) : null}
       </section>
 
+      <section className="account-hub__section account-hub__status-section" aria-labelledby="account-status-heading">
+        <div className="account-hub__section-heading">
+          <h2 id="account-status-heading">Tài khoản &amp; thông báo</h2>
+        </div>
+        <div className="account-hub__status-list">
+          <div className="account-hub__status-row">
+            <span>Số điện thoại</span>
+            <strong className={phoneVerified ? 'account-hub__status-value account-hub__status-value--good' : 'account-hub__status-value'}>
+              <span aria-hidden="true">{phoneVerified ? '✓' : '!'}</span>
+              {phoneVerified ? 'Đã xác thực' : 'Chưa xác thực'}
+            </strong>
+          </div>
+          {notificationStatus ? (
+            <div className="account-hub__status-row">
+              <span>Thông báo</span>
+              <strong className={notificationStatus === 'enabled' ? 'account-hub__status-value account-hub__status-value--good' : 'account-hub__status-value'}>
+                <span aria-hidden="true">{notificationStatus === 'enabled' ? '✓' : '!'}</span>
+                {notificationStatus === 'enabled' ? 'Đang bật' : 'Chưa bật'}
+              </strong>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
       <section className="account-hub__section" aria-labelledby="account-links-heading">
         <div className="account-hub__section-heading">
           <h2 id="account-links-heading">Truy cập nhanh</h2>
         </div>
         <div className="account-hub__links">
           <button className="account-hub__link" type="button" onClick={onOpenMyShifts}>
-            <span>
+            <span className="account-hub__link-icon"><ShiftIcon /></span>
+            <span className="account-hub__link-copy">
               <strong>Ca của tôi</strong>
-              <small>Xem các ca đã đặt và lịch sử làm ca.</small>
+              <small>Ca đã đặt và lịch sử làm ca</small>
             </span>
-            <span aria-hidden="true">→</span>
+            <span className="account-hub__link-arrow" aria-hidden="true">→</span>
           </button>
           <button className="account-hub__link" type="button" onClick={onOpenBusiness}>
-            <span>
+            <span className="account-hub__link-icon"><WorkplaceIcon /></span>
+            <span className="account-hub__link-copy">
               <strong>Nơi làm việc</strong>
-              <small>Đăng ca hoặc quản lý nơi bạn phụ trách.</small>
+              <small>Đăng ca và quản lý nơi làm việc</small>
             </span>
-            <span aria-hidden="true">→</span>
+            <span className="account-hub__link-arrow" aria-hidden="true">→</span>
           </button>
         </div>
       </section>
 
-      <section className="account-hub__section account-hub__controls" aria-labelledby="account-controls-heading">
-        <div className="account-hub__section-heading">
-          <h2 id="account-controls-heading">Tài khoản</h2>
-        </div>
+      <footer className="account-hub__signout">
         <button className="danger-outline-button" type="button" onClick={onSignOut}>Đăng xuất</button>
-      </section>
+      </footer>
     </main>
   )
 }
