@@ -57,10 +57,28 @@ test('Account hub shows real Worker and phone trust summary with retry-safe fall
   assert.doesNotMatch(accountSource, /session\.user\.phone|phone[^\n]*\{[^}]*\}/i)
 })
 
+test('Account activity uses existing bookings and operator workplaces without another data source', () => {
+  assert.match(appSource, /buildAccountActivitySummary/)
+  assert.match(appSource, /buildAccountActivitySummary\(myBookings, operatorMemberships\)/)
+  assert.match(appSource, /const accountNotificationStatus/)
+  assert.doesNotMatch(appSource, /fetchMyAccountActivity|fetchAccountPayments|fetchWallet/)
+})
+
+test('Account activity copy describes completed-shift money without claiming payout state', () => {
+  assert.match(accountSource, /Tiền công từ ca đã hoàn thành/)
+  assert.match(accountSource, /formatVnd\(activitySummary\.completedShiftPayVnd\)/)
+  assert.match(accountSource, /activitySummary\.workplaceCount > 0/)
+  assert.match(accountSource, /Nơi đang quản lý/)
+  assert.match(accountSource, /Đã bật thông báo/)
+  assert.match(accountSource, /Chưa bật thông báo/)
+  assert.doesNotMatch(accountSource, /Đã thanh toán|Ví|Số dư|Có thể rút/)
+})
+
 test('Account hub has compact responsive styling', () => {
   assert.match(stylesSource, /\.account-hub\b/)
   assert.match(stylesSource, /\.account-hub__identity\b/)
   assert.match(stylesSource, /\.account-hub__stats\b/)
+  assert.match(stylesSource, /\.account-hub__trust-list\b/)
   assert.match(stylesSource, /\.account-hub__summary-error\b/)
   assert.match(stylesSource, /\.account-hub__links\b/)
   assert.match(stylesSource, /@media[^]*\.account-hub/s)

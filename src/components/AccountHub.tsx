@@ -1,10 +1,14 @@
-import type { AccountSummary } from '../domain/account.ts'
+import type { AccountActivitySummary, AccountSummary } from '../domain/account.ts'
+import { formatVnd } from '../domain/presentation.ts'
 
 interface AccountHubProps {
   email?: string
   displayName?: string
   summary?: AccountSummary | null
+  activitySummary: AccountActivitySummary
+  activityLoading: boolean
   phoneVerified: boolean
+  notificationStatus?: 'enabled' | 'disabled'
   summaryLoading: boolean
   summaryError?: string | null
   onRetrySummary: () => void
@@ -26,7 +30,10 @@ export function AccountHub({
   email,
   displayName,
   summary,
+  activitySummary,
+  activityLoading,
   phoneVerified,
+  notificationStatus,
   summaryLoading,
   summaryError,
   onRetrySummary,
@@ -36,6 +43,8 @@ export function AccountHub({
 }: AccountHubProps) {
   const name = getAccountName(summary?.displayName ?? displayName, email)
   const initial = name.charAt(0).toUpperCase() || 'S'
+  const completedShiftCount = summary?.completedShifts
+    ?? (activityLoading ? '…' : activitySummary.completedShiftCount)
 
   return (
     <main className="page-container account-hub">
@@ -57,7 +66,11 @@ export function AccountHub({
         <div className="account-hub__stats">
           <div className="account-hub__stat">
             <span>Ca đã hoàn thành</span>
-            <strong>{summary?.completedShifts ?? (summaryLoading ? '…' : '—')}</strong>
+            <strong>{completedShiftCount}</strong>
+          </div>
+          <div className="account-hub__stat">
+            <span>Tiền công từ ca đã hoàn thành</span>
+            <strong>{activityLoading ? '…' : formatVnd(activitySummary.completedShiftPayVnd)}</strong>
           </div>
           {summary?.punctualityRate != null ? (
             <div className="account-hub__stat">
@@ -65,13 +78,29 @@ export function AccountHub({
               <strong>{punctualityFormatter.format(summary.punctualityRate)}%</strong>
             </div>
           ) : null}
+          {activitySummary.workplaceCount > 0 ? (
+            <div className="account-hub__stat">
+              <span>Nơi đang quản lý</span>
+              <strong>{activityLoading ? '…' : activitySummary.workplaceCount}</strong>
+            </div>
+          ) : null}
         </div>
 
-        <div className="account-hub__trust">
-          <span className={phoneVerified ? 'account-hub__trust-mark account-hub__trust-mark--verified' : 'account-hub__trust-mark'} aria-hidden="true">
-            {phoneVerified ? '✓' : '!'}
-          </span>
-          <span>{phoneVerified ? 'Số điện thoại đã xác thực' : 'Chưa xác thực số điện thoại'}</span>
+        <div className="account-hub__trust-list">
+          <div className="account-hub__trust">
+            <span className={phoneVerified ? 'account-hub__trust-mark account-hub__trust-mark--verified' : 'account-hub__trust-mark'} aria-hidden="true">
+              {phoneVerified ? '✓' : '!'}
+            </span>
+            <span>{phoneVerified ? 'Số điện thoại đã xác thực' : 'Chưa xác thực số điện thoại'}</span>
+          </div>
+          {notificationStatus ? (
+            <div className="account-hub__trust">
+              <span className={notificationStatus === 'enabled' ? 'account-hub__trust-mark account-hub__trust-mark--verified' : 'account-hub__trust-mark'} aria-hidden="true">
+                {notificationStatus === 'enabled' ? '✓' : '!'}
+              </span>
+              <span>{notificationStatus === 'enabled' ? 'Đã bật thông báo' : 'Chưa bật thông báo'}</span>
+            </div>
+          ) : null}
         </div>
 
         {summaryError ? (

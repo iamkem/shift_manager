@@ -111,7 +111,7 @@ import {
   getTrustErrorMessage,
   saveBookingReview,
 } from './data/trustData.ts'
-import type { AccountSummary } from './domain/account.ts'
+import { buildAccountActivitySummary, type AccountSummary } from './domain/account.ts'
 import {
   getBookingCtaAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
@@ -1050,6 +1050,16 @@ export function App() {
     () => filterBusinessOperatorMemberships(businessMemberships),
     [businessMemberships],
   )
+  const accountActivitySummary = useMemo(
+    () => buildAccountActivitySummary(myBookings, operatorMemberships),
+    [myBookings, operatorMemberships],
+  )
+  const accountNotificationStatus: 'enabled' | 'disabled' | undefined =
+    !pushPlatformState.supported || pushPlatformState.needsIosInstall
+      ? undefined
+      : pushPlatformState.permission === 'granted'
+        ? 'enabled'
+        : 'disabled'
 
   const selectedBusinessMembership = useMemo(() => {
     const targetBusinessId = routeBusinessId ?? selectedBusinessId
@@ -2209,7 +2219,10 @@ export function App() {
             email={session.user.email}
             displayName={typeof session.user.user_metadata?.display_name === 'string' ? session.user.user_metadata.display_name : undefined}
             summary={accountSummary}
+            activitySummary={accountActivitySummary}
+            activityLoading={myBookingsLoading || businessMembershipsLoading}
             phoneVerified={Boolean(session.user.phone_confirmed_at)}
+            notificationStatus={accountNotificationStatus}
             summaryLoading={accountSummaryLoading}
             summaryError={accountSummaryError}
             onRetrySummary={() => void refreshAccountSummary()}

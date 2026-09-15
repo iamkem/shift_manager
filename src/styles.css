@@ -1796,11 +1796,16 @@ input:focus-visible {
   letter-spacing: -0.035em;
 }
 
+.account-hub__trust-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .account-hub__trust {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
   color: #536159;
   font-size: 0.88rem;
   font-weight: 700;
