@@ -27,11 +27,12 @@ export function BusinessVerificationPanel({
   return (
     <section className={`business-verification-panel business-verification-panel--${status}`}>
       <div className="business-verification-panel__main">
-        <p className="section-kicker">Xác minh nơi làm việc</p>
+        <p className="section-kicker">Tăng độ tin cậy</p>
         <div className="business-verification-panel__title-row">
           <h2>{presentation.label}</h2>
         </div>
-        <p>{presentation.description}</p>
+        <p>Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này.</p>
+        <small>{presentation.description}</small>
         {decisionNote && (status === 'needs_info' || status === 'rejected') ? (
           <div className="business-verification-panel__note">
             <strong>ShiftHuế cần bạn xem lại</strong>

@@ -70,8 +70,18 @@ test('Business final pass keeps the dashboard compact and manageable', () => {
   assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.business-metrics\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
 })
 
-test('Verified workplaces rely on the heading badge instead of a second large verification card', () => {
+test('Business dashboard surfaces workplace identity and profile editing before verification', () => {
+  assert.match(dashboardSource, /WorkplaceIdentity/)
+  assert.match(dashboardSource, /MarketplaceImage/)
+  assert.match(dashboardSource, /Chỉnh sửa thông tin/)
+  assert.match(dashboardSource, /Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn/)
+  assert.doesNotMatch(dashboardSource, /Chờ xác minh/)
+})
+
+test('Verification stays a secondary trust action and verified workplaces do not get a duplicate card', () => {
   assert.match(verificationPanelSource, /if \(status === 'verified'\) return null/)
+  assert.match(verificationPanelSource, /Tăng độ tin cậy/)
+  assert.match(verificationPanelSource, /Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này\./)
 })
 
 test('Business QA copy stays natural Vietnamese for visual review', () => {

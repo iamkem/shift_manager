@@ -1,5 +1,10 @@
 import type { Business, BookingStatus, JobType, Shift, ShiftBooking, ShiftStatus } from '../domain/models.ts'
 import type { ReviewSentiment } from '../domain/trust.ts'
+import type { BusinessVerificationStatus } from '../domain/businessVerification.ts'
+import {
+  getWorkplaceTrustPresentation,
+  type WorkplaceCategory,
+} from '../domain/workplace.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface OpenShiftRow {
@@ -19,6 +24,10 @@ export interface OpenShiftRow {
   business_name: string
   business_verified: boolean
   business_address: string
+  business_category?: WorkplaceCategory | null
+  business_verification_status?: BusinessVerificationStatus | null
+  business_avatar_path?: string | null
+  business_cover_path?: string | null
   remaining_slots: number
 }
 
@@ -51,6 +60,12 @@ export interface MyBookingItem extends ShiftFeedItem {
 }
 
 export function mapOpenShiftRow(row: OpenShiftRow): ShiftFeedItem {
+  const trustPresentation = row.business_verification_status
+    ? getWorkplaceTrustPresentation(row.business_verification_status)
+    : row.business_verified
+      ? 'verified'
+      : 'unverified'
+
   return {
     shift: {
       id: row.shift_id,
@@ -74,6 +89,10 @@ export function mapOpenShiftRow(row: OpenShiftRow): ShiftFeedItem {
       address: row.business_address,
       contactName: '',
       contactPhone: '',
+      category: row.business_category ?? undefined,
+      trustPresentation,
+      avatarPath: row.business_avatar_path ?? undefined,
+      coverPath: row.business_cover_path ?? undefined,
     },
     remainingSlots: Math.max(row.remaining_slots, 0),
   }

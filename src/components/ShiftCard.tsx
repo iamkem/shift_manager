@@ -1,4 +1,5 @@
 import type { Business, Shift } from '../domain/models.ts'
+import { getMarketplaceMediaPublicUrl } from '../lib/marketplaceMedia.ts'
 import {
   formatDuration,
   formatShiftDate,
@@ -6,50 +7,59 @@ import {
   formatVnd,
   jobTypeLabels,
 } from '../domain/presentation.ts'
+import { MarketplaceImage } from './MarketplaceImage.tsx'
+import { WorkplaceIdentity } from './WorkplaceIdentity.tsx'
 
 interface ShiftCardProps {
   shift: Shift
   business: Business
   remainingSlots: number
   onOpen: () => void
+  onOpenWorkplace?: () => void
 }
 
-export function ShiftCard({ shift, business, remainingSlots, onOpen }: ShiftCardProps) {
+export function ShiftCard({ shift, business, remainingSlots, onOpen, onOpenWorkplace }: ShiftCardProps) {
+  const visualUrl = getMarketplaceMediaPublicUrl(business.coverPath ?? business.avatarPath)
+
   return (
-    <article className="shift-card">
-      <button className="shift-card__button" type="button" onClick={onOpen}>
-        <div className="shift-card__topline">
-          <span className="shift-card__type">{jobTypeLabels[shift.jobType]}</span>
-          <span className="shift-card__slots">Còn {remainingSlots} chỗ</span>
-        </div>
-
-        <div className="shift-card__main">
-          <div>
-            <p className="shift-card__business">
-              {business.name}
-              {business.isVerified ? (
-                <span
-                  className="shift-card__verified-mark"
-                  aria-label="Đã xác minh bởi ShiftHuế"
-                  data-tooltip="Đã xác minh bởi ShiftHuế"
-                >
-                  ✓
-                </span>
-              ) : null}
-            </p>
-            <h2>{shift.title}</h2>
-          </div>
-          <strong className="shift-card__pay">{formatVnd(shift.payAmountVnd)}</strong>
-        </div>
-
-        <div className="shift-card__meta">
-          <span>{formatShiftDate(shift.startsAt)}</span>
-          <span>{formatShiftTimeRange(shift)}</span>
-          <span>{formatDuration(shift)}</span>
-        </div>
-
-        <p className="shift-card__address">{shift.address}</p>
+    <article className="shift-card shift-card--visual">
+      <button
+        className="shift-card__media-button"
+        type="button"
+        onClick={onOpen}
+        aria-label={`Xem ca ${shift.title}`}
+      >
+        <MarketplaceImage
+          className="shift-card__media"
+          src={visualUrl}
+          alt={visualUrl ? `Không gian ${business.name}` : ''}
+          fallbackLabel={business.name}
+        />
       </button>
+
+      <div className="shift-card__body">
+        <WorkplaceIdentity business={business} onOpen={onOpenWorkplace} compact />
+
+        <button className="shift-card__button shift-card__open-button" type="button" onClick={onOpen}>
+          <div className="shift-card__topline">
+            <span className="shift-card__type">{jobTypeLabels[shift.jobType]}</span>
+            <span className="shift-card__slots">Còn {remainingSlots} chỗ</span>
+          </div>
+
+          <div className="shift-card__main">
+            <h2>{shift.title}</h2>
+            <strong className="shift-card__pay">{formatVnd(shift.payAmountVnd)}</strong>
+          </div>
+
+          <div className="shift-card__meta">
+            <span>{formatShiftDate(shift.startsAt)}</span>
+            <span>{formatShiftTimeRange(shift)}</span>
+            <span>{formatDuration(shift)}</span>
+          </div>
+
+          <p className="shift-card__address">{shift.address}</p>
+        </button>
+      </div>
     </article>
   )
 }

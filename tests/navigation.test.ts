@@ -4,12 +4,14 @@ import {
   buildAccountUrl,
   buildAdminCaseUrl,
   buildBusinessDashboardUrl,
+  buildBusinessWorkplaceProfileEditUrl,
   buildBusinessShiftEditUrl,
   buildBusinessShiftUrl,
   buildFeedShiftUrl,
   buildFeedUrl,
   buildMyShiftUrl,
   buildMyShiftsUrl,
+  buildWorkplaceUrl,
   getActiveTopbarSection,
   getRouteBackFallback,
   parseAppRoute,
@@ -37,6 +39,30 @@ test('worker my-shift detail preserves its parent tab and section', () => {
   assert.equal(getRouteBackFallback(route), '/my-shifts?tab=past')
   assert.equal(getActiveTopbarSection(route), 'my_shifts')
   assert.equal(buildMyShiftsUrl('upcoming'), '/my-shifts')
+})
+
+test('workplace profile routes are first class without claiming a protected topbar section', () => {
+  const publicRoute = parseAppRoute('/workplaces/b1', '')
+  assert.deepEqual(publicRoute, { kind: 'workplace_profile', businessId: 'b1' })
+  assert.equal(buildWorkplaceUrl('b 1'), '/workplaces/b%201')
+  assert.equal(getRouteBackFallback(publicRoute), null)
+  assert.equal(getActiveTopbarSection(publicRoute), null)
+
+  const editorRoute = parseAppRoute('/business/b1/profile', '?tab=upcoming')
+  assert.deepEqual(editorRoute, {
+    kind: 'business_workplace_profile_edit',
+    businessId: 'b1',
+    tab: 'upcoming',
+  })
+  assert.equal(
+    buildBusinessWorkplaceProfileEditUrl('b 1', 'past'),
+    '/business/b%201/profile?tab=past',
+  )
+  assert.equal(
+    getRouteBackFallback({ kind: 'business_workplace_profile_edit', businessId: 'b1', tab: 'past' }),
+    '/business/b1?tab=past',
+  )
+  assert.equal(getActiveTopbarSection(editorRoute), 'business')
 })
 
 test('account route is first class and owns its topbar section', () => {

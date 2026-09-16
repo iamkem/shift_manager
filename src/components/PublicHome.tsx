@@ -24,6 +24,7 @@ export interface PublicHomeProps {
   filter: WorkerJobFilter
   onFilterChange: (filter: WorkerJobFilter) => void
   onOpenShift: (item: ShiftFeedItem) => void
+  onOpenWorkplace: (item: ShiftFeedItem) => void
   onRetry: () => void
   onWorkerCta: () => void
   onBusinessIntent: () => void
@@ -92,6 +93,7 @@ export function PublicHome({
   filter,
   onFilterChange,
   onOpenShift,
+  onOpenWorkplace,
   onRetry,
   onWorkerCta,
   onBusinessIntent,
@@ -153,6 +155,7 @@ export function PublicHome({
         copy={publicHomeBrowseCopy}
         onFilterChange={onFilterChange}
         onOpenShift={onOpenShift}
+        onOpenWorkplace={onOpenWorkplace}
         onRetry={onRetry}
       />
 

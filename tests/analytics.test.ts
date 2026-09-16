@@ -82,6 +82,27 @@ test('booked shift detail emits the same shift viewed analytics event', () => {
   })
 })
 
+test('workplace profile emits one session-level view event without shift identity', () => {
+  const first = resolveRouteAnalyticsEvent({
+    previousKey: null,
+    pathname: '/workplaces/business-1',
+    feedReady: true,
+    audience: 'anonymous',
+  })
+
+  assert.deepEqual(first, {
+    nextKey: 'workplace:business-1',
+    event: { eventName: 'workplace_profile_viewed' },
+  })
+
+  assert.deepEqual(resolveRouteAnalyticsEvent({
+    previousKey: first.nextKey,
+    pathname: '/workplaces/business-1',
+    feedReady: true,
+    audience: 'authenticated',
+  }), { nextKey: 'workplace:business-1' })
+})
+
 test('leaving tracked routes clears route key so returning records a new activation', () => {
   assert.deepEqual(resolveRouteAnalyticsEvent({
     previousKey: 'shift:shift-1',

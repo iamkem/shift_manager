@@ -34,6 +34,7 @@ export interface ShiftBrowseSectionProps {
   copy: ShiftBrowseCopy
   onFilterChange: (filter: WorkerJobFilter) => void
   onOpenShift: (item: ShiftFeedItem) => void
+  onOpenWorkplace?: (item: ShiftFeedItem) => void
   onRetry: () => void
   sectionId?: string
 }
@@ -46,6 +47,7 @@ export function ShiftBrowseSection({
   copy,
   onFilterChange,
   onOpenShift,
+  onOpenWorkplace,
   onRetry,
   sectionId,
 }: ShiftBrowseSectionProps) {
@@ -114,6 +116,7 @@ export function ShiftBrowseSection({
                 business={item.business}
                 remainingSlots={item.remainingSlots}
                 onOpen={() => onOpenShift(item)}
+                onOpenWorkplace={onOpenWorkplace ? () => onOpenWorkplace(item) : undefined}
               />
             ))}
           </div>

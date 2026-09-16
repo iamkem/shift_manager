@@ -1,4 +1,9 @@
 import type { BookingTrustState } from './trust.ts'
+import type {
+  WorkplaceCategory,
+  WorkplaceMarketplaceStatus,
+  WorkplaceTrustPresentation,
+} from './workplace.ts'
 
 export type UserRole = 'worker' | 'business' | 'admin'
 
@@ -35,6 +40,16 @@ export interface Business {
   address: string
   contactName: string
   contactPhone: string
+  category?: WorkplaceCategory
+  shortDescription?: string
+  latitude?: number
+  longitude?: number
+  facebookUrl?: string
+  websiteUrl?: string
+  marketplaceStatus?: WorkplaceMarketplaceStatus
+  trustPresentation?: WorkplaceTrustPresentation
+  avatarPath?: string
+  coverPath?: string
 }
 
 export interface Shift {

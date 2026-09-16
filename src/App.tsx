@@ -23,6 +23,9 @@ import { NoShowModal } from './components/NoShowModal.tsx'
 import { NotificationBell } from './components/NotificationBell.tsx'
 import { NotificationCenter } from './components/NotificationCenter.tsx'
 import { PublicHome } from './components/PublicHome.tsx'
+import { WorkplaceEditor } from './components/WorkplaceEditor.tsx'
+import { WorkplaceProfile } from './components/WorkplaceProfile.tsx'
+import { WorkplaceIdentity } from './components/WorkplaceIdentity.tsx'
 import { PushPrompt } from './components/PushPrompt.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
@@ -93,6 +96,16 @@ import {
   getCurrentPhoneVerificationState,
 } from './data/phoneVerificationData.ts'
 import {
+  fetchBusinessWorkplaceProfile,
+  fetchPublicWorkplace,
+  fetchPublicWorkplaceOpenShifts,
+  getWorkplaceProfileErrorMessage,
+  removeWorkplaceMedia,
+  saveBusinessWorkplaceProfile,
+  uploadWorkplaceMedia,
+  type WorkplaceProfileData,
+} from './data/workplaceData.ts'
+import {
   bookShift,
   cancelWorkerBooking,
   checkInBooking,
@@ -143,6 +156,7 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { ShiftBooking } from './domain/models.ts'
+import type { WorkplaceMedia, WorkplaceProfileValues } from './domain/workplace.ts'
 import type { AppNotification } from './domain/notifications.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
@@ -151,6 +165,7 @@ import {
   buildAdminQueueUrl,
   buildBusinessDashboardUrl,
   buildBusinessShiftEditUrl,
+  buildBusinessWorkplaceProfileEditUrl,
   buildBusinessShiftNewUrl,
   buildBusinessShiftUrl,
   buildBusinessVerificationUrl,
@@ -158,6 +173,7 @@ import {
   buildFeedUrl,
   buildMyShiftUrl,
   buildMyShiftsUrl,
+  buildWorkplaceUrl,
   getActiveTopbarSection,
   type AdminCaseView,
   type AdminQueueTab,
@@ -425,9 +441,14 @@ export function App() {
   } = useAppNavigation()
   const activeTopbarSection = getActiveTopbarSection(route)
   const analyticsRouteKeyRef = useRef<string | null>(null)
+  const publicWorkplaceBusinessIdRef = useRef<string | null>(null)
   const notificationUserIdRef = useRef<string | null>(null)
   const accountSummaryUserIdRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
+  const [publicWorkplace, setPublicWorkplace] = useState<WorkplaceProfileData | null>(null)
+  const [publicWorkplaceShifts, setPublicWorkplaceShifts] = useState<ShiftFeedItem[]>([])
+  const [publicWorkplaceLoading, setPublicWorkplaceLoading] = useState(false)
+  const [publicWorkplaceError, setPublicWorkplaceError] = useState<string | null>(null)
   const [myBookings, setMyBookings] = useState<MyBookingItem[]>([])
   const [session, setSession] = useState<AppSession | null>(null)
   const [accountSummary, setAccountSummary] = useState<AccountSummary | null>(null)
@@ -466,6 +487,11 @@ export function App() {
   const [businessShiftsBusinessId, setBusinessShiftsBusinessId] = useState<string | null>(null)
   const [businessShiftsLoading, setBusinessShiftsLoading] = useState(false)
   const [businessShiftsError, setBusinessShiftsError] = useState<string | null>(null)
+  const [businessWorkplaceProfile, setBusinessWorkplaceProfile] = useState<WorkplaceProfileData | null>(null)
+  const [businessWorkplaceProfileLoading, setBusinessWorkplaceProfileLoading] = useState(false)
+  const [businessWorkplaceProfileSaving, setBusinessWorkplaceProfileSaving] = useState(false)
+  const [businessWorkplaceMediaBusy, setBusinessWorkplaceMediaBusy] = useState(false)
+  const [businessWorkplaceProfileError, setBusinessWorkplaceProfileError] = useState<string | null>(null)
   const [businessRoster, setBusinessRoster] = useState<BusinessRosterItem[]>([])
   const [businessRosterLoading, setBusinessRosterLoading] = useState(false)
   const [businessRosterError, setBusinessRosterError] = useState<string | null>(null)
@@ -642,6 +668,28 @@ export function App() {
     }
   }, [])
 
+  const refreshPublicWorkplace = useCallback(async (businessId: string) => {
+    publicWorkplaceBusinessIdRef.current = businessId
+    setPublicWorkplaceLoading(true)
+    setPublicWorkplaceError(null)
+    try {
+      const [profile, shifts] = await Promise.all([
+        fetchPublicWorkplace(businessId),
+        fetchPublicWorkplaceOpenShifts(businessId),
+      ])
+      if (publicWorkplaceBusinessIdRef.current !== businessId) return
+      setPublicWorkplace(profile)
+      setPublicWorkplaceShifts(shifts)
+    } catch {
+      if (publicWorkplaceBusinessIdRef.current !== businessId) return
+      setPublicWorkplace(null)
+      setPublicWorkplaceShifts([])
+      setPublicWorkplaceError('Chưa tải được nơi làm việc. Vui lòng thử lại.')
+    } finally {
+      if (publicWorkplaceBusinessIdRef.current === businessId) setPublicWorkplaceLoading(false)
+    }
+  }, [])
+
   const refreshMyBookings = useCallback(async () => {
     setMyBookingsLoading(true)
     setMyBookingsError(null)
@@ -758,6 +806,23 @@ export function App() {
     }
   }, [])
 
+  const refreshBusinessWorkplaceProfile = useCallback(async (businessId: string) => {
+    setBusinessWorkplaceProfileLoading(true)
+    setBusinessWorkplaceProfileError(null)
+    try {
+      const profile = await fetchBusinessWorkplaceProfile(businessId)
+      setBusinessWorkplaceProfile(profile)
+      if (!profile) setBusinessWorkplaceProfileError('Không tìm thấy thông tin nơi làm việc này.')
+      return profile
+    } catch (error) {
+      setBusinessWorkplaceProfile(null)
+      setBusinessWorkplaceProfileError(getWorkplaceProfileErrorMessage(error))
+      return null
+    } finally {
+      setBusinessWorkplaceProfileLoading(false)
+    }
+  }, [])
+
   const refreshBusinessRoster = useCallback(async (shiftId: string) => {
     setBusinessRosterLoading(true)
     setBusinessRosterError(null)
@@ -846,6 +911,19 @@ export function App() {
 
     return () => subscription?.unsubscribe()
   }, [refreshFeed])
+
+  useEffect(() => {
+    if (route.kind !== 'workplace_profile') {
+      publicWorkplaceBusinessIdRef.current = null
+      setPublicWorkplace(null)
+      setPublicWorkplaceShifts([])
+      setPublicWorkplaceLoading(false)
+      setPublicWorkplaceError(null)
+      return
+    }
+
+    void refreshPublicWorkplace(route.businessId)
+  }, [refreshPublicWorkplace, route])
 
   useEffect(() => {
     const userId = session?.user.id ?? null
@@ -1007,6 +1085,8 @@ export function App() {
       setSelectedBusinessId(null)
       setBusinessShifts([])
       setBusinessShiftsBusinessId(null)
+      setBusinessWorkplaceProfile(null)
+      setBusinessWorkplaceProfileError(null)
       setBusinessRoster([])
       setIncomingBusinessInvites([])
       setBusinessTeam([])
@@ -1022,6 +1102,7 @@ export function App() {
   }, [refreshBusinessMemberships, refreshIncomingBusinessInvites, refreshMyBookings, session])
 
   const isBusinessDashboardRoute = route.kind === 'business_entry' || route.kind === 'business_dashboard'
+  const isBusinessWorkplaceProfileEditRoute = route.kind === 'business_workplace_profile_edit'
   const isBusinessVerificationRoute = route.kind === 'business_verification' || route.kind === 'legacy_business_verification'
   const isBusinessCreateRoute = route.kind === 'business_shift_new' || route.kind === 'legacy_business_shift_new'
   const businessEditShiftId = route.kind === 'business_shift_edit' || route.kind === 'legacy_business_shift_edit'
@@ -1032,6 +1113,7 @@ export function App() {
     : null
   const businessContextShiftId = businessEditShiftId ?? businessRosterShiftId
   const routeBusinessId = route.kind === 'business_dashboard'
+    || route.kind === 'business_workplace_profile_edit'
     || route.kind === 'business_verification'
     || route.kind === 'business_shift_new'
     || route.kind === 'business_shift'
@@ -1039,6 +1121,7 @@ export function App() {
     ? route.businessId
     : null
   const businessRouteTab: BusinessRouteTab = route.kind === 'business_dashboard'
+    || route.kind === 'business_workplace_profile_edit'
     || route.kind === 'business_verification'
     || route.kind === 'business_shift_new'
     || route.kind === 'business_shift'
@@ -1131,6 +1214,22 @@ export function App() {
     activeTopbarSection,
     currentBusinessId,
     refreshBusinessShifts,
+    selectedBusinessCapabilities?.canOperate,
+    session,
+  ])
+
+  useEffect(() => {
+    if (route.kind !== 'business_workplace_profile_edit') {
+      setBusinessWorkplaceProfile(null)
+      setBusinessWorkplaceProfileError(null)
+      return
+    }
+    if (!session || !currentBusinessId || !selectedBusinessCapabilities?.canOperate) return
+    void refreshBusinessWorkplaceProfile(currentBusinessId)
+  }, [
+    currentBusinessId,
+    refreshBusinessWorkplaceProfile,
+    route.kind,
     selectedBusinessCapabilities?.canOperate,
     session,
   ])
@@ -1671,6 +1770,66 @@ export function App() {
     }
   }
 
+  async function handleSaveBusinessWorkplaceProfile(values: WorkplaceProfileValues) {
+    if (!currentBusinessId) return
+
+    setBusinessWorkplaceProfileSaving(true)
+    setBusinessWorkplaceProfileError(null)
+    try {
+      await saveBusinessWorkplaceProfile(currentBusinessId, values)
+      await Promise.all([
+        refreshBusinessMemberships(),
+        refreshBusinessWorkplaceProfile(currentBusinessId),
+        refreshFeed(),
+      ])
+      backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
+    } catch (error) {
+      setBusinessWorkplaceProfileError(getWorkplaceProfileErrorMessage(error))
+    } finally {
+      setBusinessWorkplaceProfileSaving(false)
+    }
+  }
+
+  async function handleUploadBusinessWorkplaceMedia(kind: WorkplaceMedia['kind'], file: File) {
+    if (!currentBusinessId) return
+
+    setBusinessWorkplaceMediaBusy(true)
+    setBusinessWorkplaceProfileError(null)
+    try {
+      await uploadWorkplaceMedia(currentBusinessId, kind, file)
+      await Promise.all([
+        refreshBusinessWorkplaceProfile(currentBusinessId),
+        refreshBusinessMemberships(),
+        refreshFeed(),
+      ])
+    } catch (error) {
+      await refreshBusinessWorkplaceProfile(currentBusinessId)
+      setBusinessWorkplaceProfileError(getWorkplaceProfileErrorMessage(error))
+    } finally {
+      setBusinessWorkplaceMediaBusy(false)
+    }
+  }
+
+  async function handleRemoveBusinessWorkplaceMedia(media: WorkplaceMedia) {
+    if (!currentBusinessId) return
+
+    setBusinessWorkplaceMediaBusy(true)
+    setBusinessWorkplaceProfileError(null)
+    try {
+      await removeWorkplaceMedia(media.id)
+      await Promise.all([
+        refreshBusinessWorkplaceProfile(currentBusinessId),
+        refreshBusinessMemberships(),
+        refreshFeed(),
+      ])
+    } catch (error) {
+      await refreshBusinessWorkplaceProfile(currentBusinessId)
+      setBusinessWorkplaceProfileError(getWorkplaceProfileErrorMessage(error))
+    } finally {
+      setBusinessWorkplaceMediaBusy(false)
+    }
+  }
+
   async function handlePublishBusinessShift(shift: BusinessShiftSummary) {
     if (!currentBusinessId) return
 
@@ -2171,6 +2330,7 @@ export function App() {
             filter={route.job}
             onFilterChange={(job) => replace(buildFeedUrl(job))}
             onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
+            onOpenWorkplace={(item) => navigate(buildWorkplaceUrl(item.business.id))}
             onRetry={() => void refreshFeed()}
           />
         ) : (
@@ -2181,6 +2341,7 @@ export function App() {
             filter={route.job}
             onFilterChange={(job) => replace(buildFeedUrl(job))}
             onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
+            onOpenWorkplace={(item) => navigate(buildWorkplaceUrl(item.business.id))}
             onRetry={() => void refreshFeed()}
             onWorkerCta={handlePublicWorkerCta}
             onBusinessIntent={handlePublicBusinessIntent}
@@ -2231,6 +2392,40 @@ export function App() {
             onSignOut={() => void handleSignOut()}
           />
         )
+      ) : route.kind === 'workplace_profile' ? (
+        publicWorkplaceLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Nơi làm việc</p>
+            <h1>Đang tải thông tin…</h1>
+          </main>
+        ) : publicWorkplaceError ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Nơi làm việc</p>
+            <h1>Chưa tải được nơi làm việc</h1>
+            <p>Thử lại sau một chút nhé.</p>
+            <button className="primary-button" type="button" onClick={() => void refreshPublicWorkplace(route.businessId)}>
+              Thử lại
+            </button>
+          </main>
+        ) : publicWorkplace ? (
+          <WorkplaceProfile
+            profile={publicWorkplace}
+            shifts={publicWorkplaceShifts}
+            shiftsLoading={false}
+            shiftsError={null}
+            onBack={() => backOr(buildFeedUrl())}
+            onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id))}
+            onRetryShifts={() => void refreshPublicWorkplace(route.businessId)}
+          />
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Không tìm thấy nơi làm việc</p>
+            <h1>Nơi làm việc này không còn hiển thị</h1>
+            <button className="primary-button" type="button" onClick={() => backOr(buildFeedUrl())}>
+              Xem ca đang mở
+            </button>
+          </main>
+        )
       ) : route.kind === 'admin_queue' || route.kind === 'admin_case' ? (
         !session ? (
           <main className="page-container empty-state">
@@ -2255,6 +2450,56 @@ export function App() {
               }}
             />
           </AdminMfaGate>
+        )
+      ) : isBusinessWorkplaceProfileEditRoute ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Thông tin nơi làm việc</p>
+            <h1>Đăng nhập để chỉnh nơi làm việc</h1>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
+          </main>
+        ) : businessMembershipsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Thông tin nơi làm việc</p>
+            <h1>Đang tải nơi làm việc…</h1>
+          </main>
+        ) : !selectedBusinessMembership || !selectedBusinessCapabilities?.canOperate ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Thông tin nơi làm việc</p>
+            <h1>Bạn không có quyền chỉnh thông tin nơi làm việc này.</h1>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>Về nơi làm việc</button>
+          </main>
+        ) : businessWorkplaceProfileLoading && !businessWorkplaceProfile ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Thông tin nơi làm việc</p>
+            <h1>Đang tải thông tin…</h1>
+          </main>
+        ) : businessWorkplaceProfile ? (
+          <WorkplaceEditor
+            profile={businessWorkplaceProfile}
+            isSaving={businessWorkplaceProfileSaving}
+            mediaBusy={businessWorkplaceMediaBusy}
+            errorMessage={businessWorkplaceProfileError}
+            onBack={() => backOr(buildBusinessDashboardUrl(selectedBusinessMembership.business.id, businessRouteTab))}
+            onSave={(values) => void handleSaveBusinessWorkplaceProfile(values)}
+            onUploadMedia={(kind, file) => void handleUploadBusinessWorkplaceMedia(kind, file)}
+            onRemoveMedia={(media) => void handleRemoveBusinessWorkplaceMedia(media)}
+          />
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Thông tin nơi làm việc</p>
+            <h1>Chưa tải được thông tin nơi làm việc</h1>
+            <p>{businessWorkplaceProfileError ?? 'Vui lòng thử lại.'}</p>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => {
+                if (currentBusinessId) void refreshBusinessWorkplaceProfile(currentBusinessId)
+              }}
+            >
+              Thử lại
+            </button>
+          </main>
         )
       ) : isBusinessDashboardRoute ? (
         !session ? (
@@ -2388,6 +2633,9 @@ export function App() {
               if (!currentBusinessId) return
               setBusinessShiftEditorError(null)
               navigate(buildBusinessShiftNewUrl(currentBusinessId, businessRouteTab))
+            }}
+            onEditWorkplace={() => {
+              if (currentBusinessId) navigate(buildBusinessWorkplaceProfileEditUrl(currentBusinessId, businessRouteTab))
             }}
             onRetry={() => {
               if (currentBusinessId) void refreshBusinessShifts(currentBusinessId)
@@ -2582,6 +2830,7 @@ export function App() {
           workerId={session?.user.id ?? 'anonymous'}
           onBack={() => backOr(buildMyShiftsUrl(route.tab))}
           onBook={() => handleBookRequest(selectedItem)}
+          onOpenWorkplace={() => navigate(buildWorkplaceUrl(selectedItem.business.id))}
           onAttendanceAction={handleAttendanceRequest}
         />
       ) : selectedItem && route.kind === 'feed_shift' ? (
@@ -2591,6 +2840,7 @@ export function App() {
           workerId={session?.user.id ?? 'anonymous'}
           onBack={() => backOr(buildFeedUrl(route.job))}
           onBook={() => handleBookRequest(selectedItem)}
+          onOpenWorkplace={() => navigate(buildWorkplaceUrl(selectedItem.business.id))}
         />
       ) : route.kind === 'my_shift' && !session ? (
         <main className="page-container empty-state">
@@ -2801,6 +3051,7 @@ interface ShiftFeedProps {
   filter: ShiftFilter
   onFilterChange: (filter: ShiftFilter) => void
   onOpenShift: (item: ShiftFeedItem) => void
+  onOpenWorkplace: (item: ShiftFeedItem) => void
   onRetry: () => void
 }
 
@@ -2823,6 +3074,7 @@ function ShiftFeed({
   filter,
   onFilterChange,
   onOpenShift,
+  onOpenWorkplace,
   onRetry,
 }: ShiftFeedProps) {
   return (
@@ -2847,6 +3099,7 @@ function ShiftFeed({
         copy={workerFeedBrowseCopy}
         onFilterChange={onFilterChange}
         onOpenShift={onOpenShift}
+        onOpenWorkplace={onOpenWorkplace}
         onRetry={onRetry}
       />
     </main>
@@ -2859,10 +3112,11 @@ interface ShiftDetailProps {
   workerId: string
   onBack: () => void
   onBook: () => void
+  onOpenWorkplace: () => void
   onAttendanceAction?: (item: MyBookingItem) => void
 }
 
-function ShiftDetail({ item, bookings, workerId, onBack, onBook, onAttendanceAction }: ShiftDetailProps) {
+function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace, onAttendanceAction }: ShiftDetailProps) {
   const { shift, business, remainingSlots } = item
   const booking = bookings.find(
     (candidate) => candidate.shiftId === shift.id && candidate.status !== 'cancelled',
@@ -2952,20 +3206,20 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onAttendanceAct
             </section>
           ) : null}
 
-          <section className="workplace-card">
-            <div className="workplace-card__avatar">{business.name.charAt(0)}</div>
-            <div>
-              <p>Nơi làm việc</p>
-              <strong>{business.name}</strong>
-              <span>{business.address}</span>
+          <button className="workplace-card workplace-card--link" type="button" onClick={onOpenWorkplace}>
+            <div className="workplace-card__identity-block">
+              <WorkplaceIdentity business={business} />
               {business.isVerified ? (
                 <small className="workplace-card__verification-note">
                   ShiftHuế đã xác minh nơi làm việc và người đăng ca.
                 </small>
               ) : null}
             </div>
-            {business.isVerified ? <span className="verified-badge">✓ Đã xác minh</span> : null}
-          </section>
+            <span className="workplace-card__details">
+              <span>{business.address}</span>
+              <strong>Xem nơi làm việc →</strong>
+            </span>
+          </button>
         </article>
 
         <aside className="booking-panel" aria-label="Thông tin đặt ca">

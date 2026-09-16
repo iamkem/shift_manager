@@ -10,7 +10,9 @@ export type AppRoute =
   | { kind: 'my_shifts'; tab: WorkerMyShiftTab }
   | { kind: 'my_shift'; shiftId: string; tab: WorkerMyShiftTab }
   | { kind: 'account' }
+  | { kind: 'workplace_profile'; businessId: string }
   | { kind: 'business_entry' }
+  | { kind: 'business_workplace_profile_edit'; businessId: string; tab: BusinessRouteTab }
   | { kind: 'business_dashboard'; businessId: string; tab: BusinessRouteTab }
   | { kind: 'business_verification'; businessId: string; tab: BusinessRouteTab }
   | { kind: 'business_shift_new'; businessId: string; tab: BusinessRouteTab }
@@ -91,6 +93,12 @@ export function parseAppRoute(pathname: string, search: string): AppRoute {
 
   if (path === '/account') return { kind: 'account' }
 
+  const workplaceMatch = path.match(/^\/workplaces\/([^/]+)$/)
+  if (workplaceMatch) {
+    const businessId = decodeSegment(workplaceMatch[1])
+    return businessId ? { kind: 'workplace_profile', businessId } : { kind: 'not_found' }
+  }
+
   if (path === '/business') return { kind: 'business_entry' }
   if (path === '/business/verification') return { kind: 'legacy_business_verification' }
   if (path === '/business/shifts/new') return { kind: 'legacy_business_shift_new' }
@@ -105,6 +113,14 @@ export function parseAppRoute(pathname: string, search: string): AppRoute {
   if (legacyBusinessShiftMatch) {
     const shiftId = decodeSegment(legacyBusinessShiftMatch[1])
     return shiftId ? { kind: 'legacy_business_shift', shiftId } : { kind: 'not_found' }
+  }
+
+  const businessProfileEditMatch = path.match(/^\/business\/([^/]+)\/profile$/)
+  if (businessProfileEditMatch) {
+    const businessId = decodeSegment(businessProfileEditMatch[1])
+    return businessId
+      ? { kind: 'business_workplace_profile_edit', businessId, tab: businessTab() }
+      : { kind: 'not_found' }
   }
 
   const businessVerificationMatch = path.match(/^\/business\/([^/]+)\/verification$/)
@@ -175,6 +191,14 @@ export function buildAccountUrl() {
   return '/account'
 }
 
+export function buildWorkplaceUrl(businessId: string) {
+  return `/workplaces/${encoded(businessId)}`
+}
+
+export function buildBusinessWorkplaceProfileEditUrl(businessId: string, tab: BusinessRouteTab = 'active') {
+  return withSingleQuery(`/business/${encoded(businessId)}/profile`, 'tab', tab, 'active')
+}
+
 export function buildBusinessDashboardUrl(businessId: string, tab: BusinessRouteTab = 'active') {
   return withSingleQuery(`/business/${encoded(businessId)}`, 'tab', tab, 'active')
 }
@@ -213,7 +237,12 @@ export function buildAdminCaseUrl(
 export function getRouteBackFallback(route: AppRoute): string | null {
   if (route.kind === 'feed_shift') return buildFeedUrl(route.job)
   if (route.kind === 'my_shift') return buildMyShiftsUrl(route.tab)
-  if (route.kind === 'business_verification' || route.kind === 'business_shift_new' || route.kind === 'business_shift') {
+  if (
+    route.kind === 'business_workplace_profile_edit'
+    || route.kind === 'business_verification'
+    || route.kind === 'business_shift_new'
+    || route.kind === 'business_shift'
+  ) {
     return buildBusinessDashboardUrl(route.businessId, route.tab)
   }
   if (route.kind === 'business_shift_edit') {

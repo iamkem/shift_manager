@@ -17,6 +17,7 @@ const attendanceSource = readFileSync(new URL('../src/domain/attendance.ts', imp
 const presentationSource = readFileSync(new URL('../src/domain/presentation.ts', import.meta.url), 'utf8')
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const shiftCardSource = readFileSync(new URL('../src/components/ShiftCard.tsx', import.meta.url), 'utf8')
+const workplaceIdentitySource = readFileSync(new URL('../src/components/WorkplaceIdentity.tsx', import.meta.url), 'utf8')
 const shiftBrowseSource = readFileSync(new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url), 'utf8')
 const publicHomeSource = readFileSync(new URL('../src/components/PublicHome.tsx', import.meta.url), 'utf8')
 const accountSource = readFileSync(new URL('../src/components/AccountHub.tsx', import.meta.url), 'utf8')
@@ -86,10 +87,12 @@ test('E1 worker journey uses natural Vietnamese lifecycle copy', () => {
   assert.match(appSource, /<h1>Ca đã đặt<\/h1>/)
 })
 
-test('E1 verified workplace mark explains its meaning on hover', () => {
-  assert.match(shiftCardSource, /Đã xác minh bởi ShiftHuế/)
-  assert.match(shiftCardSource, /shift-card__verified-mark/)
-  assert.match(stylesSource, /\.shift-card__verified-mark:hover::after/)
+test('E1 workplace trust stays explicit after identity extraction', () => {
+  assert.match(shiftCardSource, /WorkplaceIdentity/)
+  assert.match(workplaceIdentitySource, /Đã xác minh/)
+  assert.match(workplaceIdentitySource, /Đang xác minh/)
+  assert.match(workplaceIdentitySource, /Chưa xác minh/)
+  assert.match(stylesSource, /\.workplace-trust--verified/)
 })
 
 test('E1 worker feed stays compact and easy to scan at normal zoom', () => {

@@ -3,7 +3,10 @@ import type { BusinessIncomingInvite } from '../data/businessOnboardingData.ts'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
 import { groupBusinessDashboardShifts, type BusinessShiftGroupKey } from '../domain/businessDashboard.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
+import { getMarketplaceMediaPublicUrl } from '../lib/marketplaceMedia.ts'
 import { BusinessIncomingInvites } from './BusinessIncomingInvites.tsx'
+import { MarketplaceImage } from './MarketplaceImage.tsx'
+import { WorkplaceIdentity } from './WorkplaceIdentity.tsx'
 
 interface BusinessDashboardProps {
   memberships: BusinessMembership[]
@@ -16,6 +19,7 @@ interface BusinessDashboardProps {
   onShiftTabChange: (tab: BusinessShiftGroupKey) => void
   onOpenShift: (shiftId: string) => void
   onCreateShift: () => void
+  onEditWorkplace: () => void
   onRetry: () => void
   incomingInvites?: BusinessIncomingInvite[]
   acceptingInviteId?: string | null
@@ -53,6 +57,7 @@ export function BusinessDashboard({
   onShiftTabChange,
   onOpenShift,
   onCreateShift,
+  onEditWorkplace,
   onRetry,
   incomingInvites = [],
   acceptingInviteId = null,
@@ -92,18 +97,29 @@ export function BusinessDashboard({
 
   return (
     <main className="page-container business-page">
-      <section className="business-heading">
-        <div>
-          <p className="eyebrow">Quản lý nơi làm việc</p>
-          <div className="business-title-row">
-            <h1>{selectedMembership.business.name}</h1>
-            {selectedMembership.business.isVerified ? (
-              <span className="verified-badge">✓ Đã xác minh</span>
-            ) : (
-              <span className="verification-pending-badge">Chờ xác minh</span>
-            )}
+      <section className="business-heading business-heading--identity">
+        <div className="business-heading__profile">
+          <MarketplaceImage
+            className="business-heading__cover"
+            src={getMarketplaceMediaPublicUrl(selectedMembership.business.coverPath)}
+            alt={selectedMembership.business.coverPath ? `Ảnh bìa ${selectedMembership.business.name}` : ''}
+            fallbackLabel={selectedMembership.business.name}
+          />
+          <div className="business-heading__identity-row">
+            <div>
+              <p className="eyebrow">Quản lý nơi làm việc</p>
+              <WorkplaceIdentity business={selectedMembership.business} />
+              <p className="business-heading__address">{selectedMembership.business.address}</p>
+              {!selectedMembership.business.avatarPath && !selectedMembership.business.coverPath ? (
+                <p className="business-heading__media-hint">
+                  Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn.
+                </p>
+              ) : null}
+            </div>
+            <button className="secondary-button" type="button" onClick={onEditWorkplace}>
+              Chỉnh sửa thông tin
+            </button>
           </div>
-          <p>{selectedMembership.business.address}</p>
         </div>
 
         <div className="business-heading__actions">

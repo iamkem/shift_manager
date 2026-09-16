@@ -98,6 +98,7 @@ export interface SupabaseClientLike {
         path: string,
         expiresIn: number,
       ) => Promise<{ data: { signedUrl?: string } | null; error: SupabaseErrorLike | null }>
+      getPublicUrl: (path: string) => { data: { publicUrl: string } }
     }
   }
 }

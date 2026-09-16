@@ -9,6 +9,12 @@ import type {
 import type { ShiftMutationInput } from '../domain/businessShiftForm.ts'
 import type { BusinessMemberRole } from '../domain/businessOnboarding.ts'
 import type { ReviewSentiment } from '../domain/trust.ts'
+import type { BusinessVerificationStatus } from '../domain/businessVerification.ts'
+import {
+  getWorkplaceTrustPresentation,
+  type WorkplaceCategory,
+  type WorkplaceMarketplaceStatus,
+} from '../domain/workplace.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface BusinessMembershipRow {
@@ -17,6 +23,16 @@ export interface BusinessMembershipRow {
   business_verified: boolean
   business_address: string
   member_role: BusinessMemberRole
+  business_category?: WorkplaceCategory | null
+  business_description?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  facebook_url?: string | null
+  website_url?: string | null
+  marketplace_status?: WorkplaceMarketplaceStatus | null
+  verification_status?: BusinessVerificationStatus | null
+  avatar_path?: string | null
+  cover_path?: string | null
 }
 
 export interface BusinessShiftRow {
@@ -87,6 +103,12 @@ export interface BusinessRosterItem {
 }
 
 export function mapBusinessMembershipRow(row: BusinessMembershipRow): BusinessMembership {
+  const trustPresentation = row.verification_status
+    ? getWorkplaceTrustPresentation(row.verification_status)
+    : row.business_verified
+      ? 'verified'
+      : 'unverified'
+
   return {
     business: {
       id: row.business_id,
@@ -95,6 +117,16 @@ export function mapBusinessMembershipRow(row: BusinessMembershipRow): BusinessMe
       address: row.business_address,
       contactName: '',
       contactPhone: '',
+      category: row.business_category ?? undefined,
+      shortDescription: row.business_description ?? undefined,
+      latitude: row.latitude ?? undefined,
+      longitude: row.longitude ?? undefined,
+      facebookUrl: row.facebook_url ?? undefined,
+      websiteUrl: row.website_url ?? undefined,
+      marketplaceStatus: row.marketplace_status ?? undefined,
+      trustPresentation,
+      avatarPath: row.avatar_path ?? undefined,
+      coverPath: row.cover_path ?? undefined,
     },
     memberRole: row.member_role,
   }

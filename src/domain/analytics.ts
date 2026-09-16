@@ -5,6 +5,7 @@ export type AnalyticsEventName =
   | 'public_home_viewed'
   | 'public_home_worker_cta_clicked'
   | 'public_home_business_cta_clicked'
+  | 'workplace_profile_viewed'
 
 export type HomeAnalyticsAudience = 'unknown' | 'anonymous' | 'authenticated'
 
@@ -16,7 +17,7 @@ export interface StoredAnalyticsSession {
 }
 
 export interface AnalyticsRouteEvent {
-  eventName: 'feed_viewed' | 'shift_viewed' | 'public_home_viewed'
+  eventName: 'feed_viewed' | 'shift_viewed' | 'public_home_viewed' | 'workplace_profile_viewed'
   shiftId?: string
 }
 
@@ -91,6 +92,12 @@ export function resolveRouteAnalyticsEvent({
   ) {
     nextKey = `shift:${shiftId}`
     event = { eventName: 'shift_viewed', shiftId }
+  } else {
+    const workplaceMatch = pathname.match(/^\/workplaces\/([^/]+)$/)
+    if (workplaceMatch?.[1]) {
+      nextKey = `workplace:${workplaceMatch[1]}`
+      event = { eventName: 'workplace_profile_viewed' }
+    }
   }
 
   if (nextKey === previousKey) return { nextKey }
