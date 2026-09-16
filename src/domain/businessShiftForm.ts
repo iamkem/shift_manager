@@ -1,4 +1,4 @@
-import type { JobType, Shift } from './models.ts'
+import type { Business, JobType, Shift } from './models.ts'
 
 export interface BusinessShiftFormValues {
   jobType: JobType
@@ -9,6 +9,9 @@ export interface BusinessShiftFormValues {
   slotsTotal: string
   payAmountVnd: string
   address: string
+  latitude: number | null
+  longitude: number | null
+  locationNote: string
   requirementsText: string
   benefitsText: string
 }
@@ -22,6 +25,9 @@ export interface ShiftMutationInput {
   slotsTotal: number
   payAmountVnd: number
   address: string
+  latitude: number | null
+  longitude: number | null
+  locationNote: string
   requirements: string[]
   benefits: string[]
 }
@@ -113,6 +119,15 @@ export function formatBusinessPayInput(value: string) {
   return Number(digits).toLocaleString('vi-VN')
 }
 
+export function createNewBusinessShiftLocation(business: Business) {
+  return {
+    address: business.address,
+    latitude: business.latitude ?? null,
+    longitude: business.longitude ?? null,
+    locationNote: '',
+  }
+}
+
 export function shiftToBusinessShiftFormValues(shift: Shift): BusinessShiftFormValues {
   return {
     jobType: shift.jobType,
@@ -123,6 +138,9 @@ export function shiftToBusinessShiftFormValues(shift: Shift): BusinessShiftFormV
     slotsTotal: String(shift.slotsTotal),
     payAmountVnd: String(shift.payAmountVnd),
     address: shift.address,
+    latitude: shift.latitude ?? null,
+    longitude: shift.longitude ?? null,
+    locationNote: shift.locationNote ?? '',
     requirementsText: shift.requirements.join('\n'),
     benefitsText: shift.benefits.join('\n'),
   }
@@ -147,6 +165,15 @@ export function getBusinessShiftFormError(
   if (!values.title.trim()) return 'Nhập tên ca để người làm biết mình sẽ làm gì.'
   if (!values.description.trim()) return 'Nhập mô tả ngắn về công việc trong ca.'
   if (!values.address.trim()) return 'Nhập địa chỉ nơi làm việc.'
+  if ((values.latitude === null) !== (values.longitude === null)) {
+    return 'Chọn đầy đủ vị trí trên bản đồ hoặc bỏ vị trí đã chọn.'
+  }
+  if (values.latitude !== null && (values.latitude < -90 || values.latitude > 90)) {
+    return 'Vị trí trên bản đồ chưa hợp lệ.'
+  }
+  if (values.longitude !== null && (values.longitude < -180 || values.longitude > 180)) {
+    return 'Vị trí trên bản đồ chưa hợp lệ.'
+  }
   if (!values.startsAtLocal || !values.endsAtLocal) return 'Chọn đầy đủ giờ bắt đầu và kết thúc.'
 
   const startsAt = new Date(values.startsAtLocal)
@@ -181,6 +208,9 @@ export function toShiftMutationInput(values: BusinessShiftFormValues): ShiftMuta
     slotsTotal: Number(values.slotsTotal),
     payAmountVnd: Number(values.payAmountVnd),
     address: values.address.trim(),
+    latitude: values.latitude,
+    longitude: values.longitude,
+    locationNote: values.locationNote.trim(),
     requirements: parseLines(values.requirementsText),
     benefits: parseLines(values.benefitsText),
   }

@@ -4,6 +4,7 @@ import type { BusinessVerificationStatus } from '../domain/businessVerification.
 import {
   getWorkplaceTrustPresentation,
   type WorkplaceCategory,
+  type WorkplaceMarketplaceStatus,
 } from '../domain/workplace.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
@@ -18,6 +19,10 @@ export interface OpenShiftRow {
   slots_total: number
   pay_amount_vnd: number
   shift_address: string
+  shift_latitude?: number | null
+  shift_longitude?: number | null
+  shift_location_note?: string | null
+  shift_image_path?: string | null
   requirements: string[]
   benefits: string[]
   status: ShiftStatus
@@ -28,6 +33,7 @@ export interface OpenShiftRow {
   business_verification_status?: BusinessVerificationStatus | null
   business_avatar_path?: string | null
   business_cover_path?: string | null
+  business_marketplace_status?: WorkplaceMarketplaceStatus | null
   remaining_slots: number
 }
 
@@ -78,6 +84,10 @@ export function mapOpenShiftRow(row: OpenShiftRow): ShiftFeedItem {
       slotsTotal: row.slots_total,
       payAmountVnd: row.pay_amount_vnd,
       address: row.shift_address,
+      latitude: row.shift_latitude ?? undefined,
+      longitude: row.shift_longitude ?? undefined,
+      locationNote: row.shift_location_note ?? undefined,
+      imagePath: row.shift_image_path ?? undefined,
       requirements: row.requirements ?? [],
       benefits: row.benefits ?? [],
       status: row.status,
@@ -90,6 +100,7 @@ export function mapOpenShiftRow(row: OpenShiftRow): ShiftFeedItem {
       contactName: '',
       contactPhone: '',
       category: row.business_category ?? undefined,
+      marketplaceStatus: row.business_marketplace_status ?? undefined,
       trustPresentation,
       avatarPath: row.business_avatar_path ?? undefined,
       coverPath: row.business_cover_path ?? undefined,

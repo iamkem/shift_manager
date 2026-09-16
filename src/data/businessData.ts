@@ -46,9 +46,21 @@ export interface BusinessShiftRow {
   slots_total: number
   pay_amount_vnd: number
   shift_address: string
+  shift_latitude?: number | null
+  shift_longitude?: number | null
+  shift_location_note?: string | null
+  shift_image_path?: string | null
   requirements: string[]
   benefits: string[]
   status: ShiftStatus
+  business_name?: string
+  business_verified?: boolean
+  business_address?: string
+  business_category?: WorkplaceCategory | null
+  business_verification_status?: BusinessVerificationStatus | null
+  business_avatar_path?: string | null
+  business_cover_path?: string | null
+  business_marketplace_status?: WorkplaceMarketplaceStatus | null
   booked_workers: number
   completed_workers: number
   pending_completion_workers: number
@@ -145,6 +157,10 @@ export function mapBusinessShiftRow(row: BusinessShiftRow): BusinessShiftSummary
       slotsTotal: row.slots_total,
       payAmountVnd: row.pay_amount_vnd,
       address: row.shift_address,
+      latitude: row.shift_latitude ?? undefined,
+      longitude: row.shift_longitude ?? undefined,
+      locationNote: row.shift_location_note ?? undefined,
+      imagePath: row.shift_image_path ?? undefined,
       requirements: row.requirements ?? [],
       benefits: row.benefits ?? [],
       status: row.status,
@@ -250,7 +266,7 @@ export async function saveBusinessShift({
   input,
   publish,
 }: SaveBusinessShiftOptions) {
-  const { data, error } = await getSupabaseClient().rpc('save_business_shift', {
+  const { data, error } = await getSupabaseClient().rpc('save_business_shift_v2', {
     p_business_id: businessId,
     p_shift_id: shiftId ?? null,
     p_job_type: input.jobType,
@@ -261,6 +277,9 @@ export async function saveBusinessShift({
     p_slots_total: input.slotsTotal,
     p_pay_amount_vnd: input.payAmountVnd,
     p_address: input.address,
+    p_latitude: input.latitude,
+    p_longitude: input.longitude,
+    p_location_note: input.locationNote || null,
     p_requirements: input.requirements,
     p_benefits: input.benefits,
     p_publish: publish,

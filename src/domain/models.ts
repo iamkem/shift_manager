@@ -63,6 +63,10 @@ export interface Shift {
   slotsTotal: number
   payAmountVnd: number
   address: string
+  latitude?: number
+  longitude?: number
+  locationNote?: string
+  imagePath?: string
   requirements: string[]
   benefits: string[]
   status: ShiftStatus

@@ -3,6 +3,7 @@ import { BusinessShiftSchedulePicker } from './BusinessShiftSchedulePicker.tsx'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCapabilities } from '../domain/businessOnboarding.ts'
 import {
+  createNewBusinessShiftLocation,
   formatBusinessPayInput,
   getBusinessShiftFormError,
   normalizeBusinessIntegerInput,
@@ -41,7 +42,7 @@ function createInitialValues(
     endsAtLocal: '',
     slotsTotal: '1',
     payAmountVnd: '',
-    address: membership.business.address,
+    ...createNewBusinessShiftLocation(membership.business),
     requirementsText: '',
     benefitsText: '',
   }

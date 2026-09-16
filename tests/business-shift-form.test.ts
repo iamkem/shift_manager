@@ -16,6 +16,9 @@ const validValues: BusinessShiftFormValues = {
   slotsTotal: '3',
   payAmountVnd: '150000',
   address: '12 Võ Thị Sáu, Thuận Hóa, Huế',
+  latitude: null,
+  longitude: null,
+  locationNote: '',
   requirementsText: 'Có mặt trước ca 10 phút\nMặc quần dài tối màu',
   benefitsText: 'Có nước uống\nĐược hướng dẫn đầu ca',
 }
