@@ -40,6 +40,60 @@ $$;
 revoke all on function public.acknowledge_unverified_workplace(uuid) from public, anon, authenticated;
 grant execute on function public.acknowledge_unverified_workplace(uuid) to authenticated;
 
+create or replace function public.ensure_business_marketplace_admin_case(
+  p_business_id uuid,
+  p_actor_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_case_id uuid;
+  v_created boolean := false;
+begin
+  insert into public.business_verification_cases (business_id)
+  values (p_business_id)
+  on conflict (business_id) do nothing
+  returning id into v_case_id;
+
+  if v_case_id is null then
+    select c.id into v_case_id
+    from public.business_verification_cases c
+    where c.business_id = p_business_id;
+  else
+    v_created := true;
+  end if;
+
+  if v_case_id is null then
+    raise exception using errcode = 'P0001', message = 'BUSINESS_NOT_FOUND';
+  end if;
+
+  if v_created then
+    insert into public.business_verification_checks (case_id, check_key)
+    values
+      (v_case_id, 'business_exists'),
+      (v_case_id, 'contact_identity'),
+      (v_case_id, 'representation_right'),
+      (v_case_id, 'location_exists');
+
+    insert into public.business_verification_events (case_id, actor_id, event_type, payload)
+    values (
+      v_case_id,
+      p_actor_id,
+      'case_created',
+      jsonb_build_object('source', 'marketplace_participation')
+    );
+  end if;
+
+  return v_case_id;
+end;
+$$;
+
+revoke all on function public.ensure_business_marketplace_admin_case(uuid, uuid)
+from public, anon, authenticated;
+
 create or replace function public.save_business_shift_v2(
   p_business_id uuid,
   p_shift_id uuid,
@@ -199,6 +253,8 @@ begin
     if v_open_future_count >= 3 then
       raise exception using errcode = 'P0001', message = 'UNVERIFIED_OPEN_SHIFT_LIMIT';
     end if;
+
+    perform public.ensure_business_marketplace_admin_case(p_business_id, v_user_id);
   end if;
 
   if p_shift_id is null then
@@ -789,13 +845,7 @@ begin
     return;
   end if;
 
-  select c.id into v_case_id
-  from public.business_verification_cases c
-  where c.business_id = p_business_id;
-
-  if v_case_id is null then
-    raise exception using errcode = 'P0001', message = 'VERIFICATION_CASE_NOT_FOUND';
-  end if;
+  v_case_id := public.ensure_business_marketplace_admin_case(p_business_id, v_user_id);
 
   update public.businesses
   set marketplace_status = 'restricted',
@@ -851,13 +901,7 @@ begin
     return;
   end if;
 
-  select c.id into v_case_id
-  from public.business_verification_cases c
-  where c.business_id = p_business_id;
-
-  if v_case_id is null then
-    raise exception using errcode = 'P0001', message = 'VERIFICATION_CASE_NOT_FOUND';
-  end if;
+  v_case_id := public.ensure_business_marketplace_admin_case(p_business_id, v_user_id);
 
   update public.businesses
   set marketplace_status = 'active',

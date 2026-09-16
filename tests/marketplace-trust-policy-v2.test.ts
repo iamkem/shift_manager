@@ -53,6 +53,37 @@ test('unverified publish limit locks workplace row and only counts transitions i
   assert.match(save, /require_verified_phone\(\)/)
 })
 
+test('unverified marketplace participation creates an admin-visible draft case without requiring verification', () => {
+  const source = migrationSource()
+  const helper = section(
+    source,
+    'create or replace function public.ensure_business_marketplace_admin_case',
+    'create or replace function public.save_business_shift_v2',
+  )
+  const save = section(
+    source,
+    'create or replace function public.save_business_shift_v2',
+    'create or replace function public.save_business_shift(',
+  )
+  const restriction = section(
+    source,
+    'create or replace function public.restrict_business_marketplace',
+    'create or replace function public.restore_business_marketplace',
+  )
+
+  assert.match(helper, /insert into public\.business_verification_cases/)
+  assert.match(helper, /on conflict \(business_id\) do nothing/)
+  assert.match(helper, /insert into public\.business_verification_checks/)
+  assert.match(helper, /'business_exists'/)
+  assert.match(helper, /'contact_identity'/)
+  assert.match(helper, /'representation_right'/)
+  assert.match(helper, /'location_exists'/)
+  assert.match(helper, /'case_created'/)
+  assert.match(save, /perform public\.ensure_business_marketplace_admin_case\(p_business_id, v_user_id\)/)
+  assert.match(restriction, /public\.ensure_business_marketplace_admin_case\(p_business_id, v_user_id\)/)
+  assert.doesNotMatch(restriction, /VERIFICATION_CASE_NOT_FOUND/)
+})
+
 test('legacy shift save delegates into v2 without deleting an existing location snapshot', () => {
   const source = migrationSource()
   const legacy = section(
