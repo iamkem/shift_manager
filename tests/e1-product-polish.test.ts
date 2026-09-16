@@ -18,6 +18,7 @@ const presentationSource = readFileSync(new URL('../src/domain/presentation.ts',
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const shiftCardSource = readFileSync(new URL('../src/components/ShiftCard.tsx', import.meta.url), 'utf8')
 const workplaceIdentitySource = readFileSync(new URL('../src/components/WorkplaceIdentity.tsx', import.meta.url), 'utf8')
+const unverifiedNoticeSource = readFileSync(new URL('../src/components/UnverifiedWorkplaceNotice.tsx', import.meta.url), 'utf8')
 const shiftBrowseSource = readFileSync(new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url), 'utf8')
 const publicHomeSource = readFileSync(new URL('../src/components/PublicHome.tsx', import.meta.url), 'utf8')
 const accountSource = readFileSync(new URL('../src/components/AccountHub.tsx', import.meta.url), 'utf8')
@@ -107,11 +108,19 @@ test('E1 worker feed stays compact and easy to scan at normal zoom', () => {
 })
 
 test('E1 worker shift detail stays compact and avoids repeated booking facts', () => {
-  assert.match(appSource, /detail-business[\s\S]{0,500}?shift-card__verified-mark/)
+  assert.match(appSource, /<WorkplaceIdentity business=\{business\}/)
   assert.match(appSource, /formatShiftTimeRangeWithDayContext\(shift\)/)
   assert.doesNotMatch(appSource, /<div className="detail-facts">[\s\S]{0,800}?<span>Chỗ còn lại<\/span>/)
   assert.match(stylesSource, /\.detail-heading h1\s*\{[\s\S]*?font-size:\s*clamp\(2rem,\s*4vw,\s*3\.15rem\)/)
   assert.match(stylesSource, /\.detail-facts\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*1fr\)/)
+})
+
+test('E1 unverified workplace notice is calm specific and deposit-aware', () => {
+  assert.match(unverifiedNoticeSource, /Nơi làm việc này chưa được ShiftHuế xác minh/)
+  assert.match(unverifiedNoticeSource, /Hãy xem kỹ thông tin nơi làm việc, địa điểm và công việc trước khi nhận ca\./)
+  assert.match(unverifiedNoticeSource, /Không chuyển tiền hoặc đặt cọc để được nhận ca\./)
+  assert.doesNotMatch(unverifiedNoticeSource, /nguy hiểm|rủi ro cao|cảnh báo đỏ/i)
+  assert.match(appSource, /business\.trustPresentation === 'unverified'/)
 })
 
 test('E1 my shifts keeps lifecycle management compact and avoids repeated support blocks', () => {

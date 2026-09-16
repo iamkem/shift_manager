@@ -19,7 +19,13 @@ interface ShiftCardProps {
 }
 
 export function ShiftCard({ shift, business, remainingSlots, onOpen, onOpenWorkplace }: ShiftCardProps) {
-  const visualUrl = getMarketplaceMediaPublicUrl(business.coverPath ?? business.avatarPath)
+  const visualPath = shift.imagePath ?? business.coverPath ?? business.avatarPath
+  const visualUrl = getMarketplaceMediaPublicUrl(visualPath)
+  const visualAlt = shift.imagePath
+    ? `Ảnh ca ${shift.title}`
+    : visualUrl
+      ? `Không gian ${business.name}`
+      : ''
 
   return (
     <article className="shift-card shift-card--visual">
@@ -32,7 +38,7 @@ export function ShiftCard({ shift, business, remainingSlots, onOpen, onOpenWorkp
         <MarketplaceImage
           className="shift-card__media"
           src={visualUrl}
-          alt={visualUrl ? `Không gian ${business.name}` : ''}
+          alt={visualAlt}
           fallbackLabel={business.name}
         />
       </button>

@@ -641,9 +641,24 @@ input:focus-visible {
   background: var(--surface);
 }
 
+.detail-hero-media {
+  width: 100%;
+  height: clamp(190px, 28vw, 280px);
+  margin-bottom: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
 .detail-heading {
+  display: grid;
+  gap: 10px;
   padding-bottom: 22px;
   border-bottom: 1px solid #e5e8e3;
+}
+
+.detail-heading > .workplace-identity {
+  width: max-content;
+  max-width: 100%;
 }
 
 .detail-business {
@@ -696,9 +711,30 @@ input:focus-visible {
 }
 
 .detail-address {
-  margin: 12px 0 0;
+  margin: 2px 0 0;
   color: var(--muted);
   line-height: 1.55;
+}
+
+.unverified-workplace-notice {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #e5d6b7;
+  border-radius: 14px;
+  background: #fff9ec;
+  color: #675a43;
+}
+
+.unverified-workplace-notice strong {
+  display: block;
+  color: #5e5038;
+  font-size: 0.88rem;
+}
+
+.unverified-workplace-notice p {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
 }
 
 .detail-facts {
@@ -750,6 +786,22 @@ input:focus-visible {
   margin: 0;
   color: #5c6862;
   line-height: 1.75;
+}
+
+.detail-location-section .workplace-map {
+  margin-top: 4px;
+}
+
+.detail-location-note {
+  margin-top: 10px !important;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  font-size: 0.8rem;
+}
+
+.detail-location-note strong {
+  color: #405149;
 }
 
 .detail-list {
@@ -835,8 +887,9 @@ input:focus-visible {
   white-space: nowrap;
 }
 
-.workplace-card__verification-note {
-  margin-top: 5px;
+.workplace-card__verification-note,
+.workplace-card__description {
+  margin-top: 4px;
   color: var(--muted);
   font-size: 0.74rem;
   line-height: 1.45;
@@ -1211,6 +1264,12 @@ input:focus-visible {
     border-radius: 0;
   }
 
+  .detail-hero-media {
+    height: 190px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+  }
+
   .detail-heading h1 {
     font-size: clamp(1.9rem, 9vw, 2.7rem);
   }
@@ -1225,6 +1284,12 @@ input:focus-visible {
 
   .workplace-card {
     align-items: flex-start;
+  }
+
+  .workplace-card__visual {
+    width: 70px;
+    height: 62px;
+    flex-basis: 70px;
   }
 
   .workplace-card > .verified-badge {
@@ -6320,6 +6385,13 @@ input:focus-visible {
   cursor: pointer;
 }
 
+.workplace-card__visual {
+  width: 86px;
+  height: 68px;
+  flex: 0 0 86px;
+  border-radius: 12px;
+}
+
 .workplace-card--link:hover {
   border-color: #c7d3c8;
   background: #f8faf6;
@@ -6469,6 +6541,14 @@ input:focus-visible {
 .workplace-map__frame {
   height: 220px;
   border-top: 1px solid var(--line);
+}
+
+.workplace-map--compact .workplace-map__frame {
+  height: 170px;
+}
+
+.workplace-map--compact .workplace-map__fallback {
+  min-height: 104px;
 }
 
 .workplace-map__frame iframe {

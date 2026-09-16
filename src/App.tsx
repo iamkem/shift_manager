@@ -27,6 +27,9 @@ import { PublicHome } from './components/PublicHome.tsx'
 import { WorkplaceEditor } from './components/WorkplaceEditor.tsx'
 import { WorkplaceProfile } from './components/WorkplaceProfile.tsx'
 import { WorkplaceIdentity } from './components/WorkplaceIdentity.tsx'
+import { WorkplaceMapPreview } from './components/WorkplaceMapPreview.tsx'
+import { MarketplaceImage } from './components/MarketplaceImage.tsx'
+import { UnverifiedWorkplaceNotice } from './components/UnverifiedWorkplaceNotice.tsx'
 import { PushPrompt } from './components/PushPrompt.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
@@ -48,6 +51,7 @@ import {
   type BusinessShiftSummary,
 } from './data/businessData.ts'
 import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
+import { getMarketplaceMediaPublicUrl } from './lib/marketplaceMedia.ts'
 import {
   fetchMyNotifications,
   fetchUnreadNotificationCount,
@@ -3185,6 +3189,10 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
       : bookingGuard.reason === 'shift_full'
         ? 'Ca đã đủ người'
         : 'Ca không còn nhận đặt'
+  const detailVisualPath = shift.imagePath ?? business.coverPath ?? business.avatarPath
+  const detailVisualUrl = getMarketplaceMediaPublicUrl(detailVisualPath)
+  const isUnverifiedWorkplace = business.trustPresentation === 'unverified'
+    || (!business.trustPresentation && !business.isVerified)
 
   return (
     <main className="page-container detail-page">
@@ -3195,24 +3203,22 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
 
       <div className="detail-layout">
         <article className="detail-content">
+          <MarketplaceImage
+            className="detail-hero-media"
+            src={detailVisualUrl}
+            alt={detailVisualUrl ? `Ảnh ca ${shift.title}` : ''}
+            fallbackLabel={business.name}
+            loading="eager"
+          />
+
           <div className="detail-heading">
             <span className="shift-card__type">{jobTypeLabels[shift.jobType]}</span>
-            <p className="detail-business">
-              {business.name}
-              {business.isVerified ? (
-                <span
-                  className="shift-card__verified-mark detail-verified-mark"
-                  data-tooltip="Đã xác minh bởi ShiftHuế"
-                  aria-label="Đã xác minh bởi ShiftHuế"
-                  tabIndex={0}
-                >
-                  ✓
-                </span>
-              ) : null}
-            </p>
+            <WorkplaceIdentity business={business} onOpen={onOpenWorkplace} compact />
             <h1>{shift.title}</h1>
             <p className="detail-address">{shift.address}</p>
           </div>
+
+          {isUnverifiedWorkplace ? <UnverifiedWorkplaceNotice /> : null}
 
           <div className="detail-facts">
             <div>
@@ -3229,6 +3235,21 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
           <section className="detail-section">
             <h2>Công việc trong ca</h2>
             <p>{shift.description}</p>
+          </section>
+
+          <section className="detail-section detail-location-section">
+            <h2>Địa điểm làm</h2>
+            <WorkplaceMapPreview
+              location={{
+                address: shift.address,
+                latitude: shift.latitude ?? null,
+                longitude: shift.longitude ?? null,
+              }}
+              compact
+            />
+            {shift.locationNote ? (
+              <p className="detail-location-note"><strong>Ghi chú tìm đường:</strong> {shift.locationNote}</p>
+            ) : null}
           </section>
 
           <section className="detail-section">
@@ -3252,8 +3273,17 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
           ) : null}
 
           <button className="workplace-card workplace-card--link" type="button" onClick={onOpenWorkplace}>
+            <MarketplaceImage
+              className="workplace-card__visual"
+              src={getMarketplaceMediaPublicUrl(business.coverPath ?? business.avatarPath)}
+              alt={business.coverPath || business.avatarPath ? `Không gian ${business.name}` : ''}
+              fallbackLabel={business.name}
+            />
             <div className="workplace-card__identity-block">
               <WorkplaceIdentity business={business} />
+              {business.shortDescription ? (
+                <small className="workplace-card__description">{business.shortDescription}</small>
+              ) : null}
               {business.isVerified ? (
                 <small className="workplace-card__verification-note">
                   ShiftHuế đã xác minh nơi làm việc và người đăng ca.

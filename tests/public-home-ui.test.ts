@@ -6,8 +6,10 @@ const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8
 const authModalSource = readFileSync(new URL('../src/components/AuthModal.tsx', import.meta.url), 'utf8')
 const browseUrl = new URL('../src/components/ShiftBrowseSection.tsx', import.meta.url)
 const publicHomeUrl = new URL('../src/components/PublicHome.tsx', import.meta.url)
+const shiftCardUrl = new URL('../src/components/ShiftCard.tsx', import.meta.url)
 const browseSource = existsSync(browseUrl) ? readFileSync(browseUrl, 'utf8') : ''
 const publicHomeSource = existsSync(publicHomeUrl) ? readFileSync(publicHomeUrl, 'utf8') : ''
+const shiftCardSource = existsSync(shiftCardUrl) ? readFileSync(shiftCardUrl, 'utf8') : ''
 const styles = [
   readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8'),
   readFileSync(new URL('../src/public-home.css', import.meta.url), 'utf8'),
@@ -40,6 +42,24 @@ test('public home leads with approved local copy and real shift inventory', () =
   assert.match(publicHomeSource, /Nhận ca không mất phí/)
   assert.match(publicHomeSource, /<ShiftBrowseSection/)
   assert.match(publicHomeSource, /sectionId="public-open-shifts"/)
+})
+
+test('shift browsing uses shift image first while keeping workplace fallback and compact hierarchy', () => {
+  assert.match(shiftCardSource, /shift\.imagePath \?\? business\.coverPath \?\? business\.avatarPath/)
+  assert.match(shiftCardSource, /shift-card__media/)
+  assert.match(shiftCardSource, /shift-card__pay/)
+  assert.match(shiftCardSource, /WorkplaceIdentity/)
+  assert.match(styles, /\.shift-card--visual\s*\{[\s\S]*grid-template-columns:/)
+})
+
+test('shift detail uses the shift location snapshot and map rather than current workplace address', () => {
+  const detail = appSource.slice(appSource.indexOf('function ShiftDetail'), appSource.indexOf('interface MyShiftsPageProps'))
+  assert.match(detail, /shift\.latitude/)
+  assert.match(detail, /shift\.longitude/)
+  assert.match(detail, /shift\.locationNote/)
+  assert.match(detail, /<WorkplaceMapPreview/)
+  assert.match(detail, /<MarketplaceImage/)
+  assert.match(detail, /onOpenWorkplace/)
 })
 
 test('public home keeps real inventory before explanatory and business sections', () => {
