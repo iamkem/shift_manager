@@ -10,6 +10,7 @@ export type AppRoute =
   | { kind: 'my_shifts'; tab: WorkerMyShiftTab }
   | { kind: 'my_shift'; shiftId: string; tab: WorkerMyShiftTab }
   | { kind: 'account' }
+  | { kind: 'account_worker_profile' }
   | { kind: 'workplace_profile'; businessId: string }
   | { kind: 'business_entry' }
   | { kind: 'business_workplace_profile_edit'; businessId: string; tab: BusinessRouteTab }
@@ -91,6 +92,7 @@ export function parseAppRoute(pathname: string, search: string): AppRoute {
     return shiftId ? { kind: 'my_shift', shiftId, tab: workerTab() } : { kind: 'not_found' }
   }
 
+  if (path === '/account/profile') return { kind: 'account_worker_profile' }
   if (path === '/account') return { kind: 'account' }
 
   const workplaceMatch = path.match(/^\/workplaces\/([^/]+)$/)
@@ -191,6 +193,10 @@ export function buildAccountUrl() {
   return '/account'
 }
 
+export function buildAccountWorkerProfileUrl() {
+  return '/account/profile'
+}
+
 export function buildWorkplaceUrl(businessId: string) {
   return `/workplaces/${encoded(businessId)}`
 }
@@ -237,6 +243,7 @@ export function buildAdminCaseUrl(
 export function getRouteBackFallback(route: AppRoute): string | null {
   if (route.kind === 'feed_shift') return buildFeedUrl(route.job)
   if (route.kind === 'my_shift') return buildMyShiftsUrl(route.tab)
+  if (route.kind === 'account_worker_profile') return buildAccountUrl()
   if (
     route.kind === 'business_workplace_profile_edit'
     || route.kind === 'business_verification'
@@ -253,7 +260,7 @@ export function getRouteBackFallback(route: AppRoute): string | null {
 }
 
 export function getActiveTopbarSection(route: AppRoute): 'my_shifts' | 'business' | 'admin' | 'account' | null {
-  if (route.kind === 'account') return 'account'
+  if (route.kind === 'account' || route.kind === 'account_worker_profile') return 'account'
   if (route.kind === 'my_shifts' || route.kind === 'my_shift') return 'my_shifts'
   if (route.kind.startsWith('business_') || route.kind.startsWith('legacy_business_')) return 'business'
   if (route.kind === 'admin_queue' || route.kind === 'admin_case') return 'admin'

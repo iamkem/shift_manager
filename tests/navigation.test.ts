@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildAccountUrl,
+  buildAccountWorkerProfileUrl,
   buildAdminCaseUrl,
   buildBusinessDashboardUrl,
   buildBusinessWorkplaceProfileEditUrl,
@@ -71,6 +72,14 @@ test('account route is first class and owns its topbar section', () => {
   assert.equal(buildAccountUrl(), '/account')
   assert.equal(getActiveTopbarSection(route), 'account')
   assert.equal(getRouteBackFallback(route), null)
+})
+
+test('worker profile is a protected Account child route', () => {
+  const route = parseAppRoute('/account/profile', '')
+  assert.deepEqual(route, { kind: 'account_worker_profile' })
+  assert.equal(buildAccountWorkerProfileUrl(), '/account/profile')
+  assert.equal(getActiveTopbarSection(route), 'account')
+  assert.equal(getRouteBackFallback(route), '/account')
 })
 
 test('invalid query values resolve to safe defaults', () => {

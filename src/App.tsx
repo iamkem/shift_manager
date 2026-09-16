@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AccountHub } from './components/AccountHub.tsx'
+import { WorkerProfileEditor } from './components/WorkerProfileEditor.tsx'
 import { fetchMyAccountSummary } from './data/accountData.ts'
 import { AdminBusinessVerificationCase } from './components/AdminBusinessVerificationCase.tsx'
 import { AdminBusinessVerificationList } from './components/AdminBusinessVerificationList.tsx'
@@ -54,6 +55,14 @@ import {
   type BusinessShiftSummary,
 } from './data/businessData.ts'
 import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
+import {
+  clearWorkerAvatar,
+  createWorkerAvatarSignedUrl,
+  fetchMyWorkerProfile,
+  getWorkerProfileErrorMessage,
+  saveMyWorkerProfile,
+  uploadWorkerAvatar,
+} from './data/workerProfileData.ts'
 import { getMarketplaceMediaPublicUrl } from './lib/marketplaceMedia.ts'
 import {
   fetchMyNotifications,
@@ -169,11 +178,13 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { ShiftBooking } from './domain/models.ts'
+import type { MyWorkerProfile, WorkerProfileValues } from './domain/workerProfile.ts'
 import type { WorkplaceMedia, WorkplaceProfileValues } from './domain/workplace.ts'
 import type { AppNotification } from './domain/notifications.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
   buildAccountUrl,
+  buildAccountWorkerProfileUrl,
   buildAdminCaseUrl,
   buildAdminQueueUrl,
   buildBusinessDashboardUrl,
@@ -475,6 +486,7 @@ export function App() {
   const publicWorkplaceBusinessIdRef = useRef<string | null>(null)
   const notificationUserIdRef = useRef<string | null>(null)
   const accountSummaryUserIdRef = useRef<string | null>(null)
+  const workerProfileUserIdRef = useRef<string | null>(null)
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [publicWorkplace, setPublicWorkplace] = useState<WorkplaceProfileData | null>(null)
   const [publicWorkplaceShifts, setPublicWorkplaceShifts] = useState<ShiftFeedItem[]>([])
@@ -485,6 +497,12 @@ export function App() {
   const [accountSummary, setAccountSummary] = useState<AccountSummary | null>(null)
   const [accountSummaryLoading, setAccountSummaryLoading] = useState(false)
   const [accountSummaryError, setAccountSummaryError] = useState<string | null>(null)
+  const [workerProfile, setWorkerProfile] = useState<MyWorkerProfile | null>(null)
+  const [workerProfileAvatarUrl, setWorkerProfileAvatarUrl] = useState<string | null>(null)
+  const [workerProfileLoading, setWorkerProfileLoading] = useState(false)
+  const [workerProfileSaving, setWorkerProfileSaving] = useState(false)
+  const [workerProfileAvatarBusy, setWorkerProfileAvatarBusy] = useState(false)
+  const [workerProfileError, setWorkerProfileError] = useState<string | null>(null)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [notificationUnreadCount, setNotificationUnreadCount] = useState(0)
   const [notificationOpen, setNotificationOpen] = useState(false)
@@ -761,6 +779,38 @@ export function App() {
     }
   }, [])
 
+  const refreshWorkerProfile = useCallback(async () => {
+    const requestUserId = workerProfileUserIdRef.current
+    if (!requestUserId) return
+
+    setWorkerProfileLoading(true)
+    setWorkerProfileError(null)
+    try {
+      const profile = await fetchMyWorkerProfile()
+      if (workerProfileUserIdRef.current !== requestUserId) return
+
+      let avatarUrl: string | null = null
+      if (profile.avatarPath) {
+        try {
+          avatarUrl = await createWorkerAvatarSignedUrl(profile.avatarPath)
+        } catch {
+          avatarUrl = null
+        }
+      }
+      if (workerProfileUserIdRef.current !== requestUserId) return
+
+      setWorkerProfile(profile)
+      setWorkerProfileAvatarUrl(avatarUrl)
+    } catch (error) {
+      if (workerProfileUserIdRef.current !== requestUserId) return
+      setWorkerProfile(null)
+      setWorkerProfileAvatarUrl(null)
+      setWorkerProfileError(getWorkerProfileErrorMessage(error))
+    } finally {
+      if (workerProfileUserIdRef.current === requestUserId) setWorkerProfileLoading(false)
+    }
+  }, [])
+
   const refreshBusinessMemberships = useCallback(async () => {
     setBusinessMembershipsLoading(true)
     try {
@@ -979,6 +1029,28 @@ export function App() {
     if (!userId || route.kind !== 'account') return
     void refreshAccountSummary()
   }, [refreshAccountSummary, route.kind, session?.user.id])
+
+  useEffect(() => {
+    const userId = session?.user.id ?? null
+    const accountChanged = workerProfileUserIdRef.current !== userId
+    workerProfileUserIdRef.current = userId
+
+    if (accountChanged) {
+      setWorkerProfile(null)
+      setWorkerProfileAvatarUrl(null)
+      setWorkerProfileLoading(false)
+      setWorkerProfileSaving(false)
+      setWorkerProfileAvatarBusy(false)
+      setWorkerProfileError(null)
+    }
+
+    if (!userId || route.kind !== 'account_worker_profile') {
+      setWorkerProfileAvatarUrl(null)
+      return
+    }
+
+    void refreshWorkerProfile()
+  }, [refreshWorkerProfile, route.kind, session?.user.id])
 
   useEffect(() => {
     notificationUserIdRef.current = session?.user.id ?? null
@@ -2278,6 +2350,45 @@ export function App() {
     }
   }
 
+  async function handleSaveWorkerProfile(values: WorkerProfileValues) {
+    setWorkerProfileSaving(true)
+    setWorkerProfileError(null)
+    try {
+      await saveMyWorkerProfile(values)
+      await refreshWorkerProfile()
+    } catch (error) {
+      setWorkerProfileError(getWorkerProfileErrorMessage(error))
+    } finally {
+      setWorkerProfileSaving(false)
+    }
+  }
+
+  async function handleUploadWorkerAvatar(file: File) {
+    setWorkerProfileAvatarBusy(true)
+    setWorkerProfileError(null)
+    try {
+      await uploadWorkerAvatar(file)
+      await refreshWorkerProfile()
+    } catch (error) {
+      setWorkerProfileError(getWorkerProfileErrorMessage(error))
+    } finally {
+      setWorkerProfileAvatarBusy(false)
+    }
+  }
+
+  async function handleClearWorkerAvatar() {
+    setWorkerProfileAvatarBusy(true)
+    setWorkerProfileError(null)
+    try {
+      await clearWorkerAvatar()
+      await refreshWorkerProfile()
+    } catch (error) {
+      setWorkerProfileError(getWorkerProfileErrorMessage(error))
+    } finally {
+      setWorkerProfileAvatarBusy(false)
+    }
+  }
+
   async function handleSignOut() {
     try {
       await disablePushForCurrentBrowser().catch(() => false)
@@ -2287,6 +2398,12 @@ export function App() {
       setAccountSummary(null)
       setAccountSummaryLoading(false)
       setAccountSummaryError(null)
+      setWorkerProfile(null)
+      setWorkerProfileAvatarUrl(null)
+      setWorkerProfileLoading(false)
+      setWorkerProfileSaving(false)
+      setWorkerProfileAvatarBusy(false)
+      setWorkerProfileError(null)
       setPhoneGateAction(null)
       setPendingBooking(null)
       setMyBookings([])
@@ -2485,6 +2602,44 @@ export function App() {
           onReview={handleWorkerReviewRequest}
           onReport={handleWorkerReportRequest}
         />
+      ) : route.kind === 'account_worker_profile' ? (
+        !authReady ? (
+          <main className="page-container empty-state">
+            <h1>Đang mở ShiftHuế…</h1>
+          </main>
+        ) : !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Đăng nhập để xem hồ sơ</h1>
+            <button className="primary-button" type="button" onClick={openGenericAuth}>Đăng nhập</button>
+          </main>
+        ) : workerProfileLoading && !workerProfile ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Đang tải hồ sơ…</h1>
+          </main>
+        ) : workerProfile ? (
+          <WorkerProfileEditor
+            profile={workerProfile}
+            avatarUrl={workerProfileAvatarUrl}
+            isSaving={workerProfileSaving}
+            avatarBusy={workerProfileAvatarBusy}
+            errorMessage={workerProfileError}
+            onBack={() => backOr(buildAccountUrl())}
+            onSave={(values) => void handleSaveWorkerProfile(values)}
+            onAvatarChange={(file) => void handleUploadWorkerAvatar(file)}
+            onAvatarRemove={() => void handleClearWorkerAvatar()}
+          />
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Chưa tải được hồ sơ</h1>
+            <p>{workerProfileError ?? 'Vui lòng thử lại sau một chút.'}</p>
+            <button className="primary-button" type="button" onClick={() => void refreshWorkerProfile()}>
+              Thử lại
+            </button>
+          </main>
+        )
       ) : route.kind === 'account' ? (
         !authReady ? (
           <main className="page-container empty-state">
@@ -2509,6 +2664,7 @@ export function App() {
             summaryError={accountSummaryError}
             onRetrySummary={() => void refreshAccountSummary()}
             onOpenMyShifts={() => navigate(buildMyShiftsUrl())}
+            onOpenWorkerProfile={() => navigate(buildAccountWorkerProfileUrl())}
             onOpenBusiness={() => navigate('/business')}
             onSignOut={() => void handleSignOut()}
           />

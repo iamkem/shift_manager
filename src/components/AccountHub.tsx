@@ -13,6 +13,7 @@ interface AccountHubProps {
   summaryError?: string | null
   onRetrySummary: () => void
   onOpenMyShifts: () => void
+  onOpenWorkerProfile: () => void
   onOpenBusiness: () => void
   onSignOut: () => void
 }
@@ -31,6 +32,15 @@ function ShiftIcon() {
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M7 3v3M17 3v3M4.5 9h15M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
       <path d="m9.5 14 1.6 1.6 3.6-3.7" />
+    </svg>
+  )
+}
+
+function ProfileIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5.5 20c.5-4 2.7-6 6.5-6s6 2 6.5 6" />
     </svg>
   )
 }
@@ -55,6 +65,7 @@ export function AccountHub({
   summaryError,
   onRetrySummary,
   onOpenMyShifts,
+  onOpenWorkerProfile,
   onOpenBusiness,
   onSignOut,
 }: AccountHubProps) {
@@ -141,6 +152,14 @@ export function AccountHub({
           <h2 id="account-links-heading">Truy cập nhanh</h2>
         </div>
         <div className="account-hub__links">
+          <button className="account-hub__link" type="button" onClick={onOpenWorkerProfile}>
+            <span className="account-hub__link-icon"><ProfileIcon /></span>
+            <span className="account-hub__link-copy">
+              <strong>Hồ sơ người làm</strong>
+              <small>Ảnh, giới thiệu và kỹ năng của bạn</small>
+            </span>
+            <span className="account-hub__link-arrow" aria-hidden="true">→</span>
+          </button>
           <button className="account-hub__link" type="button" onClick={onOpenMyShifts}>
             <span className="account-hub__link-icon"><ShiftIcon /></span>
             <span className="account-hub__link-copy">

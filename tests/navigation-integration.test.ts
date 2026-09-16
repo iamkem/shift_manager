@@ -18,6 +18,13 @@ test('unsupported routes render a global not-found state', () => {
   assert.match(appSource, /Về trang chính/)
 })
 
+test('worker Account profile is URL-owned under Account without a new top-level section', () => {
+  assert.match(appSource, /buildAccountWorkerProfileUrl/)
+  assert.match(appSource, /route\.kind === 'account_worker_profile'/)
+  assert.match(appSource, /backOr\(buildAccountUrl\(\)\)/)
+  assert.doesNotMatch(appSource, /activeTopbarSection === 'worker_profile'/)
+})
+
 test('worker navigation is URL-owned and distinguishes my-shift detail', () => {
   assert.match(appSource, /buildFeedUrl/)
   assert.match(appSource, /buildFeedShiftUrl/)

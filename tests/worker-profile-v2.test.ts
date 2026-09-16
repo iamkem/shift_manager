@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   getWorkerReliabilityCopy,
@@ -8,6 +8,10 @@ import {
 } from '../src/domain/workerProfile.ts'
 
 const dataSource = readFileSync(new URL('../src/data/workerProfileData.ts', import.meta.url), 'utf8')
+const avatarUrl = new URL('../src/components/WorkerAvatar.tsx', import.meta.url)
+const editorUrl = new URL('../src/components/WorkerProfileEditor.tsx', import.meta.url)
+const avatarSource = existsSync(avatarUrl) ? readFileSync(avatarUrl, 'utf8') : ''
+const editorSource = existsSync(editorUrl) ? readFileSync(editorUrl, 'utf8') : ''
 
 test('maps my worker profile without inventing optional fields', () => {
   const profile = mapMyWorkerProfile({
@@ -101,6 +105,19 @@ test('no-show copy takes priority when both recent signals exist', () => {
   })
 
   assert.equal(getWorkerReliabilityCopy(profile), '2 lần vắng mặt trong 90 ngày gần đây')
+})
+
+test('worker self profile UI keeps avatar private and reliability read-only', () => {
+  assert.match(avatarSource, /displayName/)
+  assert.match(avatarSource, /signedUrl/)
+  assert.doesNotMatch(avatarSource, /getPublicUrl|marketplace-media/)
+
+  assert.match(editorSource, /Ảnh đại diện/)
+  assert.match(editorSource, /Giới thiệu ngắn/)
+  assert.match(editorSource, /Kỹ năng/)
+  assert.match(editorSource, /Hiển thị trường học cho nơi làm việc/)
+  assert.match(editorSource, /maxLength=\{300\}/)
+  assert.doesNotMatch(editorSource, /Đúng giờ|punctuality|completedShifts|Đánh giá|rating/i)
 })
 
 test('worker profile data layer keeps private avatar flow signed and short-lived', () => {
