@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { BusinessShiftSchedulePicker } from './BusinessShiftSchedulePicker.tsx'
+import { ShiftImageControl, type ShiftImageChange } from './ShiftImageControl.tsx'
+import { WorkplaceLocationPicker } from './WorkplaceLocationPicker.tsx'
+import { WorkplaceMapPreview } from './WorkplaceMapPreview.tsx'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCapabilities } from '../domain/businessOnboarding.ts'
 import {
@@ -18,7 +21,7 @@ interface BusinessShiftEditorProps {
   isSubmitting: boolean
   errorMessage: string | null
   onBack: () => void
-  onSave: (values: BusinessShiftFormValues, publish: boolean) => void
+  onSave: (values: BusinessShiftFormValues, publish: boolean, imageChange: ShiftImageChange) => void
 }
 
 const jobOptions: Array<{ value: JobType; label: string }> = [
@@ -58,6 +61,16 @@ export function BusinessShiftEditor({
 }: BusinessShiftEditorProps) {
   const [values, setValues] = useState<BusinessShiftFormValues>(() => createInitialValues(membership, shift))
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [imageChange, setImageChange] = useState<ShiftImageChange>({})
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false)
+  const [locationOverride, setLocationOverride] = useState(() => {
+    if (!shift) return false
+    const workplace = membership.business
+    return shift.shift.address !== workplace.address
+      || (shift.shift.latitude ?? null) !== (workplace.latitude ?? null)
+      || (shift.shift.longitude ?? null) !== (workplace.longitude ?? null)
+      || Boolean(shift.shift.locationNote)
+  })
 
   const isPublished = shift?.shift.status === 'open' || shift?.shift.status === 'filled'
   const capabilities = getBusinessCapabilities({
@@ -89,7 +102,7 @@ export function BusinessShiftEditor({
       return
     }
 
-    onSave(values, publish)
+    onSave(values, publish, imageChange)
   }
 
   function handleSubmit(event: FormEvent) {
@@ -171,6 +184,14 @@ export function BusinessShiftEditor({
                 />
               </label>
             </div>
+
+            <ShiftImageControl
+              existingImagePath={shift?.shift.imagePath}
+              workplaceName={membership.business.name}
+              value={imageChange}
+              disabled={isSubmitting}
+              onChange={setImageChange}
+            />
           </section>
 
           <section className="business-editor-section">
@@ -231,16 +252,100 @@ export function BusinessShiftEditor({
               </div>
             </div>
 
-            <div className="business-editor-grid">
-              <label className="business-editor-field--full">
-                <span>Địa chỉ</span>
-                <input
-                  type="text"
-                  value={values.address}
-                  onChange={(event) => updateField('address', event.target.value)}
-                  disabled={isSubmitting}
-                />
-              </label>
+            <div className="business-editor-location">
+              {!locationOverride ? (
+                <>
+                  <WorkplaceMapPreview
+                    location={{
+                      address: values.address,
+                      latitude: values.latitude,
+                      longitude: values.longitude,
+                    }}
+                    compact
+                  />
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => setLocationOverride(true)}
+                  >
+                    Đổi địa điểm cho ca này
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="business-editor-grid">
+                    <label className="business-editor-field--full">
+                      <span>Địa chỉ</span>
+                      <input
+                        type="text"
+                        value={values.address}
+                        onChange={(event) => updateField('address', event.target.value)}
+                        disabled={isSubmitting}
+                      />
+                    </label>
+                    <label className="business-editor-field--full">
+                      <span>Ghi chú tìm đường</span>
+                      <textarea
+                        rows={2}
+                        value={values.locationNote}
+                        placeholder="Ví dụ: Đi vào lối bên hông, hỏi quầy thu ngân"
+                        onChange={(event) => updateField('locationNote', event.target.value)}
+                        disabled={isSubmitting}
+                      />
+                    </label>
+                  </div>
+
+                  <WorkplaceMapPreview
+                    location={{
+                      address: values.address,
+                      latitude: values.latitude,
+                      longitude: values.longitude,
+                    }}
+                    compact
+                  />
+
+                  <div className="business-editor-location__actions">
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => setLocationPickerOpen((current) => !current)}
+                    >
+                      {locationPickerOpen ? 'Đóng bản đồ chọn vị trí' : 'Chọn vị trí trên bản đồ'}
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        const location = createNewBusinessShiftLocation(membership.business)
+                        setValues((current) => ({ ...current, ...location }))
+                        setLocationOverride(false)
+                        setLocationPickerOpen(false)
+                        setValidationError(null)
+                      }}
+                    >
+                      Dùng địa điểm của nơi làm việc
+                    </button>
+                  </div>
+
+                  {locationPickerOpen ? (
+                    <WorkplaceLocationPicker
+                      latitude={values.latitude}
+                      longitude={values.longitude}
+                      onChange={({ latitude, longitude }) => {
+                        setValues((current) => ({ ...current, latitude, longitude }))
+                        setValidationError(null)
+                      }}
+                      onClose={() => setLocationPickerOpen(false)}
+                    />
+                  ) : null}
+                </>
+              )}
+            </div>
+
+            <div className="business-editor-grid business-editor-grid--preparation">
               <label>
                 <span>Cần chuẩn bị</span>
                 <textarea

@@ -3497,6 +3497,104 @@ input:focus-visible {
   grid-column: 1 / -1;
 }
 
+.shift-image-control {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e8e3;
+}
+
+.shift-image-control__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.shift-image-control__heading > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shift-image-control__heading strong {
+  color: #405149;
+  font-size: 0.86rem;
+}
+
+.shift-image-control__heading span,
+.shift-image-control__heading p {
+  color: #7b8780;
+  font-size: 0.76rem;
+}
+
+.shift-image-control__heading p {
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.shift-image-control__preview,
+.shift-image-control__empty {
+  width: min(320px, 100%);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid #dde3dc;
+  border-radius: 14px;
+  background: #f3f5f1;
+}
+
+.shift-image-control__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shift-image-control__empty {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  color: #7d8881;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.shift-image-control__actions,
+.business-editor-location__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.shift-image-control__pick {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.shift-image-control__pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.business-editor-location {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.business-editor-grid--preparation {
+  margin-top: 16px;
+}
+
 .workplace-editor-page {
   padding-bottom: 88px;
 }
@@ -4414,6 +4512,25 @@ input:focus-visible {
   .business-editor-field--wide,
   .business-editor-field--full {
     grid-column: auto;
+  }
+
+  .shift-image-control__heading {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .shift-image-control__heading p {
+    max-width: none;
+    text-align: left;
+  }
+
+  .shift-image-control__preview,
+  .shift-image-control__empty {
+    width: 100%;
+  }
+
+  .business-editor-location__actions > .secondary-button {
+    width: 100%;
   }
 
   .business-editor-actions {

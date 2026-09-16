@@ -16,6 +16,7 @@ import {
   type WorkplaceMarketplaceStatus,
 } from '../domain/workplace.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
+import { prepareMarketplaceImage } from '../lib/marketplaceMedia.ts'
 
 export interface BusinessMembershipRow {
   business_id: string
@@ -289,6 +290,59 @@ export async function saveBusinessShift({
   return data
 }
 
+export async function uploadShiftImage(shiftId: string, rawFile: File) {
+  const supabase = getSupabaseClient()
+  const { data: preparedPath, error: prepareError } = await supabase.rpc('prepare_shift_image_upload', {
+    p_shift_id: shiftId,
+  })
+  if (prepareError) throw new Error(prepareError.message)
+  if (typeof preparedPath !== 'string' || !preparedPath) throw new Error('SHIFT_IMAGE_PREPARE_FAILED')
+
+  const storage = supabase.storage.from('marketplace-media')
+  let uploaded = false
+  let finalized = false
+
+  try {
+    const file = await prepareMarketplaceImage(rawFile)
+    const { error: uploadError } = await storage.upload(preparedPath, file, {
+      contentType: 'image/webp',
+      upsert: false,
+    })
+    if (uploadError) throw new Error(uploadError.message)
+    uploaded = true
+
+    const { data: previousPath, error: finalizeError } = await supabase.rpc('finalize_shift_image_upload', {
+      p_shift_id: shiftId,
+      p_storage_path: preparedPath,
+    })
+    if (finalizeError) throw new Error(finalizeError.message)
+    finalized = true
+
+    if (typeof previousPath === 'string' && previousPath) {
+      const { error: cleanupError } = await storage.remove([previousPath])
+      if (cleanupError) throw new Error('SHIFT_IMAGE_CLEANUP_FAILED')
+    }
+  } catch (error) {
+    if (uploaded && !finalized) {
+      await storage.remove([preparedPath]).catch(() => undefined)
+    }
+    throw error
+  }
+}
+
+export async function clearShiftImage(shiftId: string) {
+  const supabase = getSupabaseClient()
+  const { data: previousPath, error } = await supabase.rpc('clear_shift_image', {
+    p_shift_id: shiftId,
+  })
+  if (error) throw new Error(error.message)
+
+  if (typeof previousPath === 'string' && previousPath) {
+    const { error: cleanupError } = await supabase.storage.from('marketplace-media').remove([previousPath])
+    if (cleanupError) throw new Error('SHIFT_IMAGE_CLEANUP_FAILED')
+  }
+}
+
 export function getBusinessErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
@@ -303,6 +357,21 @@ export function getBusinessErrorMessage(error: unknown) {
   }
   if (message.includes('BUSINESS_NOT_VERIFIED')) {
     return 'Nơi làm việc cần được xác minh trước khi đăng ca.'
+  }
+  if (message.includes('SHIFT_LOCATION_INVALID')) {
+    return 'Vị trí của ca chưa hợp lệ. Hãy chọn lại vị trí trên bản đồ.'
+  }
+  if (message.includes('MARKETPLACE_IMAGE_TYPE_INVALID')) {
+    return 'Chọn ảnh JPG, PNG hoặc WebP.'
+  }
+  if (message.includes('MARKETPLACE_IMAGE_TOO_LARGE')) {
+    return 'Ảnh quá lớn. Hãy chọn ảnh dưới 12 MB.'
+  }
+  if (message.includes('SHIFT_IMAGE_CLEANUP_FAILED')) {
+    return 'Ảnh đã được cập nhật nhưng chưa dọn được tệp cũ. Bạn có thể tiếp tục sử dụng ca.'
+  }
+  if (message.includes('SHIFT_IMAGE_')) {
+    return 'Chưa cập nhật được ảnh ca. Hãy thử lại.'
   }
   if (message.includes('NO_SHOW_TOO_EARLY')) {
     return 'Chỉ có thể ghi nhận vắng mặt sau 30 phút kể từ giờ bắt đầu ca.'

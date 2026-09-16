@@ -14,6 +14,7 @@ import { BusinessInviteModal } from './components/BusinessInviteModal.tsx'
 import { BusinessOnboarding } from './components/BusinessOnboarding.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
+import type { ShiftImageChange } from './components/ShiftImageControl.tsx'
 import { BusinessTeamActionModal, type BusinessTeamAction } from './components/BusinessTeamActionModal.tsx'
 import { BusinessTeamPanel } from './components/BusinessTeamPanel.tsx'
 import { BusinessVerificationForm } from './components/BusinessVerificationForm.tsx'
@@ -33,6 +34,7 @@ import { ReviewModal } from './components/ReviewModal.tsx'
 import { ShiftBrowseSection, type ShiftBrowseCopy } from './components/ShiftBrowseSection.tsx'
 import {
   cancelBusinessShift,
+  clearShiftImage,
   completeBusinessBooking,
   fetchBusinessRoster,
   fetchBusinessShifts,
@@ -40,6 +42,7 @@ import {
   getBusinessErrorMessage,
   markBusinessNoShow,
   saveBusinessShift,
+  uploadShiftImage,
   type BusinessMembership,
   type BusinessRosterItem,
   type BusinessShiftSummary,
@@ -1743,19 +1746,54 @@ export function App() {
     }
   }
 
-  async function handleSaveBusinessShift(values: BusinessShiftFormValues, publish: boolean) {
+  async function handleSaveBusinessShift(
+    values: BusinessShiftFormValues,
+    publish: boolean,
+    imageChange: ShiftImageChange,
+  ) {
     if (!currentBusinessId) return
 
     setBusinessShiftEditorSubmitting(true)
     setBusinessShiftEditorError(null)
+    const input = toShiftMutationInput(values)
+    let createdDraftId: string | null = null
 
     try {
-      const shiftId = await saveBusinessShift({
-        businessId: currentBusinessId,
-        shiftId: businessEditShiftId ?? undefined,
-        input: toShiftMutationInput(values),
-        publish,
-      })
+      const needsDraftForImage = !businessEditShiftId && Boolean(imageChange.file)
+      let shiftId: string
+
+      if (needsDraftForImage && imageChange.file) {
+        shiftId = await saveBusinessShift({
+          businessId: currentBusinessId,
+          input,
+          publish: false,
+        })
+        createdDraftId = shiftId
+
+        await uploadShiftImage(shiftId, imageChange.file)
+
+        if (publish) {
+          await saveBusinessShift({
+            businessId: currentBusinessId,
+            shiftId,
+            input,
+            publish: true,
+          })
+        }
+      } else {
+        shiftId = await saveBusinessShift({
+          businessId: currentBusinessId,
+          shiftId: businessEditShiftId ?? undefined,
+          input,
+          publish,
+        })
+
+        if (imageChange.file) {
+          await uploadShiftImage(shiftId, imageChange.file)
+        } else if (imageChange.remove) {
+          await clearShiftImage(shiftId)
+        }
+      }
 
       await Promise.all([
         refreshBusinessShifts(currentBusinessId),
@@ -1764,6 +1802,10 @@ export function App() {
       if (publish) maybeShowPushPrompt()
       replace(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
     } catch (error) {
+      if (createdDraftId) {
+        await refreshBusinessShifts(currentBusinessId)
+        replace(buildBusinessShiftEditUrl(currentBusinessId, createdDraftId, businessRouteTab))
+      }
       setBusinessShiftEditorError(getBusinessErrorMessage(error))
     } finally {
       setBusinessShiftEditorSubmitting(false)
@@ -2727,7 +2769,7 @@ export function App() {
               if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
               else replace('/business')
             }}
-            onSave={(values, publish) => void handleSaveBusinessShift(values, publish)}
+            onSave={(values, publish, imageChange) => void handleSaveBusinessShift(values, publish, imageChange)}
           />
         ) : (
           <main className="page-container empty-state">
@@ -2756,7 +2798,7 @@ export function App() {
                 replace('/business')
               }
             }}
-            onSave={(values, publish) => void handleSaveBusinessShift(values, publish)}
+            onSave={(values, publish, imageChange) => void handleSaveBusinessShift(values, publish, imageChange)}
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
           <main className="page-container empty-state">
