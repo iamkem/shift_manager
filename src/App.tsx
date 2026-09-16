@@ -2015,6 +2015,9 @@ export function App() {
         refreshBusinessWorkplaceProfile(currentBusinessId),
         refreshFeed(),
       ])
+      if (selectedBusinessMembership?.memberRole === 'owner') {
+        await refreshBusinessVerification(currentBusinessId)
+      }
       backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
     } catch (error) {
       setBusinessWorkplaceProfileError(getWorkplaceProfileErrorMessage(error))
@@ -3041,6 +3044,9 @@ export function App() {
             onBack={() => {
               if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
               else replace('/business')
+            }}
+            onEditWorkplace={() => {
+              if (currentBusinessId) navigate(buildBusinessWorkplaceProfileEditUrl(currentBusinessId, businessRouteTab))
             }}
             onSubmit={(values) => void handleSubmitBusinessVerification(values)}
             onUpload={(kind, file) => void handleUploadBusinessVerificationEvidence(kind, file)}

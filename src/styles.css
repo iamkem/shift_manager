@@ -5554,6 +5554,63 @@ input:focus-visible {
   margin-top: 28px;
 }
 
+.business-verification-summary {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-soft);
+}
+
+.business-verification-summary__heading,
+.business-verification-evidence-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.business-verification-summary__heading > div,
+.business-verification-evidence-heading > div {
+  min-width: 0;
+}
+
+.business-verification-summary__heading span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.business-verification-summary__heading h2,
+.business-verification-evidence-heading h2 {
+  margin: 3px 0 0;
+  font-size: 1.18rem;
+  letter-spacing: -0.025em;
+}
+
+.business-verification-summary__address,
+.business-verification-evidence-heading p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.business-verification-summary__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.business-verification-summary__meta span {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: #5f6e65;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .business-verification-section {
   display: grid;
   gap: 20px;
@@ -5592,6 +5649,24 @@ input:focus-visible {
   margin: 0;
   color: var(--muted);
   line-height: 1.5;
+}
+
+.business-verification-section--progressive {
+  max-width: 820px;
+}
+
+.business-verification-section--evidence {
+  gap: 14px;
+}
+
+.business-verification-section--requested {
+  border-color: #e4cfad;
+  background: #fffaf1;
+}
+
+.business-verification-evidence-heading p {
+  margin-top: 5px;
+  max-width: 650px;
 }
 
 .business-verification-fields {
@@ -5805,8 +5880,20 @@ input:focus-visible {
     width: 100%;
   }
 
-  .business-verification-section {
+  .business-verification-section,
+  .business-verification-summary {
     padding: 20px 16px;
+  }
+
+  .business-verification-summary__heading,
+  .business-verification-evidence-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .business-verification-summary__heading .secondary-button,
+  .business-verification-evidence-heading .secondary-button {
+    width: 100%;
   }
 
   .business-verification-fields--two,

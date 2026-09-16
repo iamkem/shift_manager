@@ -150,7 +150,8 @@ test('E4 final consistency keeps verification copy fully Vietnamese', () => {
   assert.doesNotMatch(businessVerificationFormSource, /Worker/)
   assert.doesNotMatch(businessVerificationDataSource, /Worker/)
   assert.match(businessVerificationSource, /nơi người làm sẽ đến làm/)
-  assert.match(businessVerificationFormSource, /Nhập địa chỉ nơi người làm sẽ đến làm\./)
+  assert.match(businessVerificationFormSource, /Thông tin nơi làm việc chưa đầy đủ/)
+  assert.match(businessVerificationFormSource, /Cách ShiftHuế có thể xác nhận quyền đăng ca/)
 })
 
 test('E4 admin queue, detail and MFA hierarchy stay compact', () => {
