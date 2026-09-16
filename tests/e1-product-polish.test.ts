@@ -72,7 +72,7 @@ test('E1 loading and error states use short actionable Vietnamese', () => {
 test('E1 workplace onboarding is direct and avoids translated product language', () => {
   assert.doesNotMatch(businessOnboardingSource, /Tuyển người theo từng ca|worker/)
   assert.match(businessOnboardingSource, /Tạo nơi làm việc/)
-  assert.match(businessOnboardingSource, /xác minh nơi làm việc trước khi đăng ca/)
+  assert.match(businessOnboardingSource, /Bạn có thể đăng ca ngay; xác minh sẽ giúp tăng độ tin cậy với người tìm ca\./)
   assert.doesNotMatch(businessCreateSource, /Bắt đầu với ShiftHuế|Ví dụ:/)
   assert.match(businessCreateSource, /Nhập tên nơi làm việc/)
   assert.doesNotMatch(businessInvitesSource, /Được mời làm Quản lý|Lời mời vừa hết hạn|Mời bởi/)

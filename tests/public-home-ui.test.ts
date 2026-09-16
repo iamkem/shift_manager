@@ -169,7 +169,7 @@ test('public home uses concise natural Vietnamese for worker and workplace actio
   assert.match(publicHomeSource, /Chọn ca phù hợp với lịch của bạn\./)
   assert.match(publicHomeSource, /Đến đúng giờ và nhận tiền công trực tiếp\./)
   assert.match(publicHomeSource, /Đăng giờ làm, công việc và tiền công để tìm người phù hợp tại Huế\./)
-  assert.match(publicHomeSource, /Nơi làm việc cần được xác minh trước khi đăng ca\./)
+  assert.match(publicHomeSource, /Có thể đăng ca ngay\. Xác minh nơi làm việc để tăng độ tin cậy\./)
   assert.match(publicHomeSource, /Đăng ca tìm người/)
   assert.match(publicHomeSource, /ShiftHuế — Việc làm theo ca tại Huế/)
 })

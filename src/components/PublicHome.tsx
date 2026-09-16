@@ -189,7 +189,7 @@ export function PublicHome({
           <h2 id="public-home-business-title">Cần thêm người cho một ca?</h2>
           <p>Đăng giờ làm, công việc và tiền công để tìm người phù hợp tại Huế.</p>
           <button type="button" className="primary-button" onClick={onBusinessIntent}>Đăng ca tìm người</button>
-          <small>Nơi làm việc cần được xác minh trước khi đăng ca.</small>
+          <small>Có thể đăng ca ngay. Xác minh nơi làm việc để tăng độ tin cậy.</small>
         </div>
 
         <div className="public-home__business-preview" aria-label="Ví dụ thông tin một ca đăng">

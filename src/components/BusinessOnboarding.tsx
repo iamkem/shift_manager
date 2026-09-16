@@ -23,7 +23,7 @@ export function BusinessOnboarding({
           <p className="eyebrow">Nơi làm việc</p>
           <h1>Tạo nơi làm việc</h1>
           <p>
-            Thêm thông tin nơi làm việc để tạo và quản lý ca. Bạn cần xác minh nơi làm việc trước khi đăng ca.
+            Thêm thông tin nơi làm việc để tạo và quản lý ca. Bạn có thể đăng ca ngay; xác minh sẽ giúp tăng độ tin cậy với người tìm ca.
           </p>
         </div>
         <button className="primary-button" type="button" onClick={onCreateBusiness}>

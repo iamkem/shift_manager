@@ -365,7 +365,7 @@ export function getBusinessErrorMessage(error: unknown) {
     return 'Số người không thể thấp hơn số người đã đặt ca.'
   }
   if (message.includes('BUSINESS_NOT_VERIFIED')) {
-    return 'Nơi làm việc cần được xác minh trước khi đăng ca.'
+    return 'Nơi làm việc chưa thể đăng ca lúc này. Hãy tải lại rồi thử lại.'
   }
   if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) {
     return 'Bạn đang có 3 ca đang mở. Xác minh nơi làm việc để có thể đăng thêm ca.'

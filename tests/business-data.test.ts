@@ -125,7 +125,7 @@ test('maps business shift edit errors into useful copy', () => {
   )
   assert.equal(
     getBusinessErrorMessage(new Error('BUSINESS_NOT_VERIFIED')),
-    'Nơi làm việc cần được xác minh trước khi đăng ca.',
+    'Nơi làm việc chưa thể đăng ca lúc này. Hãy tải lại rồi thử lại.',
   )
 })
 
