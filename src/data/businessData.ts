@@ -343,6 +343,15 @@ export async function clearShiftImage(shiftId: string) {
   }
 }
 
+export type BusinessShiftPublishIssue = 'unverified_limit' | 'restricted'
+
+export function getBusinessShiftPublishIssue(error: unknown): BusinessShiftPublishIssue | null {
+  const message = error instanceof Error ? error.message : String(error)
+  if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) return 'unverified_limit'
+  if (message.includes('WORKPLACE_RESTRICTED')) return 'restricted'
+  return null
+}
+
 export function getBusinessErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
 
@@ -357,6 +366,12 @@ export function getBusinessErrorMessage(error: unknown) {
   }
   if (message.includes('BUSINESS_NOT_VERIFIED')) {
     return 'Nơi làm việc cần được xác minh trước khi đăng ca.'
+  }
+  if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) {
+    return 'Bạn đang có 3 ca đang mở. Xác minh nơi làm việc để có thể đăng thêm ca.'
+  }
+  if (message.includes('WORKPLACE_RESTRICTED')) {
+    return 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'
   }
   if (message.includes('SHIFT_LOCATION_INVALID')) {
     return 'Vị trí của ca chưa hợp lệ. Hãy chọn lại vị trí trên bản đồ.'

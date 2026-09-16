@@ -48,3 +48,22 @@ test('new shift with image creates one draft then reuses its id for publish', ()
   assert.match(save, /shiftId,\s*input,\s*publish:\s*true/)
   assert.match(save, /replace\(buildBusinessShiftUrl/)
 })
+
+test('unverified three-open-shift limit is explained after the authoritative server response', () => {
+  assert.match(dataSource, /UNVERIFIED_OPEN_SHIFT_LIMIT/)
+  assert.match(dataSource, /return 'unverified_limit'/)
+  assert.match(editorSource, /Bạn đang có 3 ca đang mở/)
+  assert.match(editorSource, /Xác minh nơi làm việc để có thể đăng thêm ca\./)
+  assert.match(editorSource, /Xác minh nơi làm việc/)
+  assert.match(editorSource, />\s*Đóng\s*</)
+  assert.match(appSource, /getBusinessShiftPublishIssue\(error\)/)
+  assert.doesNotMatch(editorSource, /openShifts\.length|futureOpen|>=\s*3/)
+})
+
+test('restricted workplace publishing stays separate from verification language', () => {
+  assert.match(dataSource, /WORKPLACE_RESTRICTED/)
+  assert.match(dataSource, /return 'restricted'/)
+  assert.match(editorSource, /Nơi làm việc này đang bị hạn chế đăng ca\. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại\./)
+  assert.match(editorSource, /isRestricted/)
+  assert.doesNotMatch(editorSource, /Bạn có thể lưu nháp trong khi chờ xác minh/)
+})

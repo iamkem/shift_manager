@@ -44,11 +44,13 @@ import {
   fetchBusinessShifts,
   fetchMyBusinesses,
   getBusinessErrorMessage,
+  getBusinessShiftPublishIssue,
   markBusinessNoShow,
   saveBusinessShift,
   uploadShiftImage,
   type BusinessMembership,
   type BusinessRosterItem,
+  type BusinessShiftPublishIssue,
   type BusinessShiftSummary,
 } from './data/businessData.ts'
 import { trackAnalyticsEventBestEffort } from './data/analyticsData.ts'
@@ -522,6 +524,7 @@ export function App() {
   const [businessCancellationError, setBusinessCancellationError] = useState<string | null>(null)
   const [businessShiftEditorSubmitting, setBusinessShiftEditorSubmitting] = useState(false)
   const [businessShiftEditorError, setBusinessShiftEditorError] = useState<string | null>(null)
+  const [businessShiftPublishIssue, setBusinessShiftPublishIssue] = useState<BusinessShiftPublishIssue | null>(null)
   const [businessShiftPublishing, setBusinessShiftPublishing] = useState(false)
   const [businessShiftPublishError, setBusinessShiftPublishError] = useState<string | null>(null)
   const [incomingBusinessInvites, setIncomingBusinessInvites] = useState<BusinessIncomingInvite[]>([])
@@ -1805,6 +1808,7 @@ export function App() {
 
     setBusinessShiftEditorSubmitting(true)
     setBusinessShiftEditorError(null)
+    setBusinessShiftPublishIssue(null)
     const input = toShiftMutationInput(values)
     let createdDraftId: string | null = null
 
@@ -1856,7 +1860,9 @@ export function App() {
         await refreshBusinessShifts(currentBusinessId)
         replace(buildBusinessShiftEditUrl(currentBusinessId, createdDraftId, businessRouteTab))
       }
-      setBusinessShiftEditorError(getBusinessErrorMessage(error))
+      const publishIssue = getBusinessShiftPublishIssue(error)
+      setBusinessShiftPublishIssue(publishIssue)
+      setBusinessShiftEditorError(publishIssue ? null : getBusinessErrorMessage(error))
     } finally {
       setBusinessShiftEditorSubmitting(false)
     }
@@ -2276,6 +2282,7 @@ export function App() {
       setWorkerCancellationItem(null)
       setBusinessCancellationShift(null)
       setBusinessShiftEditorError(null)
+      setBusinessShiftPublishIssue(null)
       setIncomingBusinessInvites([])
       setBusinessCreateOpen(false)
       setBusinessCreateError(null)
@@ -2727,6 +2734,7 @@ export function App() {
             onCreateShift={() => {
               if (!currentBusinessId) return
               setBusinessShiftEditorError(null)
+              setBusinessShiftPublishIssue(null)
               navigate(buildBusinessShiftNewUrl(currentBusinessId, businessRouteTab))
             }}
             onEditWorkplace={() => {
@@ -2815,6 +2823,13 @@ export function App() {
             membership={selectedBusinessMembership}
             isSubmitting={businessShiftEditorSubmitting}
             errorMessage={businessShiftEditorError}
+            publishIssue={businessShiftPublishIssue}
+            onDismissPublishIssue={() => setBusinessShiftPublishIssue(null)}
+            onOpenVerification={() => {
+              if (!currentBusinessId) return
+              setBusinessShiftPublishIssue(null)
+              void requestPhoneGatedAction({ kind: 'open_business_verification', businessId: currentBusinessId })
+            }}
             onBack={() => {
               if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
               else replace('/business')
@@ -2841,6 +2856,13 @@ export function App() {
             shift={selectedBusinessShift}
             isSubmitting={businessShiftEditorSubmitting}
             errorMessage={businessShiftEditorError}
+            publishIssue={businessShiftPublishIssue}
+            onDismissPublishIssue={() => setBusinessShiftPublishIssue(null)}
+            onOpenVerification={() => {
+              if (!currentBusinessId) return
+              setBusinessShiftPublishIssue(null)
+              void requestPhoneGatedAction({ kind: 'open_business_verification', businessId: currentBusinessId })
+            }}
             onBack={() => {
               if (currentBusinessId) {
                 backOr(buildBusinessShiftUrl(currentBusinessId, businessEditShiftId, businessRouteTab))
@@ -2882,6 +2904,7 @@ export function App() {
             onEdit={() => {
               if (!currentBusinessId) return
               setBusinessShiftEditorError(null)
+              setBusinessShiftPublishIssue(null)
               setBusinessShiftPublishError(null)
               navigate(buildBusinessShiftEditUrl(currentBusinessId, businessRosterShiftId, businessRouteTab))
             }}

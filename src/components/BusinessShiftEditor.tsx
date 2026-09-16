@@ -3,7 +3,11 @@ import { BusinessShiftSchedulePicker } from './BusinessShiftSchedulePicker.tsx'
 import { ShiftImageControl, type ShiftImageChange } from './ShiftImageControl.tsx'
 import { WorkplaceLocationPicker } from './WorkplaceLocationPicker.tsx'
 import { WorkplaceMapPreview } from './WorkplaceMapPreview.tsx'
-import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
+import type {
+  BusinessMembership,
+  BusinessShiftPublishIssue,
+  BusinessShiftSummary,
+} from '../data/businessData.ts'
 import { getBusinessCapabilities } from '../domain/businessOnboarding.ts'
 import {
   createNewBusinessShiftLocation,
@@ -20,8 +24,11 @@ interface BusinessShiftEditorProps {
   shift?: BusinessShiftSummary
   isSubmitting: boolean
   errorMessage: string | null
+  publishIssue?: BusinessShiftPublishIssue | null
   onBack: () => void
   onSave: (values: BusinessShiftFormValues, publish: boolean, imageChange: ShiftImageChange) => void
+  onDismissPublishIssue?: () => void
+  onOpenVerification?: () => void
 }
 
 const jobOptions: Array<{ value: JobType; label: string }> = [
@@ -56,8 +63,11 @@ export function BusinessShiftEditor({
   shift,
   isSubmitting,
   errorMessage,
+  publishIssue = null,
   onBack,
   onSave,
+  onDismissPublishIssue,
+  onOpenVerification,
 }: BusinessShiftEditorProps) {
   const [values, setValues] = useState<BusinessShiftFormValues>(() => createInitialValues(membership, shift))
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -77,6 +87,7 @@ export function BusinessShiftEditor({
     memberRole: membership.memberRole,
     marketplaceStatus: membership.business.marketplaceStatus ?? 'active',
   })
+  const isRestricted = membership.business.marketplaceStatus === 'restricted'
   const canSubmitPrimary = isPublished || capabilities.canPublish
   const isLocked = Boolean(
     shift && (
@@ -373,15 +384,44 @@ export function BusinessShiftEditor({
             <p className="form-message form-message--error">{validationError ?? errorMessage}</p>
           ) : null}
 
+          {publishIssue ? (
+            <section className={`business-publish-issue business-publish-issue--${publishIssue}`}>
+              <div>
+                <strong>
+                  {publishIssue === 'unverified_limit'
+                    ? 'Bạn đang có 3 ca đang mở'
+                    : 'Nơi làm việc đang bị hạn chế đăng ca'}
+                </strong>
+                <span>
+                  {publishIssue === 'unverified_limit'
+                    ? 'Xác minh nơi làm việc để có thể đăng thêm ca.'
+                    : 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'}
+                </span>
+              </div>
+              <div className="business-publish-issue__actions">
+                {publishIssue === 'unverified_limit' && onOpenVerification ? (
+                  <button className="secondary-button" type="button" disabled={isSubmitting} onClick={onOpenVerification}>
+                    Xác minh nơi làm việc
+                  </button>
+                ) : null}
+                {onDismissPublishIssue ? (
+                  <button className="text-button" type="button" disabled={isSubmitting} onClick={onDismissPublishIssue}>
+                    Đóng
+                  </button>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
           <div className="business-editor-actions">
             <div>
               <strong>{isPublished ? 'Ca đang hiển thị' : 'Bản nháp'}</strong>
               <span>
                 {isPublished
                   ? 'Lưu để cập nhật thông tin ca.'
-                  : capabilities.canPublish
-                    ? 'Ca chưa hiển thị với người tìm ca.'
-                    : 'Bạn có thể lưu nháp trong khi chờ xác minh.'}
+                  : isRestricted
+                    ? 'Nơi làm việc đang bị hạn chế đăng ca.'
+                    : 'Ca chưa hiển thị với người tìm ca.'}
               </span>
             </div>
             <div className="business-editor-actions__buttons">
