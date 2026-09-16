@@ -7,6 +7,8 @@ import {
   type BusinessVerificationStatus,
   type VerificationEvidenceKind,
 } from '../domain/businessVerification.ts'
+import type { WorkplaceCategory, WorkplaceMarketplaceStatus } from '../domain/workplace.ts'
+import { buildGoogleMapsExternalUrl } from '../lib/maps.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 const VERIFICATION_BUCKET = 'business-verification'
@@ -48,6 +50,13 @@ export interface BusinessVerificationContext {
     address: string
     contactName: string
     contactPhone: string
+    category?: WorkplaceCategory
+    description?: string
+    latitude?: number
+    longitude?: number
+    facebookUrl?: string
+    websiteUrl?: string
+    marketplaceStatus?: WorkplaceMarketplaceStatus
   }
   account: {
     email?: string
@@ -106,6 +115,17 @@ const authorityProofMethods = new Set<AuthorityProofMethod>([
   'other',
 ])
 
+const workplaceCategories = new Set<WorkplaceCategory>([
+  'cafe',
+  'restaurant',
+  'retail',
+  'event',
+  'hospitality',
+  'other',
+])
+
+const workplaceMarketplaceStatuses = new Set<WorkplaceMarketplaceStatus>(['active', 'restricted'])
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -114,6 +134,10 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function asString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
 function asStringArray(value: unknown): string[] {
@@ -243,6 +267,9 @@ export function mapBusinessVerificationContext(data: unknown): BusinessVerificat
       })
     : []
 
+  const businessCategory = asString(row.business_category)
+  const businessMarketplaceStatus = asString(row.business_marketplace_status)
+
   return {
     caseId,
     status: status as BusinessVerificationStatus,
@@ -254,6 +281,17 @@ export function mapBusinessVerificationContext(data: unknown): BusinessVerificat
       address: businessAddress,
       contactName: asString(row.contact_name) ?? '',
       contactPhone: asString(row.contact_phone) ?? '',
+      ...(businessCategory && workplaceCategories.has(businessCategory as WorkplaceCategory)
+        ? { category: businessCategory as WorkplaceCategory }
+        : {}),
+      ...(asString(row.business_description) ? { description: asString(row.business_description) } : {}),
+      ...(asNumber(row.business_latitude) !== undefined ? { latitude: asNumber(row.business_latitude) } : {}),
+      ...(asNumber(row.business_longitude) !== undefined ? { longitude: asNumber(row.business_longitude) } : {}),
+      ...(asString(row.business_facebook_url) ? { facebookUrl: asString(row.business_facebook_url) } : {}),
+      ...(asString(row.business_website_url) ? { websiteUrl: asString(row.business_website_url) } : {}),
+      ...(businessMarketplaceStatus && workplaceMarketplaceStatuses.has(businessMarketplaceStatus as WorkplaceMarketplaceStatus)
+        ? { marketplaceStatus: businessMarketplaceStatus as WorkplaceMarketplaceStatus }
+        : {}),
     },
     account: {
       email: asString(row.account_email),
@@ -262,6 +300,49 @@ export function mapBusinessVerificationContext(data: unknown): BusinessVerificat
     },
     latestSubmission,
     evidence,
+  }
+}
+
+export function buildBusinessVerificationInitialValues(
+  context: BusinessVerificationContext,
+): BusinessVerificationFormValues {
+  const activeEvidenceIds = context.evidence.filter((item) => !item.deletedAt).map((item) => item.id)
+  const previous = context.latestSubmission
+
+  if (previous) {
+    return {
+      legalName: previous.legalName,
+      organizationType: previous.organizationType,
+      registrationId: previous.registrationId,
+      operatingAddress: previous.operatingAddress,
+      googleMapsUrl: previous.googleMapsUrl,
+      websiteUrl: previous.websiteUrl,
+      facebookUrl: previous.facebookUrl,
+      representativeRelationship: previous.representativeRelationship,
+      authorityProofMethods: [...previous.authorityProofMethods],
+      explanation: previous.explanation,
+      evidenceIds: activeEvidenceIds,
+    }
+  }
+
+  const hasCoordinates = context.business.latitude !== undefined && context.business.longitude !== undefined
+
+  return {
+    legalName: context.business.name,
+    organizationType: 'other',
+    registrationId: '',
+    operatingAddress: context.business.address,
+    googleMapsUrl: buildGoogleMapsExternalUrl({
+      address: context.business.address,
+      latitude: hasCoordinates ? context.business.latitude! : null,
+      longitude: hasCoordinates ? context.business.longitude! : null,
+    }),
+    websiteUrl: context.business.websiteUrl ?? '',
+    facebookUrl: context.business.facebookUrl ?? '',
+    representativeRelationship: 'owner',
+    authorityProofMethods: [],
+    explanation: '',
+    evidenceIds: activeEvidenceIds,
   }
 }
 
