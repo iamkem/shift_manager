@@ -8,7 +8,10 @@ const browseUrl = new URL('../src/components/ShiftBrowseSection.tsx', import.met
 const publicHomeUrl = new URL('../src/components/PublicHome.tsx', import.meta.url)
 const browseSource = existsSync(browseUrl) ? readFileSync(browseUrl, 'utf8') : ''
 const publicHomeSource = existsSync(publicHomeUrl) ? readFileSync(publicHomeUrl, 'utf8') : ''
-const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+const styles = [
+  readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8'),
+  readFileSync(new URL('../src/public-home.css', import.meta.url), 'utf8'),
+].join('\n')
 
 test('worker feed delegates reusable shift browsing to one shared component', () => {
   assert.match(appSource, /<ShiftBrowseSection/)
@@ -100,83 +103,86 @@ test('public home worker CTA respects reduced motion and targets the real invent
 test('public home has responsive styles without carousel or dominant glass treatment', () => {
   assert.match(styles, /\.public-home/)
   assert.match(styles, /@media[\s\S]*\.public-home/)
+  assert.match(styles, /@media \(max-width: 760px\)[\s\S]*\.public-home__hero\s*\{[\s\S]*grid-template-columns:\s*1fr/)
+  assert.match(styles, /@media \(max-width: 760px\)[\s\S]*\.public-home__steps\s*\{[\s\S]*grid-template-columns:\s*1fr/)
+  assert.match(styles, /@media \(max-width: 760px\)[\s\S]*#public-open-shifts \.filter-row\s*\{[\s\S]*overflow-x:\s*auto[\s\S]*padding-right:\s*24px/)
   assert.doesNotMatch(styles, /\.public-home[\s\S]{0,500}backdrop-filter/)
 })
 
-test('public home trust points read as lightweight reassurance instead of a table header', () => {
-  assert.match(publicHomeSource, /public-home__trust-item/)
-  assert.match(publicHomeSource, /public-home__trust-mark/)
-  assert.match(publicHomeSource, /aria-hidden="true"/)
-
-  const trustStyles = styles.slice(
-    styles.indexOf('.public-home__trust {'),
-    styles.indexOf('.public-home__how,'),
-  )
-  assert.doesNotMatch(trustStyles, /border-block/)
-  assert.doesNotMatch(trustStyles, /justify-content:\s*space-between/)
-  assert.match(styles, /\.public-home__trust-item\s*\{[\s\S]*display:\s*inline-flex/)
-  assert.match(styles, /\.public-home__trust-mark\s*\{[\s\S]*border-radius:\s*999px/)
+test('public home turns trust points into balanced lightweight icon benefits', () => {
+  assert.match(publicHomeSource, /public-home__benefits/)
+  assert.match(publicHomeSource, /public-home__benefit-icon/)
+  assert.match(publicHomeSource, /Biết trước tiền công/)
+  assert.match(publicHomeSource, /Nơi làm việc đã được xác minh/)
+  assert.match(publicHomeSource, /Nhận ca không mất phí/)
+  assert.match(styles, /\.public-home__benefits\s*\{[\s\S]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
+  assert.match(styles, /\.public-home__benefit-icon\s*\{[\s\S]*width:\s*46px[\s\S]*height:\s*46px/)
+  assert.doesNotMatch(publicHomeSource, /public-home__trust-mark/)
 })
 
-test('public home prioritizes real inventory over landing-page spacing', () => {
+test('public home prioritizes real inventory while giving it a clear marketplace frame', () => {
   assert.match(styles, /\.public-home\s*\{[\s\S]{0,180}gap:\s*0/)
-  assert.match(styles, /#public-open-shifts\s*\{[\s\S]{0,180}margin-top:\s*36px/)
-  assert.match(styles, /#public-open-shifts \.data-state\s*\{[\s\S]{0,260}width:\s*100%/)
-  assert.match(styles, /#public-open-shifts \.data-state\s*\{[\s\S]{0,260}padding:\s*10px 0 2px/)
+  assert.match(styles, /#public-open-shifts\s*\{[\s\S]{0,260}margin-top:/)
+  assert.match(styles, /#public-open-shifts\s*\{[\s\S]{0,360}border-radius:/)
+  assert.match(styles, /#public-open-shifts \.data-state\s*\{[\s\S]{0,300}width:\s*100%/)
 })
 
-test('public home keeps how-to and business acquisition visually secondary', () => {
-  assert.match(styles, /\.public-home__how h2\s*\{[\s\S]{0,180}font-size:\s*clamp\(1\.55rem,\s*2\.5vw,\s*2rem\)/)
-  assert.match(styles, /\.public-home__business-cta\s*\{[\s\S]{0,360}padding:\s*20px/)
-  assert.doesNotMatch(styles, /\.public-home__business-cta\s*\{[\s\S]{0,360}box-shadow:\s*var\(--shadow\)/)
+test('public home uses one visual worker journey and a product-led business CTA', () => {
+  assert.match(publicHomeSource, /public-home__steps/)
+  assert.match(publicHomeSource, /Xem ca/)
+  assert.match(publicHomeSource, /Nhận ca/)
+  assert.match(publicHomeSource, /Đi làm/)
+  assert.doesNotMatch(publicHomeSource, /public-home__step-number/)
+  assert.doesNotMatch(publicHomeSource, /Bạn cần người làm/)
+  assert.match(publicHomeSource, /public-home__business-preview/)
+  assert.match(publicHomeSource, /Nhân viên phục vụ/)
+  assert.match(publicHomeSource, /2 người/)
+  assert.match(publicHomeSource, /120\.000đ\/người/)
+  assert.match(styles, /\.public-home__steps\s*\{[\s\S]*grid-template-columns:\s*repeat\(3,/)
+  assert.match(styles, /\.public-home__step-icon\s*\{[\s\S]*width:\s*52px[\s\S]*height:\s*52px/)
+  assert.match(styles, /\.public-home__step:not\(:last-child\)::after/)
+  assert.match(styles, /\.public-home__business-cta\s*\{[\s\S]*grid-template-columns:/)
 })
 
-test('public home uses natural Vietnamese for worker and workplace actions', () => {
-  assert.match(publicHomeSource, /Nhận ca phù hợp với lịch của bạn\./)
-  assert.match(publicHomeSource, /Đi làm đúng giờ và nhận tiền công trực tiếp từ nơi làm việc\./)
-  assert.match(publicHomeSource, /Xem ai nhận ca/)
-  assert.match(publicHomeSource, /Biết ai sẽ đến làm\./)
-  assert.match(publicHomeSource, /Xác nhận ca đã xong/)
-  assert.match(publicHomeSource, /Xác nhận sau khi ca kết thúc\./)
+test('public home uses concise natural Vietnamese for worker and workplace actions', () => {
+  assert.match(publicHomeSource, /Biết công việc, giờ làm và tiền công\./)
+  assert.match(publicHomeSource, /Chọn ca phù hợp với lịch của bạn\./)
+  assert.match(publicHomeSource, /Đến đúng giờ và nhận tiền công trực tiếp\./)
   assert.match(publicHomeSource, /Đăng giờ làm, công việc và tiền công để tìm người phù hợp tại Huế\./)
   assert.match(publicHomeSource, /Nơi làm việc cần được xác minh trước khi đăng ca\./)
   assert.match(publicHomeSource, /Đăng ca tìm người/)
   assert.match(publicHomeSource, /ShiftHuế — Việc làm theo ca tại Huế/)
 })
 
-test('public home uses one consistent content rail below the topbar', () => {
-  const heroStyles = styles.slice(
-    styles.indexOf('.public-home__hero {'),
-    styles.indexOf('.public-home__hero h1'),
-  )
-  const inventoryStyles = styles.slice(
-    styles.indexOf('#public-open-shifts {'),
-    styles.indexOf('#public-open-shifts .data-state'),
-  )
-  assert.match(heroStyles, /width:\s*min\(860px,\s*100%\)/)
-  assert.match(heroStyles, /margin-inline:\s*auto/)
-  assert.match(styles, /\.public-home__trust\s*\{[\s\S]*width:\s*min\(860px,\s*100%\)/)
-  assert.match(inventoryStyles, /width:\s*min\(860px,\s*100%\)/)
-  assert.match(inventoryStyles, /margin-inline:\s*auto/)
-  assert.match(styles, /\.public-home__how,[\s\S]*\.public-home__footer\s*\{[\s\S]*width:\s*min\(860px,\s*100%\)/)
+test('public home hero uses a wide two-column composition with a balanced local visual', () => {
+  assert.match(publicHomeSource, /public-home__hero-visual/)
+  assert.match(publicHomeSource, /public-home__hero-photo/)
+  assert.match(publicHomeSource, /À Ơi Cafe|Huế/)
+  assert.match(publicHomeSource, /18:00–22:00/)
+  assert.match(publicHomeSource, /120\.000đ/)
+  assert.match(styles, /\.public-home__hero\s*\{[\s\S]*grid-template-columns:/)
+  assert.match(styles, /\.public-home__hero-copy\s*\{[\s\S]*transform:\s*translateY\(-12px\)/)
+  assert.match(styles, /\.public-home__hero-visual\s*\{[\s\S]*position:\s*relative/)
+  assert.match(styles, /\.public-home__hero-photo\s*\{[\s\S]*object-fit:\s*cover[\s\S]*filter:\s*saturate\(0\.82\)/)
+  assert.match(styles, /\.public-home__hero-shift\s*\{[\s\S]*right:\s*14px/)
 })
 
-test('public home empty state stays aligned to inventory without a separate narrow card rail', () => {
+test('public home empty state stays aligned to the marketplace frame and has a visual cue', () => {
   const publicEmptyStyles = styles.slice(
     styles.indexOf('#public-open-shifts .data-state {'),
-    styles.indexOf('.public-home__how,'),
+    styles.indexOf('.public-home__how'),
   )
   assert.doesNotMatch(publicEmptyStyles, /width:\s*min\(620px,\s*100%\)/)
   assert.match(publicEmptyStyles, /width:\s*100%/)
-  assert.match(publicEmptyStyles, /border:\s*0/)
-  assert.match(publicEmptyStyles, /background:\s*transparent/)
+  assert.match(browseSource, /data-state data-state--empty/)
+  assert.match(styles, /#public-open-shifts \.data-state--empty::before\s*\{[\s\S]*background-image:\s*url\(/)
 })
 
-test('public home how-to avoids repeated labeling and stays compact', () => {
+test('public home how-to avoids repeated labeling and keeps only three worker steps', () => {
   assert.doesNotMatch(publicHomeSource, /<p className="eyebrow">Cách dùng<\/p>/)
   assert.match(publicHomeSource, /<h2 id="public-home-how-title">Cách dùng ShiftHuế<\/h2>/)
-  assert.match(styles, /\.public-home__path\s*\{[\s\S]*padding:\s*16px 18px/)
-  assert.match(styles, /\.public-home__path ol\s*\{[\s\S]*gap:\s*11px/)
+  assert.equal(publicHomeSource.match(/className="public-home__step"/g)?.length ?? 0, 3)
+  assert.match(styles, /\.public-home__step\s*\{[\s\S]*position:\s*relative/)
 })
 
 test('public home CTA analytics stay scoped to the public feed experience', () => {

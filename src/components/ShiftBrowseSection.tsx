@@ -95,12 +95,12 @@ export function ShiftBrowseSection({
           <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
         </div>
       ) : marketplaceEmpty ? (
-        <div className="data-state">
+        <div className="data-state data-state--empty">
           <strong>{copy.marketplaceEmptyHeading}</strong>
           <span>{copy.marketplaceEmptyBody}</span>
         </div>
       ) : filteredEmpty ? (
-        <div className="data-state">
+        <div className="data-state data-state--empty">
           <strong>{copy.filteredEmptyHeading}</strong>
           <span>{copy.filteredEmptyBody}</span>
         </div>
