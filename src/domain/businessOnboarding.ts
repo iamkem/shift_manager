@@ -1,3 +1,5 @@
+import type { WorkplaceMarketplaceStatus } from './workplace.ts'
+
 export type BusinessMemberRole = 'owner' | 'manager' | 'member'
 export type BusinessOperatorRole = 'owner' | 'manager'
 
@@ -24,17 +26,17 @@ export function filterBusinessOperatorMemberships<T extends { memberRole: string
 
 export function getBusinessCapabilities({
   memberRole,
-  isVerified,
+  marketplaceStatus,
 }: {
   memberRole: string
-  isVerified: boolean
+  marketplaceStatus: WorkplaceMarketplaceStatus
 }): BusinessCapabilities {
   const canOperate = isBusinessOperatorRole(memberRole)
 
   return {
     canOperate,
     canManageTeam: memberRole === 'owner',
-    canPublish: canOperate && isVerified,
+    canPublish: canOperate && marketplaceStatus === 'active',
   }
 }
 

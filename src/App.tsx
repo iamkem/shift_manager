@@ -1167,7 +1167,7 @@ export function App() {
     () => selectedBusinessMembership
       ? getBusinessCapabilities({
           memberRole: selectedBusinessMembership.memberRole,
-          isVerified: selectedBusinessMembership.business.isVerified,
+          marketplaceStatus: selectedBusinessMembership.business.marketplaceStatus ?? 'active',
         })
       : null,
     [selectedBusinessMembership],

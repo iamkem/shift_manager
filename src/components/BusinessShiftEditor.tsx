@@ -75,7 +75,7 @@ export function BusinessShiftEditor({
   const isPublished = shift?.shift.status === 'open' || shift?.shift.status === 'filled'
   const capabilities = getBusinessCapabilities({
     memberRole: membership.memberRole,
-    isVerified: membership.business.isVerified,
+    marketplaceStatus: membership.business.marketplaceStatus ?? 'active',
   })
   const canSubmitPrimary = isPublished || capabilities.canPublish
   const isLocked = Boolean(

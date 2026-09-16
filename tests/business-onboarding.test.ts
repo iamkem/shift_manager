@@ -18,25 +18,33 @@ test('create workplace requires all four beta fields', () => {
   }), 'BUSINESS_FIELDS_REQUIRED')
 })
 
-test('owner can operate and manage team but cannot publish before verification', () => {
-  assert.deepEqual(getBusinessCapabilities({ memberRole: 'owner', isVerified: false }), {
+test('active unverified owner can operate manage team and publish', () => {
+  assert.deepEqual(getBusinessCapabilities({ memberRole: 'owner', marketplaceStatus: 'active' }), {
     canOperate: true,
     canManageTeam: true,
-    canPublish: false,
+    canPublish: true,
   })
 })
 
-test('manager can operate but cannot manage team', () => {
-  assert.deepEqual(getBusinessCapabilities({ memberRole: 'manager', isVerified: true }), {
+test('manager can operate and publish but cannot manage team', () => {
+  assert.deepEqual(getBusinessCapabilities({ memberRole: 'manager', marketplaceStatus: 'active' }), {
     canOperate: true,
     canManageTeam: false,
     canPublish: true,
   })
 })
 
+test('restricted workplace cannot publish while operator access remains available', () => {
+  assert.deepEqual(getBusinessCapabilities({ memberRole: 'owner', marketplaceStatus: 'restricted' }), {
+    canOperate: true,
+    canManageTeam: true,
+    canPublish: false,
+  })
+})
+
 test('legacy member is not a beta business operator', () => {
   assert.equal(isBusinessOperatorRole('member'), false)
-  assert.equal(getBusinessCapabilities({ memberRole: 'member', isVerified: true }).canOperate, false)
+  assert.equal(getBusinessCapabilities({ memberRole: 'member', marketplaceStatus: 'active' }).canOperate, false)
 })
 
 test('manager invite email is normalized', () => {
