@@ -82,3 +82,58 @@ test('normal clients never receive raw worker profile table grants after V2', ()
   assert.doesNotMatch(migration, /grant update .*worker_profiles to authenticated/)
   assert.match(migration, /grant execute on function public\.get_my_worker_profile\(\) to authenticated/)
 })
+
+test('business worker profile validates operator membership and never reads auth contacts', () => {
+  const migration = migrationSource()
+  const profile = section(
+    migration,
+    'create or replace function public.get_worker_profile_for_business',
+    'create or replace function public.can_business_read_worker_media',
+  )
+
+  assert.match(profile, /bm\.member_role in \('owner', 'manager'\)/)
+  assert.match(profile, /v_has_relationship/)
+  assert.match(profile, /wp\.show_school/)
+  assert.doesNotMatch(profile, /auth\.users|email|phone/)
+})
+
+test('relationship history and recent signals are scoped to the requested managed workplace', () => {
+  const migration = migrationSource()
+  const profile = section(
+    migration,
+    'create or replace function public.get_worker_profile_for_business',
+    'create or replace function public.can_business_read_worker_media',
+  )
+
+  assert.match(profile, /s\.business_id = p_business_id/)
+  assert.match(profile, /recent_late[\s\S]*s_late\.business_id = p_business_id/)
+  assert.match(profile, /recent_no_show[\s\S]*s_no_show\.business_id = p_business_id/)
+  assert.match(profile, /limit 10/)
+  assert.doesNotMatch(profile, /jsonb_agg\([^)]*business_id/)
+})
+
+test('private worker avatar reads are path-specific and never become a business-wide worker directory', () => {
+  const migration = migrationSource()
+  const profile = section(
+    migration,
+    'create or replace function public.get_worker_profile_for_business',
+    'create or replace function public.can_business_read_worker_media',
+  )
+  const helper = section(
+    migration,
+    'create or replace function public.can_business_read_worker_media',
+    'drop policy if exists "worker_media_select_own"',
+  )
+
+  assert.match(migration, /create table public\.worker_media_access_grants/)
+  assert.match(migration, /primary key \(viewer_id, worker_id\)/)
+  assert.match(migration, /revoke all on table public\.worker_media_access_grants from public, anon, authenticated/)
+  assert.match(profile, /insert into public\.worker_media_access_grants/)
+  assert.match(profile, /interval '15 minutes'/)
+  assert.match(helper, /g\.viewer_id = auth\.uid\(\)/)
+  assert.match(helper, /g\.worker_id = p_worker_id/)
+  assert.match(helper, /g\.expires_at > now\(\)/)
+  assert.match(helper, /member_role in \('owner', 'manager'\)/)
+  assert.match(migration, /can_business_read_worker_media\(split_part\(name, '\/', 2\)::uuid\)/)
+  assert.doesNotMatch(migration, /worker_media_select_anon|to anon[\s\S]*worker-media/)
+})

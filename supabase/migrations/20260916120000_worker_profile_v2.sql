@@ -3,6 +3,17 @@ alter table public.worker_profiles
   add column if not exists bio text,
   add column if not exists show_school boolean not null default false;
 
+create table public.worker_media_access_grants (
+  viewer_id uuid not null references public.users(id) on delete cascade,
+  worker_id uuid not null references public.worker_profiles(id) on delete cascade,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  primary key (viewer_id, worker_id)
+);
+
+alter table public.worker_media_access_grants enable row level security;
+revoke all on table public.worker_media_access_grants from public, anon, authenticated;
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'worker-media',
@@ -193,6 +204,137 @@ begin
 end;
 $$;
 
+create or replace function public.get_worker_profile_for_business(
+  p_business_id uuid,
+  p_worker_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_has_relationship boolean := false;
+  v_result jsonb;
+begin
+  if auth.uid() is null then
+    raise exception using errcode = 'P0001', message = 'AUTH_REQUIRED';
+  end if;
+
+  if not exists (
+    select 1
+    from public.business_members bm
+    where bm.business_id = p_business_id
+      and bm.user_id = auth.uid()
+      and bm.member_role in ('owner', 'manager')
+  ) then
+    raise exception using errcode = 'P0001', message = 'BUSINESS_ACCESS_DENIED';
+  end if;
+
+  if not exists (
+    select 1
+    from public.worker_profiles wp
+    where wp.id = p_worker_id
+  ) then
+    raise exception using errcode = 'P0001', message = 'WORKER_PROFILE_NOT_FOUND';
+  end if;
+
+  insert into public.worker_media_access_grants (viewer_id, worker_id, expires_at)
+  values (auth.uid(), p_worker_id, now() + interval '15 minutes')
+  on conflict (viewer_id, worker_id)
+  do update set
+    expires_at = excluded.expires_at,
+    created_at = now();
+
+  select exists (
+    select 1
+    from public.shift_bookings sb
+    join public.shifts s on s.id = sb.shift_id
+    where sb.worker_id = p_worker_id
+      and s.business_id = p_business_id
+  ) into v_has_relationship;
+
+  select jsonb_build_object(
+    'worker_id', wp.id,
+    'display_name', u.display_name,
+    'avatar_path', wp.avatar_path,
+    'bio', wp.bio,
+    'school', case when wp.show_school then wp.school else null end,
+    'skills', to_jsonb(wp.skills),
+    'has_relationship', v_has_relationship,
+    'completed_shifts', case when v_has_relationship then wp.completed_shifts else null end,
+    'recent_late_cancellations', case when v_has_relationship then (
+      select count(*)::integer
+      from public.shift_bookings recent_late
+      join public.shifts s_late on s_late.id = recent_late.shift_id
+      where recent_late.worker_id = p_worker_id
+        and s_late.business_id = p_business_id
+        and recent_late.cancellation_source = 'worker'
+        and recent_late.is_late_cancellation
+        and recent_late.cancelled_at >= now() - interval '90 days'
+    ) else null end,
+    'recent_no_shows', case when v_has_relationship then (
+      select count(*)::integer
+      from public.shift_bookings recent_no_show
+      join public.shifts s_no_show on s_no_show.id = recent_no_show.shift_id
+      where recent_no_show.worker_id = p_worker_id
+        and s_no_show.business_id = p_business_id
+        and recent_no_show.status = 'no_show'
+        and recent_no_show.no_show_at >= now() - interval '90 days'
+    ) else null end,
+    'workplace_history', case when v_has_relationship then coalesce((
+      select jsonb_agg(history_item.item order by history_item.starts_at desc)
+      from (
+        select
+          jsonb_build_object(
+            'shift_id', s.id,
+            'title', s.title,
+            'starts_at', s.starts_at,
+            'booking_status', sb.status
+          ) as item,
+          s.starts_at
+        from public.shift_bookings sb
+        join public.shifts s on s.id = sb.shift_id
+        where sb.worker_id = p_worker_id
+          and s.business_id = p_business_id
+        order by s.starts_at desc
+        limit 10
+      ) history_item
+    ), '[]'::jsonb) else '[]'::jsonb end
+  )
+  into v_result
+  from public.worker_profiles wp
+  join public.users u on u.id = wp.id
+  where wp.id = p_worker_id;
+
+  return v_result;
+end;
+$$;
+
+create or replace function public.can_business_read_worker_media(p_worker_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    auth.uid() is not null
+    and exists (
+      select 1
+      from public.business_members bm
+      where bm.user_id = auth.uid()
+        and bm.member_role in ('owner', 'manager')
+    )
+    and exists (
+      select 1
+      from public.worker_media_access_grants g
+      where g.viewer_id = auth.uid()
+        and g.worker_id = p_worker_id
+        and g.expires_at > now()
+    );
+$$;
+
 drop policy if exists "worker_media_insert_own" on storage.objects;
 create policy "worker_media_insert_own"
 on storage.objects for insert
@@ -205,14 +347,18 @@ with check (
 );
 
 drop policy if exists "worker_media_select_own" on storage.objects;
-create policy "worker_media_select_own"
+drop policy if exists "worker_media_select_authorized" on storage.objects;
+create policy "worker_media_select_authorized"
 on storage.objects for select
 to authenticated
 using (
   bucket_id = 'worker-media'
   and split_part(name, '/', 1) = 'workers'
-  and split_part(name, '/', 2) = auth.uid()::text
   and split_part(name, '/', 3) = 'avatar'
+  and (
+    split_part(name, '/', 2) = auth.uid()::text
+    or public.can_business_read_worker_media(split_part(name, '/', 2)::uuid)
+  )
 );
 
 drop policy if exists "worker_media_delete_own" on storage.objects;
@@ -231,9 +377,13 @@ revoke all on function public.save_my_worker_profile(text, text, boolean, public
 revoke all on function public.prepare_worker_avatar_upload() from public, anon, authenticated;
 revoke all on function public.finalize_worker_avatar_upload(text) from public, anon, authenticated;
 revoke all on function public.clear_worker_avatar() from public, anon, authenticated;
+revoke all on function public.get_worker_profile_for_business(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.can_business_read_worker_media(uuid) from public, anon, authenticated;
 
 grant execute on function public.get_my_worker_profile() to authenticated;
 grant execute on function public.save_my_worker_profile(text, text, boolean, public.job_type[]) to authenticated;
 grant execute on function public.prepare_worker_avatar_upload() to authenticated;
 grant execute on function public.finalize_worker_avatar_upload(text) to authenticated;
 grant execute on function public.clear_worker_avatar() to authenticated;
+grant execute on function public.get_worker_profile_for_business(uuid, uuid) to authenticated;
+grant execute on function public.can_business_read_worker_media(uuid) to authenticated;
