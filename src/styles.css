@@ -1125,6 +1125,24 @@ input:focus-visible {
   text-align: center;
 }
 
+.unverified-booking-modal {
+  border-color: #eadfbe;
+  background: #fffdf7;
+}
+
+.unverified-booking-modal__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 520px) {
+  .unverified-booking-modal__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 .empty-state {
   display: grid;
   max-width: 680px;

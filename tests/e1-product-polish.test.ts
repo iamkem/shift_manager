@@ -9,6 +9,7 @@ const businessOnboardingSource = readFileSync(new URL('../src/components/Busines
 const businessCreateSource = readFileSync(new URL('../src/components/BusinessCreateModal.tsx', import.meta.url), 'utf8')
 const businessInvitesSource = readFileSync(new URL('../src/components/BusinessIncomingInvites.tsx', import.meta.url), 'utf8')
 const bookingModalSource = readFileSync(new URL('../src/components/BookingModal.tsx', import.meta.url), 'utf8')
+const unverifiedBookingModalSource = readFileSync(new URL('../src/components/UnverifiedBookingModal.tsx', import.meta.url), 'utf8')
 const attendanceModalSource = readFileSync(new URL('../src/components/AttendanceActionModal.tsx', import.meta.url), 'utf8')
 const cancellationModalSource = readFileSync(new URL('../src/components/CancellationModal.tsx', import.meta.url), 'utf8')
 const reviewModalSource = readFileSync(new URL('../src/components/ReviewModal.tsx', import.meta.url), 'utf8')
@@ -164,4 +165,20 @@ test('E1 worker action copy avoids English and internal marketplace wording', ()
   assert.match(attendanceModalSource, /Xác nhận kết thúc ca/)
   assert.match(reviewModalSource, /Chọn mức đánh giá và những điểm đúng với trải nghiệm của ca này\./)
   assert.match(reportModalSource, /ShiftHuế sẽ xem lại thông tin trước khi xử lý\./)
+})
+
+test('E1 unverified booking confirmation is short specific and not a legal waiver', () => {
+  assert.match(unverifiedBookingModalSource, /Kiểm tra trước khi nhận ca/)
+  assert.match(unverifiedBookingModalSource, /Nơi làm việc này chưa được ShiftHuế xác minh/)
+  assert.match(unverifiedBookingModalSource, /Không chuyển tiền hoặc đặt cọc để được nhận ca\./)
+  assert.match(unverifiedBookingModalSource, /Xem lại/)
+  assert.match(unverifiedBookingModalSource, /Vẫn nhận ca/)
+  assert.doesNotMatch(unverifiedBookingModalSource, /checkbox|miễn trừ|chịu trách nhiệm|cam kết pháp lý/i)
+
+  const confirmFlow = appSource.slice(
+    appSource.indexOf('async function handleConfirmUnverifiedBooking'),
+    appSource.indexOf('function handleAttendanceRequest'),
+  )
+  assert.match(confirmFlow, /await acknowledgeUnverifiedWorkplace\(item\.business\.id\)[\s\S]*await bookShift\(item\.shift\.id\)/)
+  assert.doesNotMatch(confirmFlow, /bookShift\([\s\S]*acknowledgeUnverifiedWorkplace/)
 })

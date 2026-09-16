@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Shift, ShiftBooking } from '../src/domain/models.ts'
 import { getBookingGuard, getRemainingSlots } from '../src/domain/booking.ts'
+import { isUnverifiedWorkplaceAckRequired } from '../src/domain/workplaceAcknowledgement.ts'
 
 const futureShift: Shift = {
   id: 'shift-1',
@@ -114,4 +115,12 @@ test('worker cannot book a shift that is not open', () => {
 
   assert.equal(result.allowed, false)
   assert.equal(result.reason, 'shift_unavailable')
+})
+
+test('detects the stable unverified workplace acknowledgement gate', () => {
+  assert.equal(
+    isUnverifiedWorkplaceAckRequired(new Error('UNVERIFIED_WORKPLACE_ACK_REQUIRED')),
+    true,
+  )
+  assert.equal(isUnverifiedWorkplaceAckRequired(new Error('SHIFT_FULL')), false)
 })

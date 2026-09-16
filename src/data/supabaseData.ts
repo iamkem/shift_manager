@@ -161,6 +161,13 @@ export async function bookShift(shiftId: string) {
   if (error) throw new Error(error.message)
 }
 
+export async function acknowledgeUnverifiedWorkplace(businessId: string) {
+  const { error } = await getSupabaseClient().rpc('acknowledge_unverified_workplace', {
+    p_business_id: businessId,
+  })
+  if (error) throw new Error(error.message)
+}
+
 export async function confirmBooking(bookingId: string) {
   const { error } = await getSupabaseClient().rpc('confirm_booking', { p_booking_id: bookingId })
   if (error) throw new Error(error.message)
@@ -216,6 +223,9 @@ export function getBookingErrorMessage(error: unknown) {
 
   if (message.includes('SELF_BUSINESS_BOOKING_NOT_ALLOWED')) {
     return 'Bạn đang quản lý nơi làm việc này nên không thể tự đặt ca.'
+  }
+  if (message.includes('WORKPLACE_RESTRICTED') || message.includes('WORKPLACE_UNAVAILABLE')) {
+    return 'Nơi làm việc này hiện không nhận đặt ca mới.'
   }
   if (message.includes('ALREADY_BOOKED')) return 'Bạn đã đặt ca này rồi.'
   if (message.includes('SHIFT_FULL')) return 'Ca vừa đủ người. Bạn thử chọn ca khác nhé.'

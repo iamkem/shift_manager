@@ -29,6 +29,7 @@ import { WorkplaceProfile } from './components/WorkplaceProfile.tsx'
 import { WorkplaceIdentity } from './components/WorkplaceIdentity.tsx'
 import { WorkplaceMapPreview } from './components/WorkplaceMapPreview.tsx'
 import { MarketplaceImage } from './components/MarketplaceImage.tsx'
+import { UnverifiedBookingModal } from './components/UnverifiedBookingModal.tsx'
 import { UnverifiedWorkplaceNotice } from './components/UnverifiedWorkplaceNotice.tsx'
 import { PushPrompt } from './components/PushPrompt.tsx'
 import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
@@ -113,6 +114,7 @@ import {
   type WorkplaceProfileData,
 } from './data/workplaceData.ts'
 import {
+  acknowledgeUnverifiedWorkplace,
   bookShift,
   cancelWorkerBooking,
   checkInBooking,
@@ -188,6 +190,7 @@ import {
   type BusinessRouteTab,
   type WorkerJobFilter,
 } from './domain/navigation.ts'
+import { isUnverifiedWorkplaceAckRequired } from './domain/workplaceAcknowledgement.ts'
 import {
   getPhoneRequiredActionLabel,
   isPhoneVerificationRequiredError,
@@ -484,6 +487,9 @@ export function App() {
   const [bookingItem, setBookingItem] = useState<ShiftFeedItem | null>(null)
   const [bookingSubmitting, setBookingSubmitting] = useState(false)
   const [bookingError, setBookingError] = useState<string | null>(null)
+  const [unverifiedBookingItem, setUnverifiedBookingItem] = useState<ShiftFeedItem | null>(null)
+  const [unverifiedBookingSubmitting, setUnverifiedBookingSubmitting] = useState(false)
+  const [unverifiedBookingError, setUnverifiedBookingError] = useState<string | null>(null)
   const [attendanceItem, setAttendanceItem] = useState<MyBookingItem | null>(null)
   const [attendanceSubmitting, setAttendanceSubmitting] = useState(false)
   const [attendanceError, setAttendanceError] = useState<string | null>(null)
@@ -560,7 +566,8 @@ export function App() {
           : businessInviteOpen ? 'business-invite'
             : businessTeamAction ? 'business-team-action'
               : bookingItem ? 'booking'
-                : attendanceItem ? 'attendance'
+                : unverifiedBookingItem ? 'unverified-booking'
+                  : attendanceItem ? 'attendance'
                   : workerCancellationItem ? 'worker-cancellation'
                     : businessCancellationShift ? 'business-cancellation'
                       : businessNoShowItem ? 'business-no-show'
@@ -587,6 +594,10 @@ export function App() {
     if (overlay === 'booking') {
       setBookingItem(null)
       setBookingError(null)
+    }
+    if (overlay === 'unverified-booking') {
+      setUnverifiedBookingItem(null)
+      setUnverifiedBookingError(null)
     }
     if (overlay === 'attendance') {
       setAttendanceItem(null)
@@ -1481,6 +1492,11 @@ export function App() {
     void requestPhoneGatedAction({ kind: 'book_shift', shiftId: item.shift.id })
   }, [session?.user.id, pendingBooking])
 
+  useEffect(() => {
+    setUnverifiedBookingItem(null)
+    setUnverifiedBookingError(null)
+  }, [session?.user.id])
+
   function handleBookRequest(item: ShiftFeedItem) {
     setBookingError(null)
     trackAnalyticsEventBestEffort(getBookingCtaAnalyticsEvent(item.shift.id))
@@ -1501,11 +1517,41 @@ export function App() {
         setBookingError(null)
         setBookingItem(null)
         setPhoneGateAction({ kind: 'book_shift', shiftId: item.shift.id })
+      } else if (isUnverifiedWorkplaceAckRequired(error)) {
+        setBookingError(null)
+        setBookingItem(null)
+        setUnverifiedBookingError(null)
+        setUnverifiedBookingItem(item)
       } else {
         setBookingError(getBookingErrorMessage(error))
       }
     } finally {
       setBookingSubmitting(false)
+    }
+  }
+
+  async function handleConfirmUnverifiedBooking() {
+    if (!unverifiedBookingItem) return
+
+    const item = unverifiedBookingItem
+    setUnverifiedBookingSubmitting(true)
+    setUnverifiedBookingError(null)
+
+    try {
+      await acknowledgeUnverifiedWorkplace(item.business.id)
+      await bookShift(item.shift.id)
+      await Promise.all([refreshFeed(), refreshMyBookings()])
+      maybeShowPushPrompt()
+      setUnverifiedBookingItem(null)
+    } catch (error) {
+      if (isPhoneVerificationRequiredError(error)) {
+        setUnverifiedBookingItem(null)
+        setPhoneGateAction({ kind: 'book_shift', shiftId: item.shift.id })
+      } else {
+        setUnverifiedBookingError(getBookingErrorMessage(error))
+      }
+    } finally {
+      setUnverifiedBookingSubmitting(false)
     }
   }
 
@@ -2982,6 +3028,19 @@ export function App() {
           onConfirm={() => void handleConfirmBooking(bookingItem)}
           isSubmitting={bookingSubmitting}
           errorMessage={bookingError}
+        />
+      ) : null}
+
+      {unverifiedBookingItem ? (
+        <UnverifiedBookingModal
+          shift={unverifiedBookingItem.shift}
+          business={unverifiedBookingItem.business}
+          isSubmitting={unverifiedBookingSubmitting}
+          errorMessage={unverifiedBookingError}
+          onReview={() => {
+            if (!unverifiedBookingSubmitting) closeOverlay('unverified-booking')
+          }}
+          onConfirm={() => void handleConfirmUnverifiedBooking()}
         />
       ) : null}
 
