@@ -3,9 +3,14 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 
 const migrationPath = new URL('../supabase/migrations/20260909107000_admin_business_verification_mutations.sql', import.meta.url)
+const trustPolicyMigrationPath = new URL('../supabase/migrations/20260916111000_marketplace_trust_policy_v2.sql', import.meta.url)
 
 function migration() {
   return readFileSync(migrationPath, 'utf8')
+}
+
+function trustPolicyMigration() {
+  return readFileSync(trustPolicyMigrationPath, 'utf8')
 }
 
 test('admin verification mutation migration defines full review surface', () => {
@@ -47,4 +52,31 @@ test('verification decisions atomically synchronize business visibility and evid
   assert.match(sql, /preservation_hold = true/)
   assert.match(sql, /interval '7 days'/)
   assert.match(sql, /interval '30 days'/)
+})
+
+test('marketplace restriction controls require admin AAL2 and stay independent from verification', () => {
+  const sql = trustPolicyMigration()
+  for (const name of ['restrict_business_marketplace', 'restore_business_marketplace']) {
+    const start = sql.indexOf(`create or replace function public.${name}`)
+    assert.notEqual(start, -1)
+    const next = sql.indexOf('create or replace function public.', start + 30)
+    const section = sql.slice(start, next === -1 ? undefined : next)
+    assert.match(section, /perform public\.require_verification_admin_aal2\(\);/)
+    assert.match(section, /MARKETPLACE_NOTE_REQUIRED/)
+    assert.match(section, /for update/)
+    assert.match(section, /marketplace_status/)
+    assert.match(section, /business_verification_events/)
+    assert.doesNotMatch(section, /is_verified\s*=/)
+  }
+})
+
+test('admin marketplace status read is AAL2 protected and narrow', () => {
+  const sql = trustPolicyMigration()
+  const start = sql.indexOf('create or replace function public.get_admin_business_marketplace_status')
+  assert.notEqual(start, -1)
+  const next = sql.indexOf('create or replace function public.restrict_business_marketplace', start)
+  const section = sql.slice(start, next)
+  assert.match(section, /require_verification_admin_aal2/)
+  assert.match(section, /select b\.marketplace_status/)
+  assert.doesNotMatch(section, /contact_phone|contact_name|is_verified/)
 })

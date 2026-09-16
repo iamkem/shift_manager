@@ -115,6 +115,17 @@ test('E4 admin detail uses concise profile language and action labels', () => {
   assert.doesNotMatch(adminCaseSource, /Tài khoản chủ|Rủi ro nghiêm trọng|Các lần gửi|Căn cứ quyền tuyển người/)
 })
 
+test('E4 admin separates marketplace restriction from verification decisions', () => {
+  assert.match(adminCaseSource, /Hoạt động trên ShiftHuế/)
+  assert.match(adminCaseSource, /Hạn chế nơi làm việc/)
+  assert.match(adminCaseSource, /Cho hoạt động lại/)
+  assert.match(adminCaseSource, /Trạng thái hoạt động này tách biệt với xác minh/)
+  assert.match(adminCaseSource, /marketplace_restricted/)
+  assert.match(adminCaseSource, /marketplace_restored/)
+  assert.doesNotMatch(adminCaseSource, /Sau khi xác nhận, nơi làm việc có thể đăng ca công khai/)
+  assert.doesNotMatch(adminCaseSource, /Nơi làm việc sẽ tạm không được đăng ca mới/)
+})
+
 test('E4 admin history explains what changed instead of showing event names only', () => {
   assert.match(adminCaseSource, /formatVerificationEventDetail/)
   assert.match(adminCaseSource, /checkKey/)

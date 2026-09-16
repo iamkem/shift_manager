@@ -54,6 +54,7 @@ export function getAdminVerificationErrorMessage(error: unknown): string {
   if (message.includes('VERIFICATION_CHECK_NOTE_REQUIRED')) return 'Hãy ghi lại căn cứ cho bước kiểm tra này.'
   if (message.includes('VERIFICATION_FLAG_NOTE_REQUIRED')) return 'Hãy ghi rõ lý do của vấn đề này.'
   if (message.includes('VERIFICATION_DECISION_NOTE_REQUIRED')) return 'Hãy ghi rõ lý do trước khi tiếp tục.'
+  if (message.includes('MARKETPLACE_NOTE_REQUIRED')) return 'Hãy ghi rõ lý do trước khi thay đổi trạng thái hoạt động.'
   if (message.includes('VERIFICATION_STATE_INVALID') || message.includes('VERIFICATION_REVIEW_NOT_EDITABLE')) {
     return 'Hồ sơ đã thay đổi trạng thái. Hãy tải lại rồi thử lại.'
   }
@@ -204,14 +205,28 @@ export async function fetchAdminVerificationCases(): Promise<AdminVerificationLi
 }
 
 export async function fetchAdminVerificationCase(caseId: string): Promise<AdminVerificationCaseDetail> {
-  const { data, error } = await getSupabaseClient().rpc('get_admin_business_verification_case', {
+  const client = getSupabaseClient()
+  const { data, error } = await client.rpc('get_admin_business_verification_case', {
     p_case_id: caseId,
   })
   if (error) throw new Error(error.message)
   if (!data || typeof data !== 'object') throw new Error('VERIFICATION_CASE_NOT_FOUND')
   const value = data as AdminVerificationCaseDetail
+  const businessId = String(value.business?.id ?? '')
+  if (!businessId) throw new Error('BUSINESS_NOT_FOUND')
+
+  const { data: marketplaceStatus, error: marketplaceError } = await client.rpc(
+    'get_admin_business_marketplace_status',
+    { p_business_id: businessId },
+  )
+  if (marketplaceError) throw new Error(marketplaceError.message)
+
   return {
     ...value,
+    business: {
+      ...value.business,
+      marketplaceStatus: marketplaceStatus === 'restricted' ? 'restricted' : 'active',
+    },
     submissions: Array.isArray(value.submissions) ? value.submissions : [],
     evidence: Array.isArray(value.evidence) ? value.evidence : [],
     checks: Array.isArray(value.checks) ? value.checks : [],
@@ -288,3 +303,17 @@ export const revokeAdminVerification = (caseId: string, note: string) =>
 
 export const reopenAdminVerification = (caseId: string, note: string) =>
   runDecisionRpc('reopen_business_verification', caseId, note)
+
+async function runMarketplaceRpc(name: string, businessId: string, note: string): Promise<void> {
+  const { error } = await getSupabaseClient().rpc(name, {
+    p_business_id: businessId,
+    p_note: note.trim(),
+  })
+  if (error) throw new Error(error.message)
+}
+
+export const restrictAdminBusinessMarketplace = (businessId: string, note: string) =>
+  runMarketplaceRpc('restrict_business_marketplace', businessId, note)
+
+export const restoreAdminBusinessMarketplace = (businessId: string, note: string) =>
+  runMarketplaceRpc('restore_business_marketplace', businessId, note)

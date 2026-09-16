@@ -26,6 +26,7 @@ function makeDetail(): AdminVerificationCaseDetail {
       address: 'Huế',
       contactName: 'An',
       contactPhone: '0900000000',
+      marketplaceStatus: 'active',
     },
     owner: {
       id: 'owner-1',

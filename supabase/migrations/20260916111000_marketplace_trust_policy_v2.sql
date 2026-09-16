@@ -729,3 +729,158 @@ $$;
 
 revoke all on function public.book_shift(uuid) from public, anon, authenticated;
 grant execute on function public.book_shift(uuid) to authenticated;
+
+create or replace function public.get_admin_business_marketplace_status(p_business_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+begin
+  perform public.require_verification_admin_aal2();
+
+  select b.marketplace_status
+  into v_status
+  from public.businesses b
+  where b.id = p_business_id;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'BUSINESS_NOT_FOUND';
+  end if;
+
+  return v_status;
+end;
+$$;
+
+create or replace function public.restrict_business_marketplace(
+  p_business_id uuid,
+  p_note text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_note text := nullif(trim(coalesce(p_note, '')), '');
+  v_previous_status text;
+  v_case_id uuid;
+begin
+  perform public.require_verification_admin_aal2();
+
+  if v_note is null then
+    raise exception using errcode = 'P0001', message = 'MARKETPLACE_NOTE_REQUIRED';
+  end if;
+
+  select b.marketplace_status
+  into v_previous_status
+  from public.businesses b
+  where b.id = p_business_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'BUSINESS_NOT_FOUND';
+  end if;
+
+  if v_previous_status = 'restricted' then
+    return;
+  end if;
+
+  select c.id into v_case_id
+  from public.business_verification_cases c
+  where c.business_id = p_business_id;
+
+  if v_case_id is null then
+    raise exception using errcode = 'P0001', message = 'VERIFICATION_CASE_NOT_FOUND';
+  end if;
+
+  update public.businesses
+  set marketplace_status = 'restricted',
+      updated_at = now()
+  where id = p_business_id;
+
+  insert into public.business_verification_events(case_id, actor_id, event_type, payload)
+  values (
+    v_case_id,
+    v_user_id,
+    'marketplace_restricted',
+    jsonb_build_object(
+      'note', v_note,
+      'previousStatus', v_previous_status,
+      'newStatus', 'restricted'
+    )
+  );
+end;
+$$;
+
+create or replace function public.restore_business_marketplace(
+  p_business_id uuid,
+  p_note text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_note text := nullif(trim(coalesce(p_note, '')), '');
+  v_previous_status text;
+  v_case_id uuid;
+begin
+  perform public.require_verification_admin_aal2();
+
+  if v_note is null then
+    raise exception using errcode = 'P0001', message = 'MARKETPLACE_NOTE_REQUIRED';
+  end if;
+
+  select b.marketplace_status
+  into v_previous_status
+  from public.businesses b
+  where b.id = p_business_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'BUSINESS_NOT_FOUND';
+  end if;
+
+  if v_previous_status = 'active' then
+    return;
+  end if;
+
+  select c.id into v_case_id
+  from public.business_verification_cases c
+  where c.business_id = p_business_id;
+
+  if v_case_id is null then
+    raise exception using errcode = 'P0001', message = 'VERIFICATION_CASE_NOT_FOUND';
+  end if;
+
+  update public.businesses
+  set marketplace_status = 'active',
+      updated_at = now()
+  where id = p_business_id;
+
+  insert into public.business_verification_events(case_id, actor_id, event_type, payload)
+  values (
+    v_case_id,
+    v_user_id,
+    'marketplace_restored',
+    jsonb_build_object(
+      'note', v_note,
+      'previousStatus', v_previous_status,
+      'newStatus', 'active'
+    )
+  );
+end;
+$$;
+
+revoke all on function public.get_admin_business_marketplace_status(uuid) from public, anon, authenticated;
+revoke all on function public.restrict_business_marketplace(uuid, text) from public, anon, authenticated;
+revoke all on function public.restore_business_marketplace(uuid, text) from public, anon, authenticated;
+grant execute on function public.get_admin_business_marketplace_status(uuid) to authenticated;
+grant execute on function public.restrict_business_marketplace(uuid, text) to authenticated;
+grant execute on function public.restore_business_marketplace(uuid, text) to authenticated;

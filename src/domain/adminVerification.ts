@@ -1,4 +1,5 @@
 import type { BusinessVerificationStatus } from './businessVerification.ts'
+import type { WorkplaceMarketplaceStatus } from './workplace.ts'
 
 export type VerificationCheckKey =
   | 'business_exists'
@@ -71,6 +72,7 @@ export interface AdminVerificationCaseDetail {
     address: string
     contactName: string
     contactPhone: string
+    marketplaceStatus: WorkplaceMarketplaceStatus
   }
   owner: {
     id: string

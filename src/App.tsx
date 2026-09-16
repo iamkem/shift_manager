@@ -73,6 +73,8 @@ import {
   reopenAdminVerification,
   requestAdminVerificationInfo,
   resolveAdminVerificationFlag,
+  restoreAdminBusinessMarketplace,
+  restrictAdminBusinessMarketplace,
   revokeAdminVerification,
   setAdminVerificationCheck,
   verifyAdminVerification,
@@ -377,6 +379,22 @@ function AdminVerificationArea({
     }
   }
 
+  async function handleMarketplaceAction(action: 'restrict' | 'restore', note: string) {
+    if (!caseId || !detail) return
+    setSubmitting(true)
+    setMutationError(null)
+    try {
+      if (action === 'restrict') await restrictAdminBusinessMarketplace(detail.business.id, note)
+      else await restoreAdminBusinessMarketplace(detail.business.id, note)
+      await Promise.all([refreshDetail(caseId), refreshList()])
+      onVerificationChanged()
+    } catch (error) {
+      setMutationError(getAdminVerificationErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   async function handlePreviewEvidence(evidenceId: string, storagePath: string) {
     setPreviewingEvidenceId(evidenceId)
     setMutationError(null)
@@ -435,6 +453,7 @@ function AdminVerificationArea({
       onCreateFlag={(flagType, severity, note) => void handleCreateFlag(flagType, severity, note)}
       onResolveFlag={(flagId, note) => void handleResolveFlag(flagId, note)}
       onDecision={(action, note) => void handleDecision(action, note)}
+      onMarketplaceAction={(action, note) => void handleMarketplaceAction(action, note)}
     />
   )
 }

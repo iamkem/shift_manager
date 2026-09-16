@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   getAdminVerificationActions,
   getVerificationEligibility,
@@ -37,6 +37,7 @@ interface AdminBusinessVerificationCaseProps {
   onCreateFlag: (flagType: string, severity: VerificationFlagSeverity, note: string) => void
   onResolveFlag: (flagId: string, note: string) => void
   onDecision: (action: AdminVerificationAction, note: string) => void
+  onMarketplaceAction: (action: 'restrict' | 'restore', note: string) => void
 }
 
 const actionCopy: Record<AdminVerificationAction, { label: string; title: string; intro: string; requiresNote: boolean }> = {
@@ -55,19 +56,19 @@ const actionCopy: Record<AdminVerificationAction, { label: string; title: string
   verify: {
     label: 'Xác minh',
     title: 'Xác minh nơi làm việc này?',
-    intro: 'Sau khi xác nhận, nơi làm việc có thể đăng ca công khai trên ShiftHuế.',
+    intro: 'Nơi làm việc sẽ có nhãn “Đã xác minh”. Trạng thái hoạt động trên ShiftHuế được quản lý riêng.',
     requiresNote: false,
   },
   under_review: {
     label: 'Kiểm tra lại',
     title: 'Đưa nơi làm việc vào kiểm tra lại?',
-    intro: 'Nơi làm việc sẽ tạm không được đăng ca mới. Lịch sử và các ca đã có vẫn được giữ nguyên.',
+    intro: 'Nhãn xác minh sẽ chuyển sang kiểm tra lại. Trạng thái hoạt động trên ShiftHuế không tự động thay đổi.',
     requiresNote: true,
   },
   revoke: {
     label: 'Thu hồi xác minh',
     title: 'Thu hồi trạng thái xác minh?',
-    intro: 'Nơi làm việc sẽ không thể đăng ca mới. Lịch sử và các ca đã có vẫn được giữ nguyên.',
+    intro: 'Nhãn xác minh sẽ bị thu hồi. Trạng thái hoạt động trên ShiftHuế không tự động thay đổi.',
     requiresNote: true,
   },
   reopen: {
@@ -112,6 +113,8 @@ const verificationEventLabels: Record<string, string> = {
   under_review: 'Đã chuyển sang kiểm tra lại',
   revoked: 'Đã thu hồi xác minh',
   reopened: 'Đã mở lại hồ sơ',
+  marketplace_restricted: 'Đã hạn chế nơi làm việc',
+  marketplace_restored: 'Đã cho nơi làm việc hoạt động lại',
 }
 
 const verificationCheckLabels: Record<string, string> = {
@@ -204,10 +207,12 @@ function formatVerificationEventDetail(event: Record<string, unknown>, flags: Ad
 
   if (eventType === 'info_requested') return note ? `Yêu cầu bổ sung: ${note}` : 'Hồ sơ được trả lại để bổ sung thông tin.'
   if (eventType === 'rejected') return note ? `Lý do: ${note}` : 'Hồ sơ không được xác minh.'
-  if (eventType === 'verified' || eventType === 'reverified') return note ? `Ghi chú: ${note}` : 'Nơi làm việc được phép đăng ca công khai.'
-  if (eventType === 'under_review') return note ? `Lý do kiểm tra lại: ${note}` : 'Nơi làm việc tạm dừng đăng ca mới trong lúc kiểm tra lại.'
-  if (eventType === 'revoked') return note ? `Lý do thu hồi: ${note}` : 'Nơi làm việc không còn được đăng ca mới.'
+  if (eventType === 'verified' || eventType === 'reverified') return note ? `Ghi chú: ${note}` : 'Nơi làm việc đã được ShiftHuế xác minh.'
+  if (eventType === 'under_review') return note ? `Lý do kiểm tra lại: ${note}` : 'Trạng thái xác minh được chuyển sang kiểm tra lại.'
+  if (eventType === 'revoked') return note ? `Lý do thu hồi: ${note}` : 'Trạng thái xác minh đã bị thu hồi.'
   if (eventType === 'reopened') return note ? `Ghi chú: ${note}` : 'Chủ nơi làm việc có thể gửi lại thông tin để kiểm tra.'
+  if (eventType === 'marketplace_restricted') return note ? `Lý do hạn chế: ${note}` : 'Nơi làm việc đã bị hạn chế hoạt động trên ShiftHuế.'
+  if (eventType === 'marketplace_restored') return note ? `Ghi chú: ${note}` : 'Nơi làm việc đã được cho hoạt động lại trên ShiftHuế.'
 
   return note || 'Hồ sơ có một cập nhật mới.'
 }
@@ -243,18 +248,37 @@ export function AdminBusinessVerificationCase({
   onCreateFlag,
   onResolveFlag,
   onDecision,
+  onMarketplaceAction,
 }: AdminBusinessVerificationCaseProps) {
   const [decisionAction, setDecisionAction] = useState<AdminVerificationAction | null>(null)
   const [decisionNote, setDecisionNote] = useState('')
+  const [marketplaceAction, setMarketplaceAction] = useState<'restrict' | 'restore' | null>(null)
+  const [marketplaceNote, setMarketplaceNote] = useState('')
   const eligibility = getVerificationEligibility(detail)
   const actions = getAdminVerificationActions(detail.case.status)
   const status = getBusinessVerificationStatusPresentation(detail.case.status)
   const decision = decisionAction ? actionCopy[decisionAction] : null
 
+  useEffect(() => {
+    if (marketplaceAction === 'restrict' && detail.business.marketplaceStatus === 'restricted') {
+      setMarketplaceAction(null)
+      setMarketplaceNote('')
+    }
+    if (marketplaceAction === 'restore' && detail.business.marketplaceStatus === 'active') {
+      setMarketplaceAction(null)
+      setMarketplaceNote('')
+    }
+  }, [detail.business.marketplaceStatus, marketplaceAction])
+
   function submitDecision() {
     if (!decisionAction || !decision) return
     if (decision.requiresNote && !decisionNote.trim()) return
     onDecision(decisionAction, decisionNote)
+  }
+
+  function submitMarketplaceAction() {
+    if (!marketplaceAction || !marketplaceNote.trim()) return
+    onMarketplaceAction(marketplaceAction, marketplaceNote)
   }
 
   return (
@@ -384,6 +408,25 @@ export function AdminBusinessVerificationCase({
 
       {activeTab === 'checks' ? (
         <>
+      <section className="admin-marketplace-panel">
+        <div>
+          <p className="section-kicker">Hoạt động trên ShiftHuế</p>
+          <h2>{detail.business.marketplaceStatus === 'restricted' ? 'Đang bị hạn chế' : 'Đang hoạt động'}</h2>
+          <p>Trạng thái hoạt động này tách biệt với xác minh và quyết định việc đăng ca, xuất hiện công khai và nhận lượt đặt mới.</p>
+        </div>
+        <button
+          className={detail.business.marketplaceStatus === 'restricted' ? 'primary-button' : 'secondary-button'}
+          type="button"
+          disabled={submitting}
+          onClick={() => {
+            setMarketplaceAction(detail.business.marketplaceStatus === 'restricted' ? 'restore' : 'restrict')
+            setMarketplaceNote('')
+          }}
+        >
+          {detail.business.marketplaceStatus === 'restricted' ? 'Cho hoạt động lại' : 'Hạn chế nơi làm việc'}
+        </button>
+      </section>
+
       <section className="admin-decision-panel admin-decision-panel--top">
         <div>
           <p className="section-kicker">Trạng thái hồ sơ</p>
@@ -462,6 +505,36 @@ export function AdminBusinessVerificationCase({
           })}
         </div>
       </section>
+      ) : null}
+
+      {marketplaceAction ? (
+        <div className="modal-backdrop" role="presentation" onMouseDown={submitting ? undefined : () => setMarketplaceAction(null)}>
+          <section className="admin-decision-modal" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+            <p className="eyebrow">Hoạt động trên ShiftHuế</p>
+            <h2>{marketplaceAction === 'restrict' ? 'Hạn chế nơi làm việc này?' : 'Cho nơi làm việc hoạt động lại?'}</h2>
+            <p>
+              {marketplaceAction === 'restrict'
+                ? 'Nơi làm việc sẽ không thể đăng ca mới, xuất hiện trong danh sách ca hoặc nhận lượt đặt mới. Các ca đã có vẫn được giữ để xử lý.'
+                : 'Nơi làm việc sẽ được hoạt động lại trên ShiftHuế. Trạng thái xác minh hiện tại không tự động thay đổi.'}
+            </p>
+            <label>
+              <span>Lý do</span>
+              <textarea
+                value={marketplaceNote}
+                onChange={(event) => setMarketplaceNote(event.target.value)}
+                rows={4}
+                placeholder="Ghi ngắn gọn để lưu vào lịch sử hồ sơ"
+              />
+            </label>
+            {mutationError ? <p className="form-message form-message--error">{mutationError}</p> : null}
+            <div className="admin-decision-modal__actions">
+              <button className="secondary-button" type="button" disabled={submitting} onClick={() => setMarketplaceAction(null)}>Quay lại</button>
+              <button className="primary-button" type="button" disabled={submitting || !marketplaceNote.trim()} onClick={submitMarketplaceAction}>
+                {submitting ? 'Đang lưu…' : marketplaceAction === 'restrict' ? 'Hạn chế nơi làm việc' : 'Cho hoạt động lại'}
+              </button>
+            </div>
+          </section>
+        </div>
       ) : null}
 
       {decisionAction && decision ? (
