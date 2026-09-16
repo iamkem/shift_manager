@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const migrationUrl = new URL('../supabase/migrations/20260916120000_worker_profile_v2.sql', import.meta.url)
+const rosterHotfixUrl = new URL('../supabase/migrations/20260916122000_fix_worker_roster_media_grant.sql', import.meta.url)
 
 function migrationSource() {
   return readFileSync(migrationUrl, 'utf8')
@@ -126,6 +127,13 @@ test('business roster exposes avatar path and grants media access only for worke
   assert.match(roster, /where sb\.shift_id = p_shift_id/)
   assert.match(roster, /now\(\) \+ interval '15 minutes'/)
   assert.match(roster, /wp\.avatar_path/)
+})
+
+test('worker roster media grant hotfix avoids output-column ambiguity in PL/pgSQL', () => {
+  const hotfix = readFileSync(rosterHotfixUrl, 'utf8')
+  assert.match(hotfix, /create or replace function public\.get_business_shift_roster/)
+  assert.match(hotfix, /on conflict on constraint worker_media_access_grants_pkey/)
+  assert.doesNotMatch(hotfix, /on conflict \(viewer_id, worker_id\)/)
 })
 
 test('private worker avatar reads are path-specific and never become a business-wide worker directory', () => {
