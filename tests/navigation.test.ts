@@ -5,6 +5,7 @@ import {
   buildAccountWorkerProfileUrl,
   buildAdminCaseUrl,
   buildBusinessDashboardUrl,
+  buildBusinessWorkerProfileUrl,
   buildBusinessWorkplaceProfileEditUrl,
   buildBusinessShiftEditUrl,
   buildBusinessShiftUrl,
@@ -86,6 +87,22 @@ test('invalid query values resolve to safe defaults', () => {
   assert.deepEqual(parseAppRoute('/', '?job=wat'), { kind: 'feed', job: 'all' })
   assert.deepEqual(parseAppRoute('/my-shifts', '?tab=wat'), { kind: 'my_shifts', tab: 'upcoming' })
   assert.deepEqual(parseAppRoute('/admin/businesses', '?tab=wat'), { kind: 'admin_queue', tab: 'actionable' })
+})
+
+test('business worker profile route stays scoped to workplace and parent tab', () => {
+  const route = parseAppRoute('/business/b1/workers/w1', '?tab=past')
+  assert.deepEqual(route, {
+    kind: 'business_worker_profile',
+    businessId: 'b1',
+    workerId: 'w1',
+    tab: 'past',
+  })
+  assert.equal(
+    buildBusinessWorkerProfileUrl('b 1', 'w 1', 'past'),
+    '/business/b%201/workers/w%201?tab=past',
+  )
+  assert.equal(getRouteBackFallback(route), '/business/b1?tab=past')
+  assert.equal(getActiveTopbarSection(route), 'business')
 })
 
 test('business child route owns workplace and parent tab', () => {

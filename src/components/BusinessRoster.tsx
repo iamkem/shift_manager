@@ -5,6 +5,7 @@ import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { getNoShowEligibility, summarizeReliability } from '../domain/reliability.ts'
 import { getTrustActionState } from '../domain/trust.ts'
+import { WorkerAvatar } from './WorkerAvatar.tsx'
 
 interface BusinessRosterProps {
   shift: BusinessShiftSummary
@@ -23,6 +24,7 @@ interface BusinessRosterProps {
   canManageTrust: boolean
   onReview: (item: BusinessRosterItem) => void
   onReport: (item: BusinessRosterItem) => void
+  onOpenWorkerProfile: (item: BusinessRosterItem) => void
   onCancel: () => void
   onRetry: () => void
 }
@@ -52,6 +54,7 @@ export function BusinessRoster({
   canManageTrust,
   onReview,
   onReport,
+  onOpenWorkerProfile,
   onCancel,
   onRetry,
 }: BusinessRosterProps) {
@@ -167,13 +170,18 @@ export function BusinessRoster({
             return (
               <article className="business-worker-card" key={item.booking.id}>
                 <div className="business-worker-card__identity">
-                  <div className="business-worker-avatar">
-                    {item.worker.displayName.charAt(0).toUpperCase()}
-                  </div>
+                  <WorkerAvatar
+                    displayName={item.worker.displayName}
+                    signedUrl={item.worker.avatarUrl}
+                    className="business-worker-avatar"
+                  />
                   <div>
                     <h2>{item.worker.displayName}</h2>
                     <p>{reliabilitySummary}</p>
                     {item.worker.school ? <span className="business-worker-school">{item.worker.school}</span> : null}
+                    <button className="text-button business-worker-card__profile-link" type="button" onClick={() => onOpenWorkerProfile(item)}>
+                      Xem hồ sơ
+                    </button>
                   </div>
                   <span className={`business-worker-status business-worker-status--${item.booking.status}`}>
                     {completion.label}

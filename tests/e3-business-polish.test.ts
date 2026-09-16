@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const businessDashboardSource = readFileSync(new URL('../src/components/BusinessDashboard.tsx', import.meta.url), 'utf8')
 const businessRosterSource = readFileSync(new URL('../src/components/BusinessRoster.tsx', import.meta.url), 'utf8')
+const businessWorkerProfileUrl = new URL('../src/components/BusinessWorkerProfile.tsx', import.meta.url)
+const businessWorkerProfileSource = existsSync(businessWorkerProfileUrl)
+  ? readFileSync(businessWorkerProfileUrl, 'utf8')
+  : ''
 const businessShiftEditorSource = readFileSync(new URL('../src/components/BusinessShiftEditor.tsx', import.meta.url), 'utf8')
 const businessCompletionSource = readFileSync(new URL('../src/components/BusinessCompletionModal.tsx', import.meta.url), 'utf8')
 const noShowSource = readFileSync(new URL('../src/components/NoShowModal.tsx', import.meta.url), 'utf8')
@@ -38,6 +42,16 @@ test('E3 dashboard hierarchy and team copy stay compact and fully Vietnamese', (
   assert.match(businessTeamSource, /Mời quản lý/)
   assert.match(businessInviteSource, /Email người quản lý/)
   assert.match(businessTeamActionSource, /Gỡ quyền quản lý/)
+})
+
+test('E3 business worker identity uses avatar and profile action without exposing contacts', () => {
+  assert.match(businessRosterSource, /WorkerAvatar/)
+  assert.match(businessRosterSource, /Xem hồ sơ/)
+  assert.match(businessRosterSource, /onOpenWorkerProfile/)
+
+  assert.match(businessWorkerProfileSource, /Ca tại nơi làm việc của bạn/)
+  assert.match(businessWorkerProfileSource, /profile\.hasRelationship/)
+  assert.doesNotMatch(businessWorkerProfileSource, /email|phone|số điện thoại|review_comment|Đánh giá sao/i)
 })
 
 test('E3 business roster avoids roster, dashboard and worker lifecycle jargon', () => {

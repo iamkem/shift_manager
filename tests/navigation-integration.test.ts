@@ -74,6 +74,13 @@ test('business dashboard tab is controlled by route context', () => {
   assert.doesNotMatch(businessDashboardSource, /useState<BusinessShiftGroupKey>\('active'\)/)
 })
 
+test('business worker profile route is scoped to current workplace and preserves back context', () => {
+  assert.match(appSource, /buildBusinessWorkerProfileUrl/)
+  assert.match(appSource, /route\.kind === 'business_worker_profile'/)
+  assert.match(appSource, /fetchWorkerProfileForBusiness/)
+  assert.match(appSource, /backOr\(buildBusinessDashboardUrl\(route\.businessId, route\.tab\)\)/)
+})
+
 test('business canonical routes use route workplace and preserve parent tab', () => {
   assert.match(appSource, /buildBusinessDashboardUrl/)
   assert.match(appSource, /buildBusinessShiftUrl/)

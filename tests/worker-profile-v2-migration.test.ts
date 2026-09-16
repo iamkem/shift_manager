@@ -112,6 +112,22 @@ test('relationship history and recent signals are scoped to the requested manage
   assert.doesNotMatch(profile, /jsonb_agg\([^)]*business_id/)
 })
 
+test('business roster exposes avatar path and grants media access only for workers on the authorized shift', () => {
+  const migration = migrationSource()
+  const roster = section(
+    migration,
+    'create function public.get_business_shift_roster',
+    'create or replace function public.get_worker_profile_for_business',
+  )
+
+  assert.match(roster, /worker_avatar_path text/)
+  assert.match(roster, /bm\.member_role in \('owner', 'manager'\)/)
+  assert.match(roster, /insert into public\.worker_media_access_grants/)
+  assert.match(roster, /where sb\.shift_id = p_shift_id/)
+  assert.match(roster, /now\(\) \+ interval '15 minutes'/)
+  assert.match(roster, /wp\.avatar_path/)
+})
+
 test('private worker avatar reads are path-specific and never become a business-wide worker directory', () => {
   const migration = migrationSource()
   const profile = section(

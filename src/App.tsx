@@ -14,6 +14,7 @@ import { BusinessDashboard } from './components/BusinessDashboard.tsx'
 import { BusinessInviteModal } from './components/BusinessInviteModal.tsx'
 import { BusinessOnboarding } from './components/BusinessOnboarding.tsx'
 import { BusinessRoster } from './components/BusinessRoster.tsx'
+import { BusinessWorkerProfile } from './components/BusinessWorkerProfile.tsx'
 import { BusinessShiftEditor } from './components/BusinessShiftEditor.tsx'
 import type { ShiftImageChange } from './components/ShiftImageControl.tsx'
 import { BusinessTeamActionModal, type BusinessTeamAction } from './components/BusinessTeamActionModal.tsx'
@@ -59,6 +60,7 @@ import {
   clearWorkerAvatar,
   createWorkerAvatarSignedUrl,
   fetchMyWorkerProfile,
+  fetchWorkerProfileForBusiness,
   getWorkerProfileErrorMessage,
   saveMyWorkerProfile,
   uploadWorkerAvatar,
@@ -178,7 +180,7 @@ import {
   type BusinessShiftFormValues,
 } from './domain/businessShiftForm.ts'
 import type { ShiftBooking } from './domain/models.ts'
-import type { MyWorkerProfile, WorkerProfileValues } from './domain/workerProfile.ts'
+import type { BusinessWorkerProfile as BusinessWorkerProfileData, MyWorkerProfile, WorkerProfileValues } from './domain/workerProfile.ts'
 import type { WorkplaceMedia, WorkplaceProfileValues } from './domain/workplace.ts'
 import type { AppNotification } from './domain/notifications.ts'
 import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
@@ -188,6 +190,7 @@ import {
   buildAdminCaseUrl,
   buildAdminQueueUrl,
   buildBusinessDashboardUrl,
+  buildBusinessWorkerProfileUrl,
   buildBusinessShiftEditUrl,
   buildBusinessWorkplaceProfileEditUrl,
   buildBusinessShiftNewUrl,
@@ -547,6 +550,10 @@ export function App() {
   const [businessRoster, setBusinessRoster] = useState<BusinessRosterItem[]>([])
   const [businessRosterLoading, setBusinessRosterLoading] = useState(false)
   const [businessRosterError, setBusinessRosterError] = useState<string | null>(null)
+  const [businessWorkerProfile, setBusinessWorkerProfile] = useState<BusinessWorkerProfileData | null>(null)
+  const [businessWorkerProfileAvatarUrl, setBusinessWorkerProfileAvatarUrl] = useState<string | null>(null)
+  const [businessWorkerProfileLoading, setBusinessWorkerProfileLoading] = useState(false)
+  const [businessWorkerProfileError, setBusinessWorkerProfileError] = useState<string | null>(null)
   const [businessCompletionItem, setBusinessCompletionItem] = useState<BusinessRosterItem | null>(null)
   const [businessCompletionSubmitting, setBusinessCompletionSubmitting] = useState(false)
   const [businessCompletionError, setBusinessCompletionError] = useState<string | null>(null)
@@ -925,6 +932,30 @@ export function App() {
     }
   }, [])
 
+  const refreshBusinessWorkerProfile = useCallback(async (businessId: string, workerId: string) => {
+    setBusinessWorkerProfileLoading(true)
+    setBusinessWorkerProfileError(null)
+    try {
+      const profile = await fetchWorkerProfileForBusiness(businessId, workerId)
+      let avatarUrl: string | null = null
+      if (profile.avatarPath) {
+        try {
+          avatarUrl = await createWorkerAvatarSignedUrl(profile.avatarPath)
+        } catch {
+          avatarUrl = null
+        }
+      }
+      setBusinessWorkerProfile(profile)
+      setBusinessWorkerProfileAvatarUrl(avatarUrl)
+    } catch (error) {
+      setBusinessWorkerProfile(null)
+      setBusinessWorkerProfileAvatarUrl(null)
+      setBusinessWorkerProfileError(getWorkerProfileErrorMessage(error))
+    } finally {
+      setBusinessWorkerProfileLoading(false)
+    }
+  }, [])
+
   const refreshNotificationUnreadCount = useCallback(async () => {
     const requestUserId = notificationUserIdRef.current
     if (!requestUserId) return null
@@ -1226,6 +1257,7 @@ export function App() {
   const businessContextShiftId = businessEditShiftId ?? businessRosterShiftId
   const routeBusinessId = route.kind === 'business_dashboard'
     || route.kind === 'business_workplace_profile_edit'
+    || route.kind === 'business_worker_profile'
     || route.kind === 'business_verification'
     || route.kind === 'business_shift_new'
     || route.kind === 'business_shift'
@@ -1234,6 +1266,7 @@ export function App() {
     : null
   const businessRouteTab: BusinessRouteTab = route.kind === 'business_dashboard'
     || route.kind === 'business_workplace_profile_edit'
+    || route.kind === 'business_worker_profile'
     || route.kind === 'business_verification'
     || route.kind === 'business_shift_new'
     || route.kind === 'business_shift'
@@ -1379,6 +1412,17 @@ export function App() {
     }
     void refreshBusinessRoster(businessRosterShiftId)
   }, [businessRosterShiftId, refreshBusinessRoster, selectedBusinessCapabilities?.canOperate, session])
+
+  useEffect(() => {
+    if (route.kind !== 'business_worker_profile') {
+      setBusinessWorkerProfile(null)
+      setBusinessWorkerProfileAvatarUrl(null)
+      setBusinessWorkerProfileError(null)
+      return
+    }
+    if (!session || !selectedBusinessCapabilities?.canOperate) return
+    void refreshBusinessWorkerProfile(route.businessId, route.workerId)
+  }, [refreshBusinessWorkerProfile, route, selectedBusinessCapabilities?.canOperate, session])
 
   useEffect(() => {
     if (!session || !currentBusinessId || !selectedBusinessCapabilities?.canManageTeam) {
@@ -2728,6 +2772,49 @@ export function App() {
             />
           </AdminMfaGate>
         )
+      ) : route.kind === 'business_worker_profile' ? (
+        !session ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Đăng nhập để xem hồ sơ người làm</h1>
+            <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
+          </main>
+        ) : businessMembershipsLoading ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Đang tải nơi làm việc…</h1>
+          </main>
+        ) : !selectedBusinessMembership || !selectedBusinessCapabilities?.canOperate ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Bạn không có quyền xem hồ sơ này.</h1>
+            <button className="primary-button" type="button" onClick={() => replace('/business')}>Về nơi làm việc</button>
+          </main>
+        ) : businessWorkerProfileLoading && !businessWorkerProfile ? (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Đang tải hồ sơ…</h1>
+          </main>
+        ) : businessWorkerProfile ? (
+          <BusinessWorkerProfile
+            profile={businessWorkerProfile}
+            avatarUrl={businessWorkerProfileAvatarUrl}
+            onBack={() => backOr(buildBusinessDashboardUrl(route.businessId, route.tab))}
+          />
+        ) : (
+          <main className="page-container empty-state">
+            <p className="eyebrow">Hồ sơ người làm</p>
+            <h1>Chưa tải được hồ sơ</h1>
+            <p>{businessWorkerProfileError ?? 'Vui lòng thử lại.'}</p>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => void refreshBusinessWorkerProfile(route.businessId, route.workerId)}
+            >
+              Thử lại
+            </button>
+          </main>
+        )
       ) : isBusinessWorkplaceProfileEditRoute ? (
         !session ? (
           <main className="page-container empty-state">
@@ -3093,6 +3180,11 @@ export function App() {
             canManageTrust={Boolean(selectedBusinessCapabilities?.canOperate)}
             onReview={handleBusinessReviewRequest}
             onReport={handleBusinessReportRequest}
+            onOpenWorkerProfile={(item) => {
+              if (currentBusinessId) {
+                navigate(buildBusinessWorkerProfileUrl(currentBusinessId, item.worker.id, businessRouteTab))
+              }
+            }}
             onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
             onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
           />

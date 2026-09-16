@@ -17,6 +17,7 @@ import {
 } from '../domain/workplace.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 import { prepareMarketplaceImage } from '../lib/marketplaceMedia.ts'
+import { createWorkerAvatarSignedUrl } from './workerProfileData.ts'
 
 export interface BusinessMembershipRow {
   business_id: string
@@ -76,6 +77,7 @@ export interface BusinessRosterRow {
   checked_out_at: string | null
   worker_id: string
   worker_display_name: string
+  worker_avatar_path?: string | null
   worker_completed_shifts: number
   worker_school: string | null
   worker_recent_late_cancellations: number
@@ -103,6 +105,8 @@ export interface BusinessShiftSummary {
 export interface BusinessRosterWorker {
   id: string
   displayName: string
+  avatarPath?: string
+  avatarUrl?: string
   completedShifts: number
   recentLateCancellations: number
   recentNoShows: number
@@ -198,6 +202,7 @@ export function mapBusinessRosterRow(row: BusinessRosterRow): BusinessRosterItem
     worker: {
       id: row.worker_id,
       displayName: row.worker_display_name,
+      avatarPath: row.worker_avatar_path ?? undefined,
       completedShifts: Math.max(row.worker_completed_shifts, 0),
       recentLateCancellations: Math.max(row.worker_recent_late_cancellations, 0),
       recentNoShows: Math.max(row.worker_recent_no_shows, 0),
@@ -230,7 +235,17 @@ export async function fetchBusinessRoster(shiftId: string) {
     p_shift_id: shiftId,
   })
   if (error) throw new Error(error.message)
-  return asRows<BusinessRosterRow>(data).map(mapBusinessRosterRow)
+
+  const items = asRows<BusinessRosterRow>(data).map(mapBusinessRosterRow)
+  return Promise.all(items.map(async (item) => {
+    if (!item.worker.avatarPath) return item
+    try {
+      const avatarUrl = await createWorkerAvatarSignedUrl(item.worker.avatarPath)
+      return { ...item, worker: { ...item.worker, avatarUrl } }
+    } catch {
+      return item
+    }
+  }))
 }
 
 export async function completeBusinessBooking(bookingId: string) {

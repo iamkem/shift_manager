@@ -14,6 +14,7 @@ export type AppRoute =
   | { kind: 'workplace_profile'; businessId: string }
   | { kind: 'business_entry' }
   | { kind: 'business_workplace_profile_edit'; businessId: string; tab: BusinessRouteTab }
+  | { kind: 'business_worker_profile'; businessId: string; workerId: string; tab: BusinessRouteTab }
   | { kind: 'business_dashboard'; businessId: string; tab: BusinessRouteTab }
   | { kind: 'business_verification'; businessId: string; tab: BusinessRouteTab }
   | { kind: 'business_shift_new'; businessId: string; tab: BusinessRouteTab }
@@ -117,6 +118,15 @@ export function parseAppRoute(pathname: string, search: string): AppRoute {
     return shiftId ? { kind: 'legacy_business_shift', shiftId } : { kind: 'not_found' }
   }
 
+  const businessWorkerProfileMatch = path.match(/^\/business\/([^/]+)\/workers\/([^/]+)$/)
+  if (businessWorkerProfileMatch) {
+    const businessId = decodeSegment(businessWorkerProfileMatch[1])
+    const workerId = decodeSegment(businessWorkerProfileMatch[2])
+    return businessId && workerId
+      ? { kind: 'business_worker_profile', businessId, workerId, tab: businessTab() }
+      : { kind: 'not_found' }
+  }
+
   const businessProfileEditMatch = path.match(/^\/business\/([^/]+)\/profile$/)
   if (businessProfileEditMatch) {
     const businessId = decodeSegment(businessProfileEditMatch[1])
@@ -201,6 +211,14 @@ export function buildWorkplaceUrl(businessId: string) {
   return `/workplaces/${encoded(businessId)}`
 }
 
+export function buildBusinessWorkerProfileUrl(
+  businessId: string,
+  workerId: string,
+  tab: BusinessRouteTab = 'active',
+) {
+  return withSingleQuery(`/business/${encoded(businessId)}/workers/${encoded(workerId)}`, 'tab', tab, 'active')
+}
+
 export function buildBusinessWorkplaceProfileEditUrl(businessId: string, tab: BusinessRouteTab = 'active') {
   return withSingleQuery(`/business/${encoded(businessId)}/profile`, 'tab', tab, 'active')
 }
@@ -246,6 +264,7 @@ export function getRouteBackFallback(route: AppRoute): string | null {
   if (route.kind === 'account_worker_profile') return buildAccountUrl()
   if (
     route.kind === 'business_workplace_profile_edit'
+    || route.kind === 'business_worker_profile'
     || route.kind === 'business_verification'
     || route.kind === 'business_shift_new'
     || route.kind === 'business_shift'
