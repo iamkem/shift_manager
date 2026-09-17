@@ -54,12 +54,16 @@ test('Business final pass groups shifts by what the workplace needs to manage', 
 })
 
 test('Business final pass keeps the dashboard compact and manageable', () => {
-  assert.match(dashboardSource, /Đang quản lý/)
+  assert.match(dashboardSource, /Cần xử lý/)
   assert.match(dashboardSource, /Sắp tới/)
   assert.match(dashboardSource, /Đã kết thúc/)
   assert.match(dashboardSource, /BUSINESS_SHIFT_PAGE_SIZE\s*=\s*5/)
   assert.match(dashboardSource, /Xem thêm/)
+  assert.match(dashboardSource, /Ca sắp tới/)
   assert.match(dashboardSource, /Chờ hoàn thành/)
+  assert.doesNotMatch(dashboardSource, /Ca đã tạo/)
+  assert.doesNotMatch(dashboardSource, /section-count">\{shifts\.length\} ca/)
+  assert.match(dashboardSource, /Hiện không có ca nào cần bạn xử lý\./)
   assert.match(dashboardSource, /<select[\s\S]*?aria-label="Chọn nơi làm việc"/)
   assert.doesNotMatch(dashboardSource, /className="business-switcher"/)
   assert.doesNotMatch(dashboardSource, />Chờ xác nhận</)
@@ -71,7 +75,8 @@ test('Business final pass keeps the dashboard compact and manageable', () => {
 })
 
 test('Business dashboard surfaces workplace identity and profile editing before verification', () => {
-  assert.match(dashboardSource, /WorkplaceIdentity/)
+  assert.match(dashboardSource, /<p className="eyebrow">Nơi làm việc<\/p>/)
+  assert.match(dashboardSource, /<WorkplaceIdentity[\s\S]*?titleAs="h1"/)
   assert.match(dashboardSource, /MarketplaceImage/)
   assert.match(dashboardSource, /Chỉnh sửa thông tin/)
   assert.match(dashboardSource, /Thêm ảnh bìa/)
@@ -88,6 +93,7 @@ test('Business dashboard header keeps workplace identity compact and shift creat
 
   assert.match(stylesSource, /\.marketplace-image\.business-heading__cover\s*\{[\s\S]*?height:\s*clamp\(180px,\s*20vw,\s*220px\)/)
   assert.match(stylesSource, /\.business-heading__identity-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/)
+  assert.match(stylesSource, /\.business-heading__identity-row \.workplace-identity__text h1/)
   assert.match(stylesSource, /\.business-heading__description/)
   assert.match(stylesSource, /\.business-shifts-section__actions/)
   assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.marketplace-image\.business-heading__cover\s*\{[\s\S]*?height:\s*150px/)

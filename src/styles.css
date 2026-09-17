@@ -3169,7 +3169,34 @@ input:focus-visible {
 }
 
 .business-heading__identity-row .workplace-identity {
-  margin-top: 6px;
+  gap: 12px;
+  margin-top: 7px;
+}
+
+.business-heading__identity-row .workplace-identity__avatar {
+  width: 50px;
+  height: 50px;
+  flex-basis: 50px;
+  border-radius: 15px;
+}
+
+.business-heading__identity-row .workplace-identity__text {
+  gap: 4px;
+}
+
+.business-heading__identity-row .workplace-identity__text h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 820;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.business-heading__identity-row .workplace-trust {
+  font-size: 0.74rem;
 }
 
 .business-heading__address {
@@ -5665,6 +5692,10 @@ input:focus-visible {
   margin-top: 16px;
 }
 
+.business-team-grid--single {
+  grid-template-columns: 1fr;
+}
+
 .business-team-member > div:nth-child(2),
 .business-team-invite > div {
   display: grid;
@@ -5680,6 +5711,26 @@ input:focus-visible {
 .business-team-member {
   padding: 14px 16px;
   border-radius: 16px;
+}
+
+.business-team-member__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.business-team-member__title-row > span {
+  display: inline-flex;
+  min-height: 23px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid #dde3dc;
+  border-radius: 999px;
+  background: #f7f8f4;
+  color: #6e7a73;
+  font-size: 0.7rem;
+  font-weight: 730;
 }
 
 .business-team-invites {

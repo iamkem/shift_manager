@@ -32,10 +32,16 @@ interface BusinessDashboardProps {
 const BUSINESS_SHIFT_PAGE_SIZE = 5
 
 const shiftTabs: Array<{ key: BusinessShiftGroupKey; label: string }> = [
-  { key: 'active', label: 'Đang quản lý' },
+  { key: 'active', label: 'Cần xử lý' },
   { key: 'upcoming', label: 'Sắp tới' },
   { key: 'past', label: 'Đã kết thúc' },
 ]
+
+const shiftEmptyMessages: Record<BusinessShiftGroupKey, string> = {
+  active: 'Hiện không có ca nào cần bạn xử lý.',
+  upcoming: 'Chưa có ca nào sắp tới.',
+  past: 'Chưa có ca nào đã kết thúc.',
+}
 
 const shiftStatusLabels: Record<BusinessShiftSummary['shift']['status'], string> = {
   draft: 'Bản nháp',
@@ -122,8 +128,8 @@ export function BusinessDashboard({
 
         <div className="business-heading__identity-row">
           <div className="business-heading__identity-copy">
-            <p className="eyebrow">Quản lý nơi làm việc</p>
-            <WorkplaceIdentity business={selectedMembership.business} />
+            <p className="eyebrow">Nơi làm việc</p>
+            <WorkplaceIdentity business={selectedMembership.business} titleAs="h1" />
             <p className="business-heading__address">{selectedMembership.business.address}</p>
             {selectedMembership.business.shortDescription ? (
               <p className="business-heading__description">{selectedMembership.business.shortDescription}</p>
@@ -168,8 +174,8 @@ export function BusinessDashboard({
 
       <section className="business-metrics" aria-label="Tổng quan ca">
         <div>
-          <span>Ca đã tạo</span>
-          <strong>{shifts.length}</strong>
+          <span>Ca sắp tới</span>
+          <strong>{groupedShifts.upcoming.length}</strong>
         </div>
         <div>
           <span>Chờ hoàn thành</span>
@@ -188,7 +194,6 @@ export function BusinessDashboard({
             <h2>Các ca của nơi làm việc</h2>
           </div>
           <div className="business-shifts-section__actions">
-            <span className="section-count">{shifts.length} ca</span>
             <button className="primary-button" type="button" onClick={onCreateShift}>
               + Tạo ca mới
             </button>
@@ -234,7 +239,7 @@ export function BusinessDashboard({
           </div>
         ) : activeShifts.length === 0 ? (
           <div className="data-state business-shifts-empty">
-            <strong>Chưa có ca trong mục này</strong>
+            <strong>{shiftEmptyMessages[activeShiftTab]}</strong>
           </div>
         ) : (
           <>

@@ -25,7 +25,7 @@ test('E3 business dashboard and shift editor use direct Vietnamese product langu
   assert.doesNotMatch(businessShiftEditorSource, /Setup \/ dọn sự kiện|Roster ca|Dashboard|Số worker|Tiền công \/ worker|Worker cần chuẩn bị|với worker|lịch của worker/)
   assert.doesNotMatch(businessShiftFormSource, /để worker biết|Số lượng worker/)
 
-  assert.match(businessDashboardSource, /Quản lý nơi làm việc/)
+  assert.match(businessDashboardSource, /<p className="eyebrow">Nơi làm việc<\/p>/)
   assert.match(businessDashboardSource, /Lượt làm đã hoàn thành/)
   assert.match(businessShiftEditorSource, /Chuẩn bị \/ dọn sự kiện/)
   assert.match(businessShiftEditorSource, /Số người/)
@@ -40,6 +40,10 @@ test('E3 dashboard hierarchy and team copy stay compact and fully Vietnamese', (
   assert.doesNotMatch(businessVerificationPanelSource, /verification-pending-badge/)
 
   assert.match(businessTeamSource, /Mời quản lý/)
+  assert.match(businessTeamSource, /business-team-grid--single/)
+  assert.match(businessTeamSource, /pendingInvites\.length > 0/)
+  assert.match(businessTeamSource, /business-team-member__title-row/)
+  assert.match(stylesSource, /\.business-team-grid--single\s*\{[\s\S]*?grid-template-columns:\s*1fr/)
   assert.match(businessInviteSource, /Email người quản lý/)
   assert.match(businessTeamActionSource, /Gỡ quyền quản lý/)
 })

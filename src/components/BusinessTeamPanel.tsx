@@ -52,14 +52,16 @@ export function BusinessTeamPanel({
           <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>
         </div>
       ) : (
-        <div className="business-team-grid">
+        <div className={`business-team-grid${pendingInvites.length === 0 ? ' business-team-grid--single' : ''}`}>
           <div className="business-team-list">
             {team.map((member) => (
               <article className="business-team-member" key={member.userId}>
                 <div className="business-worker-avatar">{member.displayName.charAt(0).toUpperCase()}</div>
                 <div>
-                  <strong>{member.displayName}</strong>
-                  <span>{member.memberRole === 'owner' ? 'Chủ' : 'Quản lý'}</span>
+                  <div className="business-team-member__title-row">
+                    <strong>{member.displayName}</strong>
+                    <span>{member.memberRole === 'owner' ? 'Chủ' : 'Quản lý'}</span>
+                  </div>
                 </div>
                 {member.memberRole === 'manager' ? (
                   <button className="text-danger-button" type="button" onClick={() => onRemoveManager(member)}>
@@ -70,25 +72,25 @@ export function BusinessTeamPanel({
             ))}
           </div>
 
-          <div className="business-team-invites">
-            <div className="business-team-invites__heading">
-              <strong>Lời mời đang chờ</strong>
-              <span className="business-team-invites__count">{pendingInvites.length}</span>
+          {pendingInvites.length > 0 ? (
+            <div className="business-team-invites">
+              <div className="business-team-invites__heading">
+                <strong>Lời mời đang chờ</strong>
+                <span className="business-team-invites__count">{pendingInvites.length}</span>
+              </div>
+              {pendingInvites.map((invite) => (
+                <article className="business-team-invite" key={invite.id}>
+                  <div>
+                    <strong>{invite.invitedEmail}</strong>
+                    <span>Hết hạn {formatExpiry(invite.expiresAt)}</span>
+                  </div>
+                  <button className="text-danger-button" type="button" onClick={() => onRevokeInvite(invite)}>
+                    Thu hồi
+                  </button>
+                </article>
+              ))}
             </div>
-            {pendingInvites.length === 0 ? (
-              <p>Chưa có lời mời nào đang chờ.</p>
-            ) : pendingInvites.map((invite) => (
-              <article className="business-team-invite" key={invite.id}>
-                <div>
-                  <strong>{invite.invitedEmail}</strong>
-                  <span>Hết hạn {formatExpiry(invite.expiresAt)}</span>
-                </div>
-                <button className="text-danger-button" type="button" onClick={() => onRevokeInvite(invite)}>
-                  Thu hồi
-                </button>
-              </article>
-            ))}
-          </div>
+          ) : null}
         </div>
       )}
     </section>

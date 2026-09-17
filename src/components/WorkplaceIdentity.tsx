@@ -6,6 +6,7 @@ interface WorkplaceIdentityProps {
   business: Business
   onOpen?: () => void
   compact?: boolean
+  titleAs?: 'strong' | 'h1' | 'h2'
 }
 
 function trustLabel(business: Business) {
@@ -15,7 +16,8 @@ function trustLabel(business: Business) {
   return 'Chưa xác minh'
 }
 
-export function WorkplaceIdentity({ business, onOpen, compact = false }: WorkplaceIdentityProps) {
+export function WorkplaceIdentity({ business, onOpen, compact = false, titleAs = 'strong' }: WorkplaceIdentityProps) {
+  const Title = titleAs
   const content = (
     <>
       <MarketplaceImage
@@ -25,7 +27,7 @@ export function WorkplaceIdentity({ business, onOpen, compact = false }: Workpla
         fallbackLabel={business.name}
       />
       <span className="workplace-identity__text">
-        <strong>{business.name}</strong>
+        <Title>{business.name}</Title>
         <small className={`workplace-trust workplace-trust--${business.trustPresentation ?? (business.isVerified ? 'verified' : 'unverified')}`}>
           {business.isVerified ? <span aria-hidden="true">✓ </span> : null}
           {trustLabel(business)}
