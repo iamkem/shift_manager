@@ -74,7 +74,7 @@ test('Business dashboard surfaces workplace identity and profile editing before 
   assert.match(dashboardSource, /WorkplaceIdentity/)
   assert.match(dashboardSource, /MarketplaceImage/)
   assert.match(dashboardSource, /Chỉnh sửa thông tin/)
-  assert.match(dashboardSource, /Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn/)
+  assert.match(dashboardSource, /Thêm ảnh bìa/)
   assert.doesNotMatch(dashboardSource, /Chờ xác minh/)
 })
 
@@ -92,6 +92,16 @@ test('Business dashboard header keeps workplace identity compact and shift creat
   assert.match(stylesSource, /\.business-shifts-section__actions/)
   assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.marketplace-image\.business-heading__cover\s*\{[\s\S]*?height:\s*150px/)
   assert.match(stylesSource, /\.business-shifts-section__actions \.primary-button\s*\{\s*width:\s*auto;\s*\}/)
+})
+
+test('Business dashboard uses a compact actionable empty cover without repeating the image hint', () => {
+  assert.match(dashboardSource, /selectedMembership\.business\.coverPath\s*\?\s*\(/)
+  assert.match(dashboardSource, /className="business-heading__cover business-heading__cover--empty"/)
+  assert.match(dashboardSource, /onClick=\{onEditWorkplace\}/)
+  assert.match(dashboardSource, /Thêm ảnh bìa/)
+  assert.match(dashboardSource, /Giúp người tìm ca dễ nhận biết nơi làm việc hơn/)
+  assert.doesNotMatch(dashboardSource, /business-heading__media-hint/)
+  assert.match(stylesSource, /\.business-heading__cover--empty\s*\{[\s\S]*?min-height:\s*132px/)
 })
 
 test('Verification stays a secondary trust action and verified workplaces do not get a duplicate card', () => {

@@ -98,12 +98,27 @@ export function BusinessDashboard({
   return (
     <main className="page-container business-page">
       <section className="business-heading business-heading--identity">
-        <MarketplaceImage
-          className="business-heading__cover"
-          src={getMarketplaceMediaPublicUrl(selectedMembership.business.coverPath)}
-          alt={selectedMembership.business.coverPath ? `Ảnh bìa ${selectedMembership.business.name}` : ''}
-          fallbackLabel={selectedMembership.business.name}
-        />
+        {selectedMembership.business.coverPath ? (
+          <MarketplaceImage
+            className="business-heading__cover"
+            src={getMarketplaceMediaPublicUrl(selectedMembership.business.coverPath)}
+            alt={`Ảnh bìa ${selectedMembership.business.name}`}
+            fallbackLabel={selectedMembership.business.name}
+          />
+        ) : (
+          <button
+            className="business-heading__cover business-heading__cover--empty"
+            type="button"
+            onClick={onEditWorkplace}
+            aria-label={`Thêm ảnh bìa cho ${selectedMembership.business.name}`}
+          >
+            <span className="business-heading__cover-initial" aria-hidden="true">
+              {selectedMembership.business.name.trim().charAt(0).toUpperCase() || 'S'}
+            </span>
+            <strong>Thêm ảnh bìa</strong>
+            <span>Giúp người tìm ca dễ nhận biết nơi làm việc hơn</span>
+          </button>
+        )}
 
         <div className="business-heading__identity-row">
           <div className="business-heading__identity-copy">
@@ -112,11 +127,6 @@ export function BusinessDashboard({
             <p className="business-heading__address">{selectedMembership.business.address}</p>
             {selectedMembership.business.shortDescription ? (
               <p className="business-heading__description">{selectedMembership.business.shortDescription}</p>
-            ) : null}
-            {!selectedMembership.business.avatarPath && !selectedMembership.business.coverPath ? (
-              <p className="business-heading__media-hint">
-                Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn.
-              </p>
             ) : null}
           </div>
 

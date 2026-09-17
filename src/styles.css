@@ -3095,12 +3095,58 @@ input:focus-visible {
   gap: 14px;
 }
 
-.marketplace-image.business-heading__cover {
+.business-heading__cover {
   width: 100%;
-  height: clamp(180px, 20vw, 220px);
   border: 1px solid #dde3dc;
   border-radius: 18px;
   overflow: hidden;
+}
+
+.marketplace-image.business-heading__cover {
+  height: clamp(180px, 20vw, 220px);
+}
+
+.business-heading__cover--empty {
+  display: grid;
+  min-height: 132px;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 20px;
+  background: #e8eee7;
+  color: var(--green-dark);
+  text-align: center;
+  cursor: pointer;
+}
+
+.business-heading__cover--empty:hover {
+  border-color: #c9d7cc;
+  background: #e4ece5;
+}
+
+.business-heading__cover--empty:focus-visible {
+  outline: 3px solid rgba(31, 90, 61, 0.12);
+  outline-offset: 2px;
+}
+
+.business-heading__cover--empty strong {
+  font-size: 0.92rem;
+}
+
+.business-heading__cover--empty > span:last-child {
+  color: #68756d;
+  font-size: 0.8rem;
+}
+
+.business-heading__cover-initial {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  margin-bottom: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.62);
+  font-weight: 850;
 }
 
 .business-heading__identity-row {
@@ -3138,13 +3184,6 @@ input:focus-visible {
   color: #7a857f;
   font-size: 0.88rem;
   line-height: 1.55;
-}
-
-.business-heading__media-hint {
-  margin: 8px 0 0;
-  color: #7a857f;
-  font-size: 0.78rem;
-  line-height: 1.45;
 }
 
 .business-roster-heading {
@@ -4980,6 +5019,10 @@ input:focus-visible {
 
   .marketplace-image.business-heading__cover {
     height: 150px;
+  }
+
+  .business-heading__cover--empty {
+    min-height: 120px;
   }
 
   .business-workplace-select {
