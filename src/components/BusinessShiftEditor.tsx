@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { BusinessShiftSchedulePicker } from './BusinessShiftSchedulePicker.tsx'
 import { ShiftImageControl, type ShiftImageChange } from './ShiftImageControl.tsx'
 import { WorkplaceLocationPicker } from './WorkplaceLocationPicker.tsx'
@@ -38,6 +38,37 @@ const jobOptions: Array<{ value: JobType; label: string }> = [
   { value: 'event_staff', label: 'Nhân sự sự kiện' },
 ]
 
+function UnsavedShiftModal({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onStay()
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [onStay])
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onStay}>
+      <section
+        className="business-team-action-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="business-shift-unsaved-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <p className="eyebrow">Thay đổi chưa lưu</p>
+        <h2 id="business-shift-unsaved-title">Rời trang mà không lưu?</h2>
+        <p>Thông tin ca bạn vừa nhập sẽ không được giữ lại.</p>
+        <div className="business-team-action-modal__buttons">
+          <button className="secondary-button" type="button" onClick={onStay}>Ở lại</button>
+          <button className="danger-button" type="button" onClick={onLeave}>Rời trang</button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 function createInitialValues(
   membership: BusinessMembership,
   shift?: BusinessShiftSummary,
@@ -69,10 +100,12 @@ export function BusinessShiftEditor({
   onDismissPublishIssue,
   onOpenVerification,
 }: BusinessShiftEditorProps) {
-  const [values, setValues] = useState<BusinessShiftFormValues>(() => createInitialValues(membership, shift))
+  const [initialValues] = useState<BusinessShiftFormValues>(() => createInitialValues(membership, shift))
+  const [values, setValues] = useState<BusinessShiftFormValues>(initialValues)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [imageChange, setImageChange] = useState<ShiftImageChange>({})
   const [locationPickerOpen, setLocationPickerOpen] = useState(false)
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
   const [locationOverride, setLocationOverride] = useState(() => {
     if (!shift) return false
     const workplace = membership.business
@@ -97,6 +130,23 @@ export function BusinessShiftEditor({
       || (shift.shift.status !== 'draft' && new Date(shift.shift.startsAt).getTime() <= Date.now())
     ),
   )
+  const isDirty = !isLocked && (
+    JSON.stringify(values) !== JSON.stringify(initialValues)
+    || Boolean(imageChange.file)
+    || Boolean(imageChange.remove)
+  )
+
+  useEffect(() => {
+    if (!isDirty) return undefined
+
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [isDirty])
 
   function updateField<K extends keyof BusinessShiftFormValues>(
     field: K,
@@ -104,6 +154,14 @@ export function BusinessShiftEditor({
   ) {
     setValues((current) => ({ ...current, [field]: value }))
     setValidationError(null)
+  }
+
+  function handleBack() {
+    if (isDirty) {
+      setLeaveConfirmOpen(true)
+      return
+    }
+    onBack()
   }
 
   function submit(publish: boolean) {
@@ -123,7 +181,7 @@ export function BusinessShiftEditor({
 
   return (
     <main className="page-container business-editor-page">
-      <button className="back-button" type="button" onClick={onBack} disabled={isSubmitting}>
+      <button className="back-button" type="button" onClick={handleBack} disabled={isSubmitting}>
         <span aria-hidden="true">←</span>
         {shift ? 'Chi tiết ca' : 'Nơi làm việc'}
       </button>
@@ -273,9 +331,10 @@ export function BusinessShiftEditor({
                       longitude: values.longitude,
                     }}
                     compact
+                    showEmbed={false}
                   />
                   <button
-                    className="secondary-button"
+                    className="secondary-button business-editor-location__change"
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setLocationOverride(true)}
@@ -446,6 +505,13 @@ export function BusinessShiftEditor({
           </div>
         </form>
       )}
+
+      {leaveConfirmOpen ? (
+        <UnsavedShiftModal
+          onStay={() => setLeaveConfirmOpen(false)}
+          onLeave={onBack}
+        />
+      ) : null}
     </main>
   )
 }

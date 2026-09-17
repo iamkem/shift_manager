@@ -4016,6 +4016,15 @@ input:focus-visible {
   padding: 0 13px;
 }
 
+.business-editor-grid select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m6 8 4 4 4-4' stroke='%2369766e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px;
+}
+
 .business-editor-grid textarea {
   min-height: 94px;
   padding: 11px 13px;
@@ -4053,10 +4062,8 @@ input:focus-visible {
 }
 
 .shift-image-control__heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
+  display: grid;
+  gap: 5px;
 }
 
 .shift-image-control__heading > div {
@@ -4078,15 +4085,21 @@ input:focus-visible {
 }
 
 .shift-image-control__heading p {
-  max-width: 440px;
+  max-width: 560px;
   margin: 0;
   line-height: 1.5;
-  text-align: right;
+}
+
+.shift-image-control__body {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
 }
 
 .shift-image-control__preview,
 .shift-image-control__empty {
-  width: min(320px, 100%);
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid #dde3dc;
@@ -4103,11 +4116,34 @@ input:focus-visible {
 .shift-image-control__empty {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 5px;
   padding: 18px;
   color: #7d8881;
-  font-size: 0.78rem;
-  line-height: 1.5;
+  font-size: 0.76rem;
+  line-height: 1.4;
   text-align: center;
+}
+
+.shift-image-control__empty svg {
+  width: 23px;
+  height: 23px;
+  margin-bottom: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shift-image-control__empty strong {
+  color: #56655d;
+  font-size: 0.78rem;
+}
+
+.shift-image-control__empty span {
+  color: #89928d;
+  font-size: 0.72rem;
 }
 
 .shift-image-control__actions,
@@ -4116,6 +4152,10 @@ input:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.shift-image-control__actions {
+  align-self: center;
 }
 
 .shift-image-control__pick {
@@ -4134,8 +4174,20 @@ input:focus-visible {
 
 .business-editor-location {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 16px;
+}
+
+.business-editor-location > .workplace-map--compact .workplace-map__frame {
+  height: 132px;
+}
+
+.business-editor-location__change {
+  width: max-content;
+  min-height: 40px;
+  justify-self: start;
+  padding: 0 13px;
+  font-size: 0.8rem;
 }
 
 .business-editor-grid--preparation {
@@ -4508,10 +4560,10 @@ input:focus-visible {
 .business-schedule-picker {
   display: grid;
   gap: 14px;
-  padding: 16px;
-  border: 1px solid #e0e5df;
-  border-radius: 15px;
-  background: #fbfcf9;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .business-schedule-date {
@@ -4773,10 +4825,15 @@ input:focus-visible {
 .business-schedule-time-row select {
   width: 100%;
   min-height: 46px;
-  padding: 0 34px 0 12px;
+  appearance: none;
+  padding: 0 40px 0 12px;
   border: 1px solid #d4dbd4;
   border-radius: 12px;
   background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m6 8 4 4 4-4' stroke='%2369766e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px;
   color: #223129;
   font: inherit;
   font-size: 0.86rem;
@@ -4796,21 +4853,27 @@ input:focus-visible {
   display: grid;
   min-height: 46px;
   align-content: center;
-  gap: 2px;
-  padding: 0 12px;
-  border-radius: 11px;
-  background: #eef3ed;
+  gap: 1px;
+  padding: 0 2px;
+  border-radius: 0;
+  background: transparent;
 }
 
 .business-schedule-summary strong {
   color: #344a3e;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
 
 .business-schedule-summary span {
   color: #728078;
   font-size: 0.68rem;
+}
+
+.business-schedule-summary .business-schedule-summary__label {
+  color: #8a948e;
+  font-size: 0.66rem;
+  font-weight: 700;
 }
 
 .business-schedule-warning {
@@ -5280,7 +5343,7 @@ input:focus-visible {
   }
 
   .business-schedule-picker {
-    padding: 14px;
+    padding: 0;
   }
 
   .business-calendar {
@@ -5308,14 +5371,12 @@ input:focus-visible {
     grid-column: auto;
   }
 
-  .shift-image-control__heading {
-    flex-direction: column;
-    gap: 6px;
+  .shift-image-control__body {
+    grid-template-columns: 1fr;
   }
 
   .shift-image-control__heading p {
     max-width: none;
-    text-align: left;
   }
 
   .shift-image-control__preview,

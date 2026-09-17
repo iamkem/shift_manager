@@ -54,42 +54,50 @@ export function ShiftImageControl({
           <strong>Ảnh ca</strong>
           <span>Không bắt buộc</span>
         </div>
-        <p>Mặc định ShiftHuế sẽ dùng ảnh của {workplaceName} nếu ca không có ảnh riêng.</p>
+        <p>Nếu không chọn ảnh riêng, ShiftHuế sẽ dùng ảnh của {workplaceName}.</p>
       </div>
 
-      {hasImage ? (
-        <div className="shift-image-control__preview">
-          <img src={previewUrl ?? ''} alt="Ảnh minh họa ca làm" />
-        </div>
-      ) : (
-        <div className="shift-image-control__empty" aria-hidden="true">
-          <span>Ảnh nơi làm việc sẽ được dùng khi hiển thị ca</span>
-        </div>
-      )}
+      <div className="shift-image-control__body">
+        {hasImage ? (
+          <div className="shift-image-control__preview">
+            <img src={previewUrl ?? ''} alt="Ảnh minh họa ca làm" />
+          </div>
+        ) : (
+          <div className="shift-image-control__empty" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="3.5" y="5" width="17" height="14" rx="2" />
+              <circle cx="9" cy="10" r="1.5" />
+              <path d="m6 17 4.2-4 3.1 2.8 2.4-2.1 2.3 3.3" />
+            </svg>
+            <strong>Chưa có ảnh riêng</strong>
+            <span>Sẽ dùng ảnh nơi làm việc khi hiển thị ca.</span>
+          </div>
+        )}
 
-      <div className="shift-image-control__actions">
-        <label className="secondary-button shift-image-control__pick">
-          <span>{hasImage ? 'Dùng ảnh khác' : 'Chọn ảnh cho ca'}</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={disabled}
-            onChange={(event) => {
-              handleFile(event.target.files?.[0])
-              event.currentTarget.value = ''
-            }}
-          />
-        </label>
-        {hasImage || value.file || existingImagePath ? (
-          <button
-            className="text-button"
-            type="button"
-            disabled={disabled}
-            onClick={handleRemove}
-          >
-            Xóa ảnh
-          </button>
-        ) : null}
+        <div className="shift-image-control__actions">
+          <label className="secondary-button shift-image-control__pick">
+            <span>{hasImage ? 'Dùng ảnh khác' : 'Chọn ảnh cho ca'}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={disabled}
+              onChange={(event) => {
+                handleFile(event.target.files?.[0])
+                event.currentTarget.value = ''
+              }}
+            />
+          </label>
+          {hasImage || value.file || existingImagePath ? (
+            <button
+              className="text-button"
+              type="button"
+              disabled={disabled}
+              onClick={handleRemove}
+            >
+              Xóa ảnh
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   )

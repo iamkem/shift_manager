@@ -136,6 +136,21 @@ test('business pay display formats Vietnamese thousands while form state remains
   assert.equal(normalizeInteger('1.500.000 đ'), '1500000')
 })
 
+test('schedule summary reads as lightweight information instead of another control', () => {
+  assert.match(schedulePickerSource, /duration\s*\?\s*\(/)
+  assert.doesNotMatch(schedulePickerSource, /duration \|\| 'Chưa chọn'/)
+  assert.match(schedulePickerSource, /Thời lượng/)
+  assert.match(stylesSource, /\.business-schedule-picker\s*\{[\s\S]*?padding:\s*0;[\s\S]*?border:\s*0;/)
+  assert.match(stylesSource, /\.business-schedule-summary\s*\{[\s\S]*?background:\s*transparent/)
+})
+
+test('shift editor selects share one custom chevron while keeping native option menus', () => {
+  assert.match(stylesSource, /\.business-editor-grid select\s*\{[\s\S]*?appearance:\s*none;[\s\S]*?background-image:\s*url\(/)
+  assert.match(stylesSource, /\.business-schedule-time-row select\s*\{[\s\S]*?appearance:\s*none;[\s\S]*?background-image:\s*url\(/)
+  assert.match(stylesSource, /background-position:\s*right 14px center/)
+  assert.match(stylesSource, /background-size:\s*14px/)
+})
+
 test('editor number controls avoid browser spinners and desktop actions do not cover the form', () => {
   assert.match(editorSource, /name="shift-slots"[\s\S]*?type="text"/)
   assert.match(editorSource, /name="shift-pay"[\s\S]*?type="text"/)

@@ -285,10 +285,13 @@ export function BusinessShiftSchedulePicker({
           </select>
         </label>
 
-        <div className="business-schedule-summary" aria-live="polite">
-          {duration ? <strong>{duration}</strong> : <strong>Chọn giờ làm</strong>}
-          {duration && composedParts.endsNextDay ? <span>Kết thúc ngày hôm sau</span> : null}
-        </div>
+        {duration ? (
+          <div className="business-schedule-summary" aria-live="polite">
+            <span className="business-schedule-summary__label">Thời lượng</span>
+            <strong>{duration}</strong>
+            {composedParts.endsNextDay ? <span>Kết thúc ngày hôm sau</span> : null}
+          </div>
+        ) : null}
       </div>
 
       {startsInPast ? (

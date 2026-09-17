@@ -4,6 +4,8 @@ import test from 'node:test'
 
 const editorSource = readFileSync(new URL('../src/components/BusinessShiftEditor.tsx', import.meta.url), 'utf8')
 const imageSource = readFileSync(new URL('../src/components/ShiftImageControl.tsx', import.meta.url), 'utf8')
+const mapPreviewSource = readFileSync(new URL('../src/components/WorkplaceMapPreview.tsx', import.meta.url), 'utf8')
+const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const dataSource = readFileSync(new URL('../src/data/businessData.ts', import.meta.url), 'utf8')
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 
@@ -11,7 +13,7 @@ test('shift editor keeps image optional and location override inside the existin
   assert.match(editorSource, /<ShiftImageControl/)
   assert.match(imageSource, /Ảnh ca/)
   assert.match(imageSource, /Không bắt buộc/)
-  assert.match(imageSource, /Mặc định ShiftHuế sẽ dùng ảnh của/)
+  assert.match(imageSource, /Nếu không chọn ảnh riêng, ShiftHuế sẽ dùng ảnh của/)
   assert.match(editorSource, /Đổi địa điểm cho ca này/)
   assert.match(editorSource, /Dùng địa điểm của nơi làm việc/)
   assert.match(editorSource, /Ghi chú tìm đường/)
@@ -24,6 +26,25 @@ test('shift image control previews locally but does not upload on selection', ()
   assert.match(imageSource, /Xóa ảnh/)
   assert.match(imageSource, /onChange/)
   assert.doesNotMatch(imageSource, /storage\.from|prepare_shift_image_upload|finalize_shift_image_upload/)
+})
+
+test('shift editor protects unfinished work before leaving', () => {
+  assert.match(editorSource, /const isDirty =/)
+  assert.match(editorSource, /beforeunload/)
+  assert.match(editorSource, /Rời trang mà không lưu\?/)
+  assert.match(editorSource, /Thông tin ca bạn vừa nhập sẽ không được giữ lại\./)
+  assert.match(editorSource, /onClick=\{handleBack\}/)
+})
+
+test('shift image and default workplace location stay visually compact', () => {
+  assert.match(imageSource, /shift-image-control__body/)
+  assert.match(imageSource, /Chưa có ảnh riêng/)
+  assert.match(stylesSource, /\.shift-image-control__body\s*\{[\s\S]*?align-items:\s*center/)
+  assert.match(stylesSource, /\.shift-image-control__actions\s*\{[\s\S]*?align-self:\s*center/)
+  assert.match(editorSource, /business-editor-location__change/)
+  assert.match(editorSource, /showEmbed=\{false\}/)
+  assert.match(mapPreviewSource, /showEmbed\s*=\s*true/)
+  assert.match(mapPreviewSource, /showEmbed\s*&&\s*embedUrl/)
 })
 
 test('shift image adapter uses prepare upload finalize and old-object cleanup', () => {

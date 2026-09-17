@@ -4,9 +4,10 @@ import { buildGoogleMapsEmbedUrl, buildGoogleMapsExternalUrl } from '../lib/maps
 interface WorkplaceMapPreviewProps {
   location: WorkplaceLocation
   compact?: boolean
+  showEmbed?: boolean
 }
 
-export function WorkplaceMapPreview({ location, compact = false }: WorkplaceMapPreviewProps) {
+export function WorkplaceMapPreview({ location, compact = false, showEmbed = true }: WorkplaceMapPreviewProps) {
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim()
   const externalUrl = buildGoogleMapsExternalUrl(location)
   const embedUrl = apiKey ? buildGoogleMapsEmbedUrl(location, apiKey) : null
@@ -21,7 +22,7 @@ export function WorkplaceMapPreview({ location, compact = false }: WorkplaceMapP
         <a href={externalUrl} target="_blank" rel="noreferrer">Mở Google Maps</a>
       </div>
 
-      {embedUrl ? (
+      {showEmbed && embedUrl ? (
         <div className="workplace-map__frame">
           <iframe
             title={`Bản đồ ${location.address}`}
@@ -31,12 +32,12 @@ export function WorkplaceMapPreview({ location, compact = false }: WorkplaceMapP
             allowFullScreen
           />
         </div>
-      ) : (
+      ) : showEmbed ? (
         <a className="workplace-map__fallback" href={externalUrl} target="_blank" rel="noreferrer">
           <span aria-hidden="true">⌖</span>
           <strong>Xem vị trí trên bản đồ</strong>
         </a>
-      )}
+      ) : null}
     </section>
   )
 }
