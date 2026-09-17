@@ -3089,31 +3089,37 @@ input:focus-visible {
 }
 
 .business-heading--identity {
-  align-items: stretch;
-}
-
-.business-heading__profile {
-  min-width: 0;
-  flex: 1;
+  display: grid;
+  align-items: initial;
+  justify-content: initial;
+  gap: 14px;
 }
 
 .business-heading__cover {
   width: 100%;
-  max-width: 760px;
-  aspect-ratio: 16 / 5;
+  height: clamp(180px, 20vw, 220px);
+  border: 1px solid #dde3dc;
   border-radius: 18px;
+  overflow: hidden;
 }
 
 .business-heading__identity-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
 }
 
-.business-heading__identity-row > div {
+.business-heading__identity-copy {
   min-width: 0;
+}
+
+.business-heading__identity-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .business-heading__identity-row .workplace-identity {
@@ -3124,6 +3130,14 @@ input:focus-visible {
   margin: 8px 0 0;
   color: #667169;
   line-height: 1.5;
+}
+
+.business-heading__description {
+  max-width: 680px;
+  margin: 7px 0 0;
+  color: #7a857f;
+  font-size: 0.88rem;
+  line-height: 1.55;
 }
 
 .business-heading__media-hint {
@@ -3174,7 +3188,6 @@ input:focus-visible {
   margin: 13px 0 0;
 }
 
-.business-heading__actions,
 .business-roster-heading__actions {
   display: flex;
   align-items: flex-end;
@@ -3258,6 +3271,17 @@ input:focus-visible {
 
 .business-shifts-section {
   margin-top: 28px;
+}
+
+.business-shifts-section__heading {
+  align-items: center;
+}
+
+.business-shifts-section__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
 .business-shift-tabs {
@@ -4933,22 +4957,29 @@ input:focus-visible {
     flex-direction: column;
   }
 
-  .business-heading__actions,
   .business-roster-heading__actions {
     width: 100%;
     justify-content: flex-start;
   }
 
   .business-heading__identity-row {
-    flex-direction: column;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+    gap: 14px;
   }
 
-  .business-heading__identity-row > .secondary-button {
+  .business-heading__identity-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .business-heading__identity-actions .secondary-button {
     width: 100%;
   }
 
   .business-heading__cover {
-    aspect-ratio: 16 / 6;
+    height: 150px;
   }
 
   .business-workplace-select {
@@ -4956,9 +4987,22 @@ input:focus-visible {
     max-width: none;
   }
 
-  .business-heading__actions .primary-button,
   .business-roster-heading__actions .secondary-button {
     width: 100%;
+  }
+
+  .business-shifts-section__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .business-shifts-section__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .business-shifts-section__actions .primary-button {
+    width: auto;
   }
 
   .business-shift-tabs {

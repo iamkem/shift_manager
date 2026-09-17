@@ -98,51 +98,50 @@ export function BusinessDashboard({
   return (
     <main className="page-container business-page">
       <section className="business-heading business-heading--identity">
-        <div className="business-heading__profile">
-          <MarketplaceImage
-            className="business-heading__cover"
-            src={getMarketplaceMediaPublicUrl(selectedMembership.business.coverPath)}
-            alt={selectedMembership.business.coverPath ? `Ảnh bìa ${selectedMembership.business.name}` : ''}
-            fallbackLabel={selectedMembership.business.name}
-          />
-          <div className="business-heading__identity-row">
-            <div>
-              <p className="eyebrow">Quản lý nơi làm việc</p>
-              <WorkplaceIdentity business={selectedMembership.business} />
-              <p className="business-heading__address">{selectedMembership.business.address}</p>
-              {!selectedMembership.business.avatarPath && !selectedMembership.business.coverPath ? (
-                <p className="business-heading__media-hint">
-                  Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn.
-                </p>
-              ) : null}
-            </div>
+        <MarketplaceImage
+          className="business-heading__cover"
+          src={getMarketplaceMediaPublicUrl(selectedMembership.business.coverPath)}
+          alt={selectedMembership.business.coverPath ? `Ảnh bìa ${selectedMembership.business.name}` : ''}
+          fallbackLabel={selectedMembership.business.name}
+        />
+
+        <div className="business-heading__identity-row">
+          <div className="business-heading__identity-copy">
+            <p className="eyebrow">Quản lý nơi làm việc</p>
+            <WorkplaceIdentity business={selectedMembership.business} />
+            <p className="business-heading__address">{selectedMembership.business.address}</p>
+            {selectedMembership.business.shortDescription ? (
+              <p className="business-heading__description">{selectedMembership.business.shortDescription}</p>
+            ) : null}
+            {!selectedMembership.business.avatarPath && !selectedMembership.business.coverPath ? (
+              <p className="business-heading__media-hint">
+                Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="business-heading__identity-actions">
+            {memberships.length > 1 ? (
+              <select
+                className="business-workplace-select"
+                aria-label="Chọn nơi làm việc"
+                value={selectedMembership.business.id}
+                onChange={(event) => {
+                  setShowAllShifts(false)
+                  onSelectBusiness(event.target.value)
+                }}
+              >
+                {memberships.map((membership) => (
+                  <option key={membership.business.id} value={membership.business.id}>
+                    {membership.business.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <button className="secondary-button" type="button" onClick={onEditWorkplace}>
               Chỉnh sửa thông tin
             </button>
           </div>
-        </div>
-
-        <div className="business-heading__actions">
-          {memberships.length > 1 ? (
-            <select
-              className="business-workplace-select"
-              aria-label="Chọn nơi làm việc"
-              value={selectedMembership.business.id}
-              onChange={(event) => {
-                setShowAllShifts(false)
-                onSelectBusiness(event.target.value)
-              }}
-            >
-              {memberships.map((membership) => (
-                <option key={membership.business.id} value={membership.business.id}>
-                  {membership.business.name}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          <button className="primary-button" type="button" onClick={onCreateShift}>
-            + Tạo ca mới
-          </button>
         </div>
       </section>
 
@@ -173,12 +172,17 @@ export function BusinessDashboard({
       </section>
 
       <section className="business-shifts-section">
-        <div className="section-heading">
+        <div className="section-heading business-shifts-section__heading">
           <div>
             <p className="section-kicker">Điều hành ca</p>
             <h2>Các ca của nơi làm việc</h2>
           </div>
-          <span className="section-count">{shifts.length} ca</span>
+          <div className="business-shifts-section__actions">
+            <span className="section-count">{shifts.length} ca</span>
+            <button className="primary-button" type="button" onClick={onCreateShift}>
+              + Tạo ca mới
+            </button>
+          </div>
         </div>
 
         {!loading && !errorMessage && shifts.length > 0 ? (

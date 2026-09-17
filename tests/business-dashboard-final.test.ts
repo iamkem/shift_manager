@@ -78,6 +78,22 @@ test('Business dashboard surfaces workplace identity and profile editing before 
   assert.doesNotMatch(dashboardSource, /Chờ xác minh/)
 })
 
+test('Business dashboard header keeps workplace identity compact and shift creation with shift operations', () => {
+  assert.match(dashboardSource, /className="business-heading__cover"/)
+  assert.match(dashboardSource, /className="business-heading__identity-row"/)
+  assert.match(dashboardSource, /selectedMembership\.business\.shortDescription/)
+  assert.match(dashboardSource, /className="business-shifts-section__actions"[\s\S]*?\+ Tạo ca mới/)
+  assert.doesNotMatch(dashboardSource, /className="business-heading__actions"/)
+  assert.doesNotMatch(dashboardSource, /className="business-heading__profile"/)
+
+  assert.match(stylesSource, /\.business-heading__cover\s*\{[\s\S]*?height:\s*clamp\(180px,\s*20vw,\s*220px\)/)
+  assert.match(stylesSource, /\.business-heading__identity-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/)
+  assert.match(stylesSource, /\.business-heading__description/)
+  assert.match(stylesSource, /\.business-shifts-section__actions/)
+  assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.business-heading__cover\s*\{[\s\S]*?height:\s*150px/)
+  assert.match(stylesSource, /\.business-shifts-section__actions \.primary-button\s*\{\s*width:\s*auto;\s*\}/)
+})
+
 test('Verification stays a secondary trust action and verified workplaces do not get a duplicate card', () => {
   assert.match(verificationPanelSource, /if \(status === 'verified'\) return null/)
   assert.match(verificationPanelSource, /Tăng độ tin cậy/)
