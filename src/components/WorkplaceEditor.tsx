@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { WorkplaceProfileData } from '../data/workplaceData.ts'
 import {
   validateWorkplaceProfile,
@@ -55,6 +55,37 @@ function validationMessage(code: string | null) {
   return null
 }
 
+function UnsavedChangesModal({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onStay()
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [onStay])
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onStay}>
+      <section
+        className="business-team-action-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="workplace-unsaved-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <p className="eyebrow">Thay đổi chưa lưu</p>
+        <h2 id="workplace-unsaved-title">Rời trang mà không lưu?</h2>
+        <p>Thông tin bạn vừa chỉnh sẽ không được giữ lại.</p>
+        <div className="business-team-action-modal__buttons">
+          <button className="secondary-button" type="button" onClick={onStay}>Ở lại</button>
+          <button className="danger-button" type="button" onClick={onLeave}>Rời trang</button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 function MediaSlot({
   label,
   media,
@@ -76,12 +107,21 @@ function MediaSlot({
 
   return (
     <div className="workplace-editor-media-card">
-      <MarketplaceImage
-        src={src}
-        alt={media ? label : ''}
-        fallbackLabel={fallbackLabel}
-        className="workplace-editor-media-card__image"
-      />
+      {media ? (
+        <MarketplaceImage
+          src={src}
+          alt={label}
+          fallbackLabel={fallbackLabel}
+          className="workplace-editor-media-card__image"
+        />
+      ) : (
+        <div className="workplace-editor-media-card__empty" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path d="M4 6.5h16v11H4zM7.5 14l2.7-2.8 2.4 2.2 1.9-1.8 2.5 2.4M8.2 9.2h.1" />
+          </svg>
+          <span>Chưa có ảnh</span>
+        </div>
+      )}
       <div className="workplace-editor-media-card__actions">
         <label className="secondary-button workplace-editor-upload">
           {media ? 'Đổi ảnh' : 'Thêm ảnh'}
@@ -119,6 +159,7 @@ export function WorkplaceEditor({
   const [values, setValues] = useState<WorkplaceProfileValues>(() => toValues(profile))
   const [validationError, setValidationError] = useState<string | null>(null)
   const [locationPickerOpen, setLocationPickerOpen] = useState(false)
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
   const busy = isSaving || mediaBusy
 
   const gallery = useMemo(
@@ -136,6 +177,18 @@ export function WorkplaceEditor({
     || values.facebookUrl !== savedValues.facebookUrl
     || values.websiteUrl !== savedValues.websiteUrl
 
+  useEffect(() => {
+    if (!isDirty) return undefined
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [isDirty])
+
   const updateField = <K extends keyof WorkplaceProfileValues>(key: K, value: WorkplaceProfileValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }))
     setValidationError(null)
@@ -145,6 +198,14 @@ export function WorkplaceEditor({
     setValues((current) => ({ ...current, ...location }))
     setValidationError(null)
   }, [])
+
+  const handleBack = () => {
+    if (isDirty) {
+      setLeaveConfirmOpen(true)
+      return
+    }
+    onBack()
+  }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -157,7 +218,7 @@ export function WorkplaceEditor({
 
   return (
     <main className="page-container workplace-editor-page">
-      <button className="back-button" type="button" onClick={onBack} disabled={busy}>
+      <button className="back-button" type="button" onClick={handleBack} disabled={busy}>
         <span aria-hidden="true">←</span>
         Nơi làm việc
       </button>
@@ -250,7 +311,7 @@ export function WorkplaceEditor({
           <div className="workplace-editor-gallery-heading">
             <div>
               <strong>Ảnh không gian</strong>
-              <span>{gallery.length}/6 ảnh</span>
+              <span className="workplace-editor-gallery-count">{gallery.length}/6</span>
             </div>
             {gallery.length < 6 ? (
               <label className="secondary-button workplace-editor-upload">
@@ -291,8 +352,8 @@ export function WorkplaceEditor({
         <section className="business-editor-section">
           <div className="business-editor-section__heading workplace-editor-section__heading">
             <div>
-              <h2>Địa điểm & liên hệ</h2>
-              <p>Địa chỉ, vị trí bản đồ và các trang công khai để người làm dễ tìm đúng nơi.</p>
+              <h2>Địa điểm & liên kết</h2>
+              <p>Địa chỉ, vị trí bản đồ và các liên kết công khai để người làm dễ tìm đúng nơi.</p>
             </div>
           </div>
           <div className="business-editor-grid">
@@ -309,16 +370,22 @@ export function WorkplaceEditor({
 
           <div className="workplace-editor-location-actions">
             <button className="secondary-button" type="button" disabled={busy} onClick={() => setLocationPickerOpen((open) => !open)}>
-              {values.latitude !== null && values.longitude !== null
-                ? 'Chỉnh vị trí trên bản đồ'
-                : 'Chọn vị trí trên bản đồ'}
+              {locationPickerOpen
+                ? 'Đóng bản đồ'
+                : values.latitude !== null && values.longitude !== null
+                  ? 'Chỉnh vị trí trên bản đồ'
+                  : 'Chọn vị trí trên bản đồ'}
             </button>
             {values.latitude !== null && values.longitude !== null ? (
               <button
                 className="text-button"
                 type="button"
                 disabled={busy}
-                onClick={() => setValues((current) => ({ ...current, latitude: null, longitude: null }))}
+                onClick={() => {
+                  setValues((current) => ({ ...current, latitude: null, longitude: null }))
+                  setLocationPickerOpen(false)
+                  setValidationError(null)
+                }}
               >
                 Bỏ ghim bản đồ
               </button>
@@ -373,15 +440,24 @@ export function WorkplaceEditor({
           <p className="form-message form-message--error">{validationError ?? errorMessage}</p>
         ) : null}
 
-        <div className="business-editor-actions workplace-editor-actions">
-          <div className="workplace-editor-save-state" aria-live="polite">
-            {isDirty ? <strong>Có thay đổi chưa lưu</strong> : null}
-          </div>
+        <div className={`business-editor-actions workplace-editor-actions${isDirty ? ' workplace-editor-actions--dirty' : ''}`}>
+          {isDirty ? (
+            <div className="workplace-editor-save-state" aria-live="polite">
+              <strong>Có thay đổi chưa lưu</strong>
+            </div>
+          ) : null}
           <button className="primary-button" type="submit" disabled={busy || !isDirty}>
             {isSaving ? 'Đang lưu…' : 'Lưu thay đổi'}
           </button>
         </div>
       </form>
+
+      {leaveConfirmOpen ? (
+        <UnsavedChangesModal
+          onStay={() => setLeaveConfirmOpen(false)}
+          onLeave={onBack}
+        />
+      ) : null}
     </main>
   )
 }

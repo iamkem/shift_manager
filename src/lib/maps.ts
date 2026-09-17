@@ -44,6 +44,28 @@ export interface GoogleMapsNamespace {
 }
 
 let googleMapsPromise: Promise<GoogleMapsNamespace> | null = null
+let googleMapsAuthFailed = false
+const googleMapsAuthFailureListeners = new Set<() => void>()
+let googleMapsAuthHandlerInstalled = false
+
+function installGoogleMapsAuthFailureHandler() {
+  if (googleMapsAuthHandlerInstalled) return
+  googleMapsAuthHandlerInstalled = true
+
+  const target = globalThis as typeof globalThis & { gm_authFailure?: () => void }
+  target.gm_authFailure = () => {
+    googleMapsAuthFailed = true
+    googleMapsPromise = null
+    for (const listener of googleMapsAuthFailureListeners) listener()
+  }
+}
+
+export function subscribeGoogleMapsAuthFailure(listener: () => void) {
+  installGoogleMapsAuthFailureHandler()
+  googleMapsAuthFailureListeners.add(listener)
+  if (googleMapsAuthFailed) queueMicrotask(listener)
+  return () => googleMapsAuthFailureListeners.delete(listener)
+}
 
 function getLoadedGoogleMaps() {
   return (globalThis as typeof globalThis & {
@@ -52,6 +74,9 @@ function getLoadedGoogleMaps() {
 }
 
 export function loadGoogleMapsJs(): Promise<GoogleMapsNamespace> {
+  installGoogleMapsAuthFailureHandler()
+  if (googleMapsAuthFailed) return Promise.reject(new Error('GOOGLE_MAPS_AUTH_FAILED'))
+
   const loaded = getLoadedGoogleMaps()
   if (loaded) return Promise.resolve(loaded)
   if (googleMapsPromise) return googleMapsPromise

@@ -4116,7 +4116,7 @@ input:focus-visible {
 }
 
 .workplace-editor-page {
-  padding-bottom: 88px;
+  padding-bottom: 48px;
 }
 
 .workplace-editor-heading {
@@ -4150,6 +4150,29 @@ input:focus-visible {
   grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
 }
 
+.workplace-editor-form input,
+.workplace-editor-form select {
+  min-height: 44px;
+}
+
+.workplace-editor-basic-grid select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m6 8 4 4 4-4' stroke='%2369766e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px;
+}
+
+.workplace-editor-form .secondary-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  line-height: 1;
+}
+
 .workplace-editor-form small {
   color: #89928d;
   font-size: 0.72rem;
@@ -4179,14 +4202,42 @@ input:focus-visible {
   gap: 9px;
 }
 
-.marketplace-image.workplace-editor-media-card__image {
-  height: 120px;
+.marketplace-image.workplace-editor-media-card__image,
+.workplace-editor-media-card__empty {
+  height: 132px;
   min-height: 0;
   border-radius: 15px;
 }
 
-.workplace-editor-media-primary > div:last-child .marketplace-image.workplace-editor-media-card__image {
-  height: 168px;
+.workplace-editor-media-card__empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 7px;
+  border: 1px solid #e0e5df;
+  background: #edf2ec;
+  color: #6f7c74;
+  text-align: center;
+}
+
+.workplace-editor-media-card__empty svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.workplace-editor-media-card__empty span {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.workplace-editor-media-primary > div:first-child .workplace-editor-media-card__image,
+.workplace-editor-media-primary > div:first-child .workplace-editor-media-card__empty {
+  aspect-ratio: 1;
 }
 
 .workplace-editor-media-card__actions,
@@ -4200,6 +4251,7 @@ input:focus-visible {
 
 .workplace-editor-upload {
   position: relative;
+  min-width: 92px;
   overflow: hidden;
   cursor: pointer;
 }
@@ -4219,6 +4271,10 @@ input:focus-visible {
   border-top: 1px solid #e7ebe6;
 }
 
+.workplace-editor-gallery-heading > .workplace-editor-upload {
+  flex: 0 0 auto;
+}
+
 .workplace-editor-gallery-heading > div {
   display: flex;
   align-items: baseline;
@@ -4229,6 +4285,21 @@ input:focus-visible {
 .workplace-editor-hint {
   color: #7b8780;
   font-size: 0.78rem;
+}
+
+.workplace-editor-gallery-heading .workplace-editor-gallery-count {
+  display: inline-flex;
+  min-width: 34px;
+  min-height: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border: 1px solid #dfe5df;
+  border-radius: 999px;
+  background: #f5f7f3;
+  color: #69756e;
+  font-size: 0.7rem;
+  font-weight: 750;
 }
 
 .workplace-editor-gallery {
@@ -4256,12 +4327,28 @@ input:focus-visible {
   margin-top: 12px;
 }
 
+.workplace-editor-page .workplace-map--compact .workplace-map__heading {
+  padding: 12px 14px;
+}
+
+.workplace-editor-page .workplace-map--compact .workplace-map__heading > div {
+  gap: 2px;
+}
+
+.workplace-editor-page .workplace-map--compact .workplace-map__heading strong {
+  font-size: 0.82rem;
+}
+
+.workplace-editor-page .workplace-map--compact .workplace-map__heading a {
+  font-size: 0.74rem;
+}
+
 .workplace-editor-page .workplace-map--compact .workplace-map__frame {
-  height: 150px;
+  height: 128px;
 }
 
 .workplace-editor-page .workplace-map--compact .workplace-map__fallback {
-  min-height: 96px;
+  min-height: 88px;
 }
 
 .workplace-editor-links-heading {
@@ -4328,10 +4415,18 @@ input:focus-visible {
 }
 
 .workplace-editor-actions {
-  position: sticky;
-  bottom: 12px;
-  z-index: 6;
-  min-height: 64px;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.workplace-editor-actions--dirty {
+  justify-content: space-between;
 }
 
 .workplace-editor-save-state {
@@ -4344,6 +4439,10 @@ input:focus-visible {
 }
 
 @media (max-width: 760px) {
+  .workplace-editor-page {
+    padding-bottom: 96px;
+  }
+
   .workplace-editor-media-primary {
     grid-template-columns: 1fr;
   }
@@ -4352,7 +4451,8 @@ input:focus-visible {
     max-width: 132px;
   }
 
-  .workplace-editor-media-primary > div:last-child .marketplace-image.workplace-editor-media-card__image {
+  .workplace-editor-media-primary > div:last-child .marketplace-image.workplace-editor-media-card__image,
+  .workplace-editor-media-primary > div:last-child .workplace-editor-media-card__empty {
     height: 150px;
   }
 
@@ -4365,7 +4465,16 @@ input:focus-visible {
   }
 
   .workplace-editor-actions {
+    position: sticky;
     bottom: 8px;
+    z-index: 6;
+    min-height: 60px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    border: 1px solid #d8dfd8;
+    border-radius: 15px;
+    background: rgba(250, 251, 247, 0.96);
+    box-shadow: 0 12px 34px rgba(27, 39, 32, 0.1);
+    backdrop-filter: blur(12px);
   }
 }
 
@@ -4778,6 +4887,21 @@ input:focus-visible {
 .business-editor-actions__buttons .primary-button,
 .business-editor-actions__buttons .secondary-button {
   min-height: 44px;
+}
+
+.business-editor-actions.workplace-editor-actions {
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.business-editor-actions.workplace-editor-actions.workplace-editor-actions--dirty {
+  justify-content: space-between;
 }
 
 .business-editor-locked {
@@ -5205,6 +5329,19 @@ input:focus-visible {
 
   .business-editor-actions__buttons > :only-child {
     grid-column: 1 / -1;
+  }
+
+  .business-editor-actions.workplace-editor-actions {
+    position: sticky;
+    bottom: 8px;
+    z-index: 15;
+    min-height: 60px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    border: 1px solid #d8dfd8;
+    border-radius: 15px;
+    background: rgba(250, 251, 247, 0.96);
+    box-shadow: 0 12px 34px rgba(27, 39, 32, 0.1);
+    backdrop-filter: blur(12px);
   }
 
   .business-metrics {
