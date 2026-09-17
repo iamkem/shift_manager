@@ -125,6 +125,16 @@ export function WorkplaceEditor({
     () => [...profile.gallery].sort((left, right) => left.sortOrder - right.sortOrder),
     [profile.gallery],
   )
+  const savedValues = toValues(profile)
+  const isDirty =
+    values.name !== savedValues.name
+    || values.category !== savedValues.category
+    || values.description !== savedValues.description
+    || values.address !== savedValues.address
+    || values.latitude !== savedValues.latitude
+    || values.longitude !== savedValues.longitude
+    || values.facebookUrl !== savedValues.facebookUrl
+    || values.websiteUrl !== savedValues.websiteUrl
 
   const updateField = <K extends keyof WorkplaceProfileValues>(key: K, value: WorkplaceProfileValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }))
@@ -141,7 +151,7 @@ export function WorkplaceEditor({
     const code = validateWorkplaceProfile(values)
     const message = validationMessage(code)
     setValidationError(message)
-    if (code) return
+    if (code || !isDirty) return
     onSave(values)
   }
 
@@ -153,21 +163,20 @@ export function WorkplaceEditor({
       </button>
 
       <section className="workplace-editor-heading">
-        <p className="eyebrow">Hồ sơ nơi làm việc</p>
-        <h1>Thông tin người tìm ca sẽ thấy</h1>
-        <p>Thêm đủ thông tin để người xem biết đây là nơi nào và sẽ đến đâu.</p>
+        <p className="eyebrow">Nơi làm việc</p>
+        <h1>Thông tin nơi làm việc</h1>
+        <p>Những thông tin này sẽ hiển thị cho người tìm ca.</p>
       </section>
 
       <form className="workplace-editor-form" onSubmit={handleSubmit}>
         <section className="business-editor-section">
-          <div className="business-editor-section__heading">
-            <span>1</span>
+          <div className="business-editor-section__heading workplace-editor-section__heading">
             <div>
-              <h2>Giới thiệu</h2>
+              <h2>Thông tin cơ bản</h2>
               <p>Tên, loại hình và mô tả ngắn về nơi làm việc.</p>
             </div>
           </div>
-          <div className="business-editor-grid">
+          <div className="business-editor-grid workplace-editor-basic-grid">
             <label className="business-editor-field--wide">
               <span>Tên nơi làm việc</span>
               <input
@@ -192,7 +201,7 @@ export function WorkplaceEditor({
             <label className="business-editor-field--full">
               <span>Mô tả ngắn <small>Không bắt buộc</small></span>
               <textarea
-                rows={4}
+                rows={3}
                 maxLength={600}
                 value={values.description}
                 placeholder="Ví dụ: Quán cà phê nhỏ gần trung tâm, không gian yên tĩnh và có khu vực ngoài trời."
@@ -204,11 +213,10 @@ export function WorkplaceEditor({
         </section>
 
         <section className="business-editor-section">
-          <div className="business-editor-section__heading">
-            <span>2</span>
+          <div className="business-editor-section__heading workplace-editor-section__heading">
             <div>
-              <h2>Hình ảnh nơi làm việc</h2>
-              <p>Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn. Không bắt buộc.</p>
+              <h2>Hình ảnh</h2>
+              <p>Ảnh đại diện và ảnh bìa giúp người tìm ca nhận ra nơi làm việc nhanh hơn.</p>
             </div>
           </div>
 
@@ -281,11 +289,10 @@ export function WorkplaceEditor({
         </section>
 
         <section className="business-editor-section">
-          <div className="business-editor-section__heading">
-            <span>3</span>
+          <div className="business-editor-section__heading workplace-editor-section__heading">
             <div>
-              <h2>Địa điểm</h2>
-              <p>Địa chỉ luôn hiển thị bằng chữ; ghim bản đồ giúp người làm tìm đúng nơi nhanh hơn.</p>
+              <h2>Địa điểm & liên hệ</h2>
+              <p>Địa chỉ, vị trí bản đồ và các trang công khai để người làm dễ tìm đúng nơi.</p>
             </div>
           </div>
           <div className="business-editor-grid">
@@ -302,7 +309,9 @@ export function WorkplaceEditor({
 
           <div className="workplace-editor-location-actions">
             <button className="secondary-button" type="button" disabled={busy} onClick={() => setLocationPickerOpen((open) => !open)}>
-              Chọn vị trí trên bản đồ
+              {values.latitude !== null && values.longitude !== null
+                ? 'Chỉnh vị trí trên bản đồ'
+                : 'Chọn vị trí trên bản đồ'}
             </button>
             {values.latitude !== null && values.longitude !== null ? (
               <button
@@ -323,24 +332,20 @@ export function WorkplaceEditor({
               onChange={handleLocationChange}
               onClose={() => setLocationPickerOpen(false)}
             />
-          ) : null}
+          ) : (
+            <WorkplaceMapPreview
+              compact
+              location={{ address: values.address, latitude: values.latitude, longitude: values.longitude }}
+            />
+          )}
 
-          <WorkplaceMapPreview
-            location={{ address: values.address, latitude: values.latitude, longitude: values.longitude }}
-          />
-        </section>
-
-        <section className="business-editor-section">
-          <div className="business-editor-section__heading">
-            <span>4</span>
-            <div>
-              <h2>Liên kết</h2>
-              <p>Không bắt buộc. Chỉ thêm trang mà bạn muốn người tìm ca có thể xem công khai.</p>
-            </div>
+          <div className="workplace-editor-links-heading">
+            <strong>Liên kết công khai</strong>
+            <span>Không bắt buộc</span>
           </div>
-          <div className="business-editor-grid">
+          <div className="business-editor-grid workplace-editor-links-grid">
             <label>
-              <span>Facebook <small>Không bắt buộc</small></span>
+              <span>Facebook</span>
               <input
                 type="url"
                 inputMode="url"
@@ -351,7 +356,7 @@ export function WorkplaceEditor({
               />
             </label>
             <label>
-              <span>Website <small>Không bắt buộc</small></span>
+              <span>Website</span>
               <input
                 type="url"
                 inputMode="url"
@@ -369,12 +374,11 @@ export function WorkplaceEditor({
         ) : null}
 
         <div className="business-editor-actions workplace-editor-actions">
-          <div>
-            <strong>Hồ sơ nơi làm việc</strong>
-            <span>Ảnh và vị trí trên bản đồ có thể bổ sung sau.</span>
+          <div className="workplace-editor-save-state" aria-live="polite">
+            {isDirty ? <strong>Có thay đổi chưa lưu</strong> : null}
           </div>
-          <button className="primary-button" type="submit" disabled={busy}>
-            {isSaving ? 'Đang lưu…' : 'Lưu thông tin'}
+          <button className="primary-button" type="submit" disabled={busy || !isDirty}>
+            {isSaving ? 'Đang lưu…' : 'Lưu thay đổi'}
           </button>
         </div>
       </form>

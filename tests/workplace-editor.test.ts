@@ -7,13 +7,36 @@ const pickerSource = readFileSync(new URL('../src/components/WorkplaceLocationPi
 const dataSource = readFileSync(new URL('../src/data/workplaceData.ts', import.meta.url), 'utf8')
 const mapSource = readFileSync(new URL('../src/lib/maps.ts', import.meta.url), 'utf8')
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 
-test('workplace editor encourages optional media without becoming a verification form', () => {
-  assert.match(editorSource, /Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn/)
-  assert.match(editorSource, /Chọn vị trí trên bản đồ/)
-  assert.match(editorSource, /Không bắt buộc/)
-  assert.match(editorSource, /Hình ảnh nơi làm việc/)
+test('workplace editor stays compact and focused on three editable groups', () => {
+  assert.match(editorSource, /<h1>Thông tin nơi làm việc<\/h1>/)
+  assert.match(editorSource, /Những thông tin này sẽ hiển thị cho người tìm ca\./)
+  assert.match(editorSource, /<h2>Thông tin cơ bản<\/h2>/)
+  assert.match(editorSource, /<h2>Hình ảnh<\/h2>/)
+  assert.match(editorSource, /<h2>Địa điểm & liên hệ<\/h2>/)
+  assert.doesNotMatch(editorSource, /<span>1<\/span>|<span>2<\/span>|<span>3<\/span>|<span>4<\/span>/)
+  assert.doesNotMatch(editorSource, /<h2>Liên kết<\/h2>/)
   assert.doesNotMatch(editorSource, /isVerified|marketplaceStatus|contactPhone|contactName/)
+})
+
+test('workplace editor makes location and save state reflect existing profile state', () => {
+  assert.match(editorSource, /values\.latitude !== null && values\.longitude !== null\s*\? 'Chỉnh vị trí trên bản đồ'\s*: 'Chọn vị trí trên bản đồ'/)
+  assert.match(editorSource, /<WorkplaceMapPreview[\s\S]*compact/)
+  assert.match(editorSource, /const isDirty =/)
+  assert.match(editorSource, /Có thay đổi chưa lưu/)
+  assert.match(editorSource, /Lưu thay đổi/)
+  assert.match(editorSource, /disabled=\{busy \|\| !isDirty\}/)
+})
+
+test('workplace editor keeps optional media compact instead of repeating helper copy', () => {
+  assert.match(editorSource, /Hình ảnh/)
+  assert.match(editorSource, /Ảnh đại diện/)
+  assert.match(editorSource, /Ảnh bìa/)
+  assert.match(editorSource, /Ảnh không gian/)
+  assert.doesNotMatch(editorSource, /Thêm ảnh để người tìm ca dễ nhận biết nơi làm việc hơn\. Không bắt buộc\./)
+  assert.match(stylesSource, /\.marketplace-image\.workplace-editor-media-card__image\s*\{[\s\S]*?height:\s*120px/)
+  assert.match(stylesSource, /workplace-map--compact \.workplace-map__frame\s*\{[\s\S]*?height:\s*150px/)
 })
 
 test('workplace media adapter uses prepared paths finalize and abort cleanup', () => {
