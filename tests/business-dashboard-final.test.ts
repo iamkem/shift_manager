@@ -86,11 +86,11 @@ test('Business dashboard header keeps workplace identity compact and shift creat
   assert.doesNotMatch(dashboardSource, /className="business-heading__actions"/)
   assert.doesNotMatch(dashboardSource, /className="business-heading__profile"/)
 
-  assert.match(stylesSource, /\.business-heading__cover\s*\{[\s\S]*?height:\s*clamp\(180px,\s*20vw,\s*220px\)/)
+  assert.match(stylesSource, /\.marketplace-image\.business-heading__cover\s*\{[\s\S]*?height:\s*clamp\(180px,\s*20vw,\s*220px\)/)
   assert.match(stylesSource, /\.business-heading__identity-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/)
   assert.match(stylesSource, /\.business-heading__description/)
   assert.match(stylesSource, /\.business-shifts-section__actions/)
-  assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.business-heading__cover\s*\{[\s\S]*?height:\s*150px/)
+  assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.marketplace-image\.business-heading__cover\s*\{[\s\S]*?height:\s*150px/)
   assert.match(stylesSource, /\.business-shifts-section__actions \.primary-button\s*\{\s*width:\s*auto;\s*\}/)
 })
 

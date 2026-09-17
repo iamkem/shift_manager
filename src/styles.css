@@ -3095,7 +3095,7 @@ input:focus-visible {
   gap: 14px;
 }
 
-.business-heading__cover {
+.marketplace-image.business-heading__cover {
   width: 100%;
   height: clamp(180px, 20vw, 220px);
   border: 1px solid #dde3dc;
@@ -4978,7 +4978,7 @@ input:focus-visible {
     width: 100%;
   }
 
-  .business-heading__cover {
+  .marketplace-image.business-heading__cover {
     height: 150px;
   }
 
