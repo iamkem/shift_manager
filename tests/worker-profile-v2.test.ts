@@ -113,11 +113,38 @@ test('worker self profile UI keeps avatar private and reliability read-only', ()
   assert.doesNotMatch(avatarSource, /getPublicUrl|marketplace-media/)
 
   assert.match(editorSource, /Ảnh đại diện/)
-  assert.match(editorSource, /Giới thiệu ngắn/)
+  assert.match(editorSource, /Hồ sơ của bạn/)
+  assert.match(editorSource, /Giới thiệu/)
+  assert.match(editorSource, /Thông tin thêm/)
   assert.match(editorSource, /Kỹ năng/)
-  assert.match(editorSource, /Hiển thị trường học cho nơi làm việc/)
+  assert.match(editorSource, /Cho nơi làm việc xem trường học/)
+  assert.match(editorSource, /Tên này lấy từ tài khoản của bạn\./)
+  assert.match(editorSource, /Ví dụ: Đại học Khoa học Huế/)
   assert.match(editorSource, /maxLength=\{300\}/)
   assert.doesNotMatch(editorSource, /Đúng giờ|punctuality|completedShifts|Đánh giá|rating/i)
+})
+
+test('worker profile editor protects unsaved changes and only enables save when needed', () => {
+  assert.match(editorSource, /const isDirty =/)
+  assert.match(editorSource, /beforeunload/)
+  assert.match(editorSource, /Rời trang mà không lưu\?/)
+  assert.match(editorSource, /Có thay đổi chưa lưu/)
+  assert.match(editorSource, /disabled=\{isSaving \|\| avatarBusy \|\| !isDirty\}/)
+  assert.match(editorSource, /onClick=\{handleBack\}/)
+})
+
+test('worker skills render as selectable chips instead of native checkbox controls', () => {
+  assert.match(editorSource, /worker-profile-editor__skill--selected/)
+  assert.match(editorSource, /selected \? <span className="worker-profile-editor__skill-check"/)
+})
+
+test('worker profile final polish keeps secondary information quiet and actions close to the form', () => {
+  const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+
+  assert.match(editorSource, /Một vài thông tin giúp nơi làm việc hiểu bạn hơn\./)
+  assert.match(editorSource, /className="worker-profile-editor__readonly"/)
+  assert.match(stylesSource, /\.worker-profile-editor__readonly\s*\{[\s\S]*?border-color:/)
+  assert.match(stylesSource, /\.worker-profile-editor__actions\s*\{[\s\S]*?margin-top:\s*-4px/)
 })
 
 test('worker profile data layer keeps private avatar flow signed and short-lived', () => {
