@@ -7354,6 +7354,15 @@ input:focus-visible {
   font-weight: 850;
 }
 
+.detail-hero-media.marketplace-image {
+  height: clamp(190px, 28vw, 280px);
+}
+
+.detail-hero-media.marketplace-image--fallback {
+  font-size: clamp(2.4rem, 7vw, 4.5rem);
+  letter-spacing: -0.04em;
+}
+
 .workplace-identity {
   display: inline-flex;
   min-width: 0;
@@ -7460,6 +7469,8 @@ input:focus-visible {
 .workplace-card--link {
   width: 100%;
   justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
   border: 1px solid #dfe5dd;
   color: inherit;
   text-align: left;
@@ -7467,10 +7478,17 @@ input:focus-visible {
 }
 
 .workplace-card__visual {
-  width: 86px;
-  height: 68px;
-  flex: 0 0 86px;
-  border-radius: 12px;
+  width: 100px;
+  height: 78px;
+  flex: 0 0 100px;
+  border-radius: 14px;
+}
+
+.workplace-card--link .workplace-identity__avatar {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  border-radius: 14px;
 }
 
 .workplace-card--link:hover {

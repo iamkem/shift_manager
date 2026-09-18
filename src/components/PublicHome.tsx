@@ -192,14 +192,13 @@ export function PublicHome({
           <small>Có thể đăng ca ngay. Xác minh nơi làm việc để tăng độ tin cậy.</small>
         </div>
 
-        <div className="public-home__business-preview" aria-label="Ví dụ thông tin một ca đăng">
+        <div className="public-home__business-preview" aria-label="Ví dụ ca đăng">
           <div className="public-home__business-preview-top">
             <span className="public-home__business-preview-mark" aria-hidden="true">S</span>
             <div>
-              <small>Ca cần người</small>
+              <small>Ví dụ ca đăng</small>
               <strong>Nhân viên phục vụ</strong>
             </div>
-            <span className="public-home__business-preview-status">Bản nháp</span>
           </div>
           <div className="public-home__business-preview-time">
             <span>Thứ 7</span>

@@ -343,15 +343,6 @@
   font-size: 0.98rem;
 }
 
-.public-home__business-preview-status {
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: #f5f1ea;
-  color: #786b5e;
-  font-size: 0.7rem;
-  font-weight: 800;
-}
-
 .public-home__business-preview-time {
   display: flex;
   align-items: baseline;
@@ -561,11 +552,6 @@
 
   .public-home__business-preview-top {
     grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .public-home__business-preview-status {
-    grid-column: 2;
-    justify-self: start;
   }
 
   .public-home__business-preview-meta {

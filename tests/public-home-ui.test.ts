@@ -62,6 +62,18 @@ test('shift detail uses the shift location snapshot and map rather than current 
   assert.match(detail, /onOpenWorkplace/)
 })
 
+test('public home business preview reads as an example rather than an internal draft state', () => {
+  assert.match(publicHomeSource, /aria-label="Ví dụ ca đăng"/)
+  assert.doesNotMatch(publicHomeSource, /public-home__business-preview-status">Bản nháp/)
+})
+
+test('shift detail fallback visual and workplace card keep enough identity presence', () => {
+  assert.match(styles, /\.detail-hero-media\.marketplace-image\s*\{[\s\S]*height:\s*clamp\(190px,\s*28vw,\s*280px\)/)
+  assert.match(styles, /\.detail-hero-media\.marketplace-image--fallback\s*\{[\s\S]*font-size:\s*clamp\(2\.4rem,\s*7vw,\s*4\.5rem\)/)
+  assert.match(styles, /\.workplace-card__visual\s*\{[\s\S]*width:\s*100px;[\s\S]*height:\s*78px/)
+  assert.match(styles, /\.workplace-card--link \.workplace-identity__avatar\s*\{[\s\S]*width:\s*46px;[\s\S]*height:\s*46px/)
+})
+
 test('public home keeps real inventory before explanatory and business sections', () => {
   const browse = publicHomeSource.indexOf('<ShiftBrowseSection')
   const how = publicHomeSource.indexOf('Cách dùng ShiftHuế')
