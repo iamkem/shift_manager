@@ -66,7 +66,7 @@ function renderPreviewHtml({
   supabaseUrl,
 }) {
   const directUrl = `${origin}/shifts/${encodeURIComponent(shiftId)}`
-  const shareUrl = `${origin}/share/shifts/${encodeURIComponent(shiftId)}`
+  const shareUrl = `${origin}/share/shifts/${encodeURIComponent(shiftId)}?v=2`
 
   const title = row
     ? `Ca part-time: ${row.title} | ShiftHuế`
@@ -96,21 +96,24 @@ function renderPreviewHtml({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex,follow" />
     <title>${safeTitle}</title>
     <meta name="description" content="${safeDescription}" />
     <meta property="og:title" content="${safeTitle}" />
     <meta property="og:description" content="${safeDescription}" />
     <meta property="og:image" content="${safeImage}" />
+    <meta property="og:image:secure_url" content="${safeImage}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${safeTitle}" />
     <meta property="og:url" content="${safeShareUrl}" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ShiftHuế" />
     <meta property="og:locale" content="vi_VN" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDescription}" />
     <meta name="twitter:image" content="${safeImage}" />
-    <link rel="canonical" href="${safeDirectUrl}" />
-    <meta http-equiv="refresh" content="0;url=${safeDirectUrl}" />
     <script>window.location.replace(${JSON.stringify(directUrl)})</script>
   </head>
   <body>

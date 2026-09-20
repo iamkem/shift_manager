@@ -35,6 +35,6 @@ export function buildShiftShareData({
       slotLabel,
       shift.address,
     ].join(' · '),
-    url: new URL(`/share/shifts/${encodeURIComponent(shift.id)}`, origin).toString(),
+    url: new URL(`/share/shifts/${encodeURIComponent(shift.id)}?v=2`, origin).toString(),
   }
 }
