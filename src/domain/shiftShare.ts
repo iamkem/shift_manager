@@ -1,5 +1,4 @@
 import type { Shift } from './models.ts'
-import { buildFeedShiftUrl } from './navigation.ts'
 import {
   formatShiftDate,
   formatShiftTimeRangeWithDayContext,
@@ -36,6 +35,6 @@ export function buildShiftShareData({
       slotLabel,
       shift.address,
     ].join(' · '),
-    url: new URL(buildFeedShiftUrl(shift.id), origin).toString(),
+    url: new URL(`/share/shifts/${encodeURIComponent(shift.id)}`, origin).toString(),
   }
 }

@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/share/shifts/:id",
+      "destination": "/api/share-shift?id=:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { buildShiftShareData } from '../src/domain/shiftShare.ts'
 
@@ -7,6 +7,8 @@ const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8
 const rosterSource = readFileSync(new URL('../src/components/BusinessRoster.tsx', import.meta.url), 'utf8')
 const shareButtonSource = readFileSync(new URL('../src/components/ShiftShareButton.tsx', import.meta.url), 'utf8')
 const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+const vercelSource = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')
+const previewPath = new URL('../api/share-shift.js', import.meta.url)
 
 const shift = {
   id: 'shift-123',
@@ -24,7 +26,7 @@ const shift = {
   status: 'open' as const,
 }
 
-test('shift share data points to the public shift route and reads like a part-time post', () => {
+test('shift share data points to the server-rendered share route and reads like a part-time post', () => {
   const data = buildShiftShareData({
     shift,
     businessName: 'Kem Coffee',
@@ -32,7 +34,7 @@ test('shift share data points to the public shift route and reads like a part-ti
     origin: 'https://shifthue.vercel.app',
   })
 
-  assert.equal(data.url, 'https://shifthue.vercel.app/shifts/shift-123')
+  assert.equal(data.url, 'https://shifthue.vercel.app/share/shifts/shift-123')
   assert.match(data.title, /Ca part-time tại Kem Coffee/)
   assert.match(data.text, /Phục vụ quán cà phê/)
   assert.match(data.text, /120\.000đ\/ca/)
@@ -60,4 +62,25 @@ test('site metadata explains the part-time by shift positioning for shared links
   assert.match(indexSource, /property="og:title"/)
   assert.match(indexSource, /property="og:description"/)
   assert.match(indexSource, /name="twitter:card"/)
+})
+
+test('Vercel routes social share URLs through a server preview before the SPA fallback', () => {
+  const config = JSON.parse(vercelSource) as { rewrites?: Array<{ source: string; destination: string }> }
+  assert.deepEqual(config.rewrites?.[0], {
+    source: '/share/shifts/:id',
+    destination: '/api/share-shift?id=:id',
+  })
+  assert.equal(existsSync(previewPath), true)
+})
+
+test('share preview endpoint fetches public shift data and renders crawler metadata', () => {
+  assert.equal(existsSync(previewPath), true)
+  const source = readFileSync(previewPath, 'utf8')
+  assert.match(source, /rpc\/get_open_shifts/)
+  assert.match(source, /property="og:title"/)
+  assert.match(source, /property="og:description"/)
+  assert.match(source, /property="og:image"/)
+  assert.match(source, /property="og:url"/)
+  assert.match(source, /twitter:card/)
+  assert.match(source, /\/shifts\/\$\{encodeURIComponent\(shiftId\)\}/)
 })
