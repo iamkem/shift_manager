@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { buildShiftShareData } from '../src/domain/shiftShare.ts'
+import { buildShiftShareCopyText, buildShiftShareData } from '../src/domain/shiftShare.ts'
 
 const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const rosterSource = readFileSync(new URL('../src/components/BusinessRoster.tsx', import.meta.url), 'utf8')
@@ -42,12 +42,31 @@ test('shift share data points to the server-rendered share route and reads like 
   assert.match(data.text, /Vỹ Dạ, Huế/)
 })
 
-test('share button prefers the native share sheet and falls back to copying the public link', () => {
+test('share copy text is ready to paste into Facebook Zalo or Messenger', () => {
+  const copy = buildShiftShareCopyText({
+    shift,
+    businessName: 'Kem Coffee',
+    remainingSlots: 2,
+    origin: 'https://shifthue.vercel.app',
+  })
+
+  assert.match(copy, /Cần 2 bạn làm part-time/)
+  assert.match(copy, /Phục vụ quán cà phê/)
+  assert.match(copy, /Kem Coffee/)
+  assert.match(copy, /120\.000đ\/ca/)
+  assert.match(copy, /Vỹ Dạ, Huế/)
+  assert.match(copy, /Xem và nhận ca:/)
+  assert.match(copy, /\/share\/shifts\/shift-123\?v=2/)
+})
+
+test('share button prefers the native share sheet and also offers copy-ready post content', () => {
   assert.match(shareButtonSource, /navigator\.share/)
   assert.match(shareButtonSource, /navigator\.clipboard/)
   assert.match(shareButtonSource, /Chia sẻ ca/)
   assert.match(shareButtonSource, /Sao chép liên kết/)
-  assert.match(shareButtonSource, /Đã sao chép liên kết/)
+  assert.match(shareButtonSource, /Sao chép nội dung/)
+  assert.match(shareButtonSource, /Đã sao chép nội dung/)
+  assert.match(shareButtonSource, /buildShiftShareCopyText/)
 })
 
 test('public shift detail and business roster both expose shift sharing', () => {

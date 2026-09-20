@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Shift } from '../domain/models.ts'
-import { buildShiftShareData } from '../domain/shiftShare.ts'
+import { buildShiftShareCopyText, buildShiftShareData } from '../domain/shiftShare.ts'
 
 interface ShiftShareButtonProps {
   shift: Shift
@@ -19,7 +19,7 @@ export function ShiftShareButton({
   remainingSlots,
   className = 'secondary-button',
 }: ShiftShareButtonProps) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'link-copied' | 'content-copied' | 'error'>('idle')
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   async function handleShare() {
@@ -44,7 +44,26 @@ export function ShiftShareButton({
     try {
       if (!navigator.clipboard?.writeText) throw new Error('clipboard_unavailable')
       await navigator.clipboard.writeText(data.url)
-      setStatus('copied')
+      setStatus('link-copied')
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  async function handleCopyContent() {
+    const content = buildShiftShareCopyText({
+      shift,
+      businessName,
+      remainingSlots,
+      origin: window.location.origin,
+    })
+
+    setStatus('idle')
+
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard_unavailable')
+      await navigator.clipboard.writeText(content)
+      setStatus('content-copied')
     } catch {
       setStatus('error')
     }
@@ -55,12 +74,17 @@ export function ShiftShareButton({
       <button className={className} type="button" onClick={() => void handleShare()}>
         {canNativeShare ? 'Chia sẻ ca' : 'Sao chép liên kết'}
       </button>
+      <button className="text-button shift-share__copy-content" type="button" onClick={() => void handleCopyContent()}>
+        Sao chép nội dung
+      </button>
       <span className="shift-share__status" aria-live="polite">
-        {status === 'copied'
+        {status === 'link-copied'
           ? 'Đã sao chép liên kết'
-          : status === 'error'
-            ? 'Chưa sao chép được. Hãy thử lại.'
-            : ''}
+          : status === 'content-copied'
+            ? 'Đã sao chép nội dung'
+            : status === 'error'
+              ? 'Chưa sao chép được. Hãy thử lại.'
+              : ''}
       </span>
     </div>
   )
