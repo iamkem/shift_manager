@@ -5,8 +5,8 @@ import { ShiftBrowseSection, type ShiftBrowseCopy } from './ShiftBrowseSection.t
 const HERO_PHOTO_URL = 'https://images.unsplash.com/photo-1762390111542-fbd098059ee2?auto=format&fit=crop&w=1200&q=82'
 
 const publicHomeBrowseCopy: ShiftBrowseCopy = {
-  kicker: 'Ca làm tại Huế',
-  heading: 'Ca đang cần người',
+  kicker: 'Ca part-time ở Huế',
+  heading: 'Các ca đang cần người',
   loading: 'Đang tải các ca đang cần người…',
   loadErrorHeading: 'Chưa tải được danh sách ca',
   loadErrorBody: 'Thử lại sau một chút nhé.',
@@ -30,7 +30,7 @@ export interface PublicHomeProps {
   onBusinessIntent: () => void
 }
 
-function BenefitIcon({ kind }: { kind: 'money' | 'verified' | 'free' }) {
+function BenefitIcon({ kind }: { kind: 'schedule' | 'money' | 'free' }) {
   if (kind === 'money') {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -41,11 +41,11 @@ function BenefitIcon({ kind }: { kind: 'money' | 'verified' | 'free' }) {
     )
   }
 
-  if (kind === 'verified') {
+  if (kind === 'schedule') {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m12 3 7 3v5c0 4.6-2.9 8-7 10-4.1-2-7-5.4-7-10V6l7-3Z" />
-        <path d="m9 12 2 2 4-4" />
+        <rect x="4" y="5" width="16" height="15" rx="3" />
+        <path d="M8 3v4M16 3v4M4 10h16M8 14h3" />
       </svg>
     )
   }
@@ -102,12 +102,15 @@ export function PublicHome({
     <main className="page-container public-home">
       <section className="public-home__hero" aria-labelledby="public-home-title">
         <div className="public-home__hero-copy">
-          <p className="eyebrow">Tìm ca làm tại Huế</p>
+          <p className="eyebrow">Việc part-time theo ca ở Huế</p>
           <h1 id="public-home-title">Rảnh ca nào, làm ca đó.</h1>
-          <p>Biết rõ công việc, giờ làm và tiền công trước khi nhận ca.</p>
+          <p>
+            Tìm ca part-time vào lúc bạn rảnh. Biết trước làm gì, lúc nào, ở đâu và tiền công
+            bao nhiêu — không cần theo lịch cố định cả tuần.
+          </p>
           <div className="public-home__hero-actions">
-            <button type="button" className="primary-button" onClick={onWorkerCta}>Xem ca cần người</button>
-            <button type="button" className="secondary-button" onClick={onBusinessIntent}>Tôi cần người làm</button>
+            <button type="button" className="primary-button" onClick={onWorkerCta}>Xem ca part-time</button>
+            <button type="button" className="secondary-button" onClick={onBusinessIntent}>Tôi cần tìm người</button>
           </div>
         </div>
 
@@ -131,14 +134,14 @@ export function PublicHome({
         </div>
       </section>
 
-      <section className="public-home__benefits" aria-label="Điểm cần biết">
+      <section className="public-home__benefits" aria-label="Lợi ích khi tìm ca part-time">
+        <div className="public-home__benefit">
+          <span className="public-home__benefit-icon"><BenefitIcon kind="schedule" /></span>
+          <span>Chủ động chọn ca</span>
+        </div>
         <div className="public-home__benefit">
           <span className="public-home__benefit-icon"><BenefitIcon kind="money" /></span>
           <span>Biết trước tiền công</span>
-        </div>
-        <div className="public-home__benefit">
-          <span className="public-home__benefit-icon"><BenefitIcon kind="verified" /></span>
-          <span>Nơi làm việc đã được xác minh</span>
         </div>
         <div className="public-home__benefit">
           <span className="public-home__benefit-icon"><BenefitIcon kind="free" /></span>
@@ -161,23 +164,23 @@ export function PublicHome({
 
       <section className="public-home__how" aria-labelledby="public-home-how-title">
         <div className="public-home__section-heading">
-          <h2 id="public-home-how-title">Cách dùng ShiftHuế</h2>
-          <p>Chọn một ca hợp lịch, rồi đi làm như đã hẹn.</p>
+          <h2 id="public-home-how-title">Làm part-time theo ca</h2>
+          <p>Không cần làm cố định cả tuần. Có thời gian rảnh thì chọn một ca phù hợp.</p>
         </div>
         <div className="public-home__steps">
           <article className="public-home__step">
             <span className="public-home__step-icon"><StepIcon kind="browse" /></span>
-            <h3>Xem ca</h3>
-            <p>Biết công việc, giờ làm và tiền công.</p>
+            <h3>Xem ca đang cần người</h3>
+            <p>Biết trước giờ làm, việc cần làm và tiền công.</p>
           </article>
           <article className="public-home__step">
             <span className="public-home__step-icon"><StepIcon kind="choose" /></span>
-            <h3>Nhận ca</h3>
-            <p>Chọn ca phù hợp với lịch của bạn.</p>
+            <h3>Nhận ca phù hợp</h3>
+            <p>Chọn ca đúng lúc bạn rảnh.</p>
           </article>
           <article className="public-home__step">
             <span className="public-home__step-icon"><StepIcon kind="work" /></span>
-            <h3>Đi làm</h3>
+            <h3>Đi làm đúng hẹn</h3>
             <p>Đến đúng giờ và nhận tiền công trực tiếp.</p>
           </article>
         </div>
@@ -185,18 +188,24 @@ export function PublicHome({
 
       <section className="public-home__business-cta" aria-labelledby="public-home-business-title">
         <div className="public-home__business-copy">
-          <p className="eyebrow">Dành cho nơi làm việc</p>
-          <h2 id="public-home-business-title">Cần thêm người cho một ca?</h2>
-          <p>Đăng giờ làm, công việc và tiền công để tìm người phù hợp tại Huế.</p>
+          <p className="eyebrow">Dành cho nơi cần người làm</p>
+          <h2 id="public-home-business-title">Thiếu người cho một ca? Đăng ca tìm người.</h2>
+          <p>
+            Nhân viên nghỉ đột xuất, cuối tuần đông khách hoặc cần thêm người phụ vài tiếng?
+            Đăng ca lên ShiftHuế để người đang rảnh có thể xem và nhận.
+          </p>
           <button type="button" className="primary-button" onClick={onBusinessIntent}>Đăng ca tìm người</button>
-          <small>Có thể đăng ca ngay. Xác minh nơi làm việc để tăng độ tin cậy.</small>
+          <small>
+            Đăng ca xong, bạn có thể chia sẻ qua Facebook, Zalo hoặc Messenger. Có thể xác minh
+            nơi làm việc để người nhận ca yên tâm hơn.
+          </small>
         </div>
 
-        <div className="public-home__business-preview" aria-label="Ví dụ ca đăng">
+        <div className="public-home__business-preview" aria-label="Ví dụ ca part-time">
           <div className="public-home__business-preview-top">
             <span className="public-home__business-preview-mark" aria-hidden="true">S</span>
             <div>
-              <small>Ví dụ ca đăng</small>
+              <small>Ví dụ ca part-time</small>
               <strong>Nhân viên phục vụ</strong>
             </div>
           </div>
@@ -211,7 +220,7 @@ export function PublicHome({
         </div>
       </section>
 
-      <footer className="public-home__footer">ShiftHuế — Việc làm theo ca tại Huế</footer>
+      <footer className="public-home__footer">ShiftHuế — Việc part-time theo ca ở Huế</footer>
     </main>
   )
 }

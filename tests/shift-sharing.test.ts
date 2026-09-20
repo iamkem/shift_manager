@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { buildShiftShareData } from '../src/domain/shiftShare.ts'
+
+const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const rosterSource = readFileSync(new URL('../src/components/BusinessRoster.tsx', import.meta.url), 'utf8')
+const shareButtonSource = readFileSync(new URL('../src/components/ShiftShareButton.tsx', import.meta.url), 'utf8')
+const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+
+const shift = {
+  id: 'shift-123',
+  businessId: 'business-123',
+  jobType: 'service' as const,
+  title: 'Phục vụ quán cà phê',
+  description: 'Phụ quán',
+  startsAt: '2026-09-20T11:00:00.000Z',
+  endsAt: '2026-09-20T15:00:00.000Z',
+  slotsTotal: 2,
+  payAmountVnd: 120000,
+  address: 'Vỹ Dạ, Huế',
+  requirements: [],
+  benefits: [],
+  status: 'open' as const,
+}
+
+test('shift share data points to the public shift route and reads like a part-time post', () => {
+  const data = buildShiftShareData({
+    shift,
+    businessName: 'Kem Coffee',
+    remainingSlots: 2,
+    origin: 'https://shifthue.vercel.app',
+  })
+
+  assert.equal(data.url, 'https://shifthue.vercel.app/shifts/shift-123')
+  assert.match(data.title, /Ca part-time tại Kem Coffee/)
+  assert.match(data.text, /Phục vụ quán cà phê/)
+  assert.match(data.text, /120\.000đ\/ca/)
+  assert.match(data.text, /2 chỗ còn lại/)
+  assert.match(data.text, /Vỹ Dạ, Huế/)
+})
+
+test('share button prefers the native share sheet and falls back to copying the public link', () => {
+  assert.match(shareButtonSource, /navigator\.share/)
+  assert.match(shareButtonSource, /navigator\.clipboard/)
+  assert.match(shareButtonSource, /Chia sẻ ca/)
+  assert.match(shareButtonSource, /Sao chép liên kết/)
+  assert.match(shareButtonSource, /Đã sao chép liên kết/)
+})
+
+test('public shift detail and business roster both expose shift sharing', () => {
+  const detail = appSource.slice(appSource.indexOf('function ShiftDetail'), appSource.indexOf('interface MyShiftsPageProps'))
+  assert.match(detail, /<ShiftShareButton/)
+  assert.match(rosterSource, /<ShiftShareButton/)
+  assert.match(rosterSource, /remainingSlots=/)
+})
+
+test('site metadata explains the part-time by shift positioning for shared links', () => {
+  assert.match(indexSource, /Việc part-time theo ca ở Huế/)
+  assert.match(indexSource, /property="og:title"/)
+  assert.match(indexSource, /property="og:description"/)
+  assert.match(indexSource, /name="twitter:card"/)
+})

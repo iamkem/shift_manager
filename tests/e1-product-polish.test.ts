@@ -135,14 +135,16 @@ test('E1 my shifts keeps lifecycle management compact and avoids repeated suppor
   assert.match(stylesSource, /\.my-shifts-heading h1[\s\S]*?font-size:\s*clamp\(2rem,\s*5vw,\s*3\.8rem\)/)
 })
 
-test('E1 public home keeps local product language without HR or SaaS copy', () => {
+test('E1 public home keeps local part-time language without HR or SaaS copy', () => {
   assert.doesNotMatch(publicHomeSource, /['"`](ứng viên|nhà tuyển dụng|workforce|nguồn lực|tối ưu nhân sự)['"`]/i)
   assert.doesNotMatch(publicHomeSource, />\s*(Worker|Business|Marketplace|Matching)\s*</i)
-  assert.doesNotMatch(publicHomeSource, /Ca làm linh hoạt tại Huế|Ca đang mở|Cách hoạt động|Dùng ShiftHuế rất đơn giản|Đăng ca cần người/)
+  assert.doesNotMatch(publicHomeSource, /Ca làm linh hoạt tại Huế|Cách hoạt động|Dùng ShiftHuế rất đơn giản|Đăng ca cần người/)
+  assert.doesNotMatch(publicHomeSource, /cam kết lịch làm cố định|đăng ký một lịch làm cố định|khoảng thời gian bạn đang rảnh/)
   assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
-  assert.match(publicHomeSource, /Tìm ca làm tại Huế/)
-  assert.match(publicHomeSource, /Ca đang cần người/)
-  assert.match(publicHomeSource, /Cách dùng ShiftHuế/)
+  assert.match(publicHomeSource, /Việc part-time theo ca ở Huế/)
+  assert.match(publicHomeSource, /Ca part-time ở Huế/)
+  assert.match(publicHomeSource, /Các ca đang cần người/)
+  assert.match(publicHomeSource, /Làm part-time theo ca/)
   assert.match(publicHomeSource, /Đăng ca tìm người/)
 })
 

@@ -38,6 +38,7 @@ import { PhoneVerificationModal } from './components/PhoneVerificationModal.tsx'
 import { ReportModal } from './components/ReportModal.tsx'
 import { ReviewModal } from './components/ReviewModal.tsx'
 import { ShiftBrowseSection, type ShiftBrowseCopy } from './components/ShiftBrowseSection.tsx'
+import { ShiftShareButton } from './components/ShiftShareButton.tsx'
 import {
   cancelBusinessShift,
   clearShiftImage,
@@ -3162,6 +3163,7 @@ export function App() {
         ) : selectedBusinessShift && selectedBusinessCapabilities?.canOperate ? (
           <BusinessRoster
             shift={selectedBusinessShift}
+            businessName={selectedBusinessMembership?.business.name ?? 'Nơi làm việc'}
             items={businessRoster}
             loading={businessRosterLoading}
             errorMessage={businessRosterError}
@@ -3682,6 +3684,14 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
           >
             {actionLabel}
           </button>
+          {shift.status === 'open' && remainingSlots > 0 ? (
+            <ShiftShareButton
+              shift={shift}
+              businessName={business.name}
+              remainingSlots={remainingSlots}
+              className="secondary-button primary-button--full"
+            />
+          ) : null}
           <p className="booking-panel__free">Không thu phí đặt ca</p>
         </aside>
       </div>

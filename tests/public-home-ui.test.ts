@@ -31,15 +31,19 @@ test('worker feed delegates reusable shift browsing to one shared component', ()
   assert.doesNotMatch(shiftFeed, /<ShiftCard/)
 })
 
-test('public home leads with approved local copy and real shift inventory', () => {
-  assert.match(publicHomeSource, /Tìm ca làm tại Huế/)
+test('public home leads with part-time-by-shift positioning and real shift inventory', () => {
+  assert.match(publicHomeSource, /Việc part-time theo ca ở Huế/)
   assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
-  assert.match(publicHomeSource, /Biết rõ công việc, giờ làm và tiền công trước khi nhận ca\./)
-  assert.match(publicHomeSource, /Xem ca cần người/)
-  assert.match(publicHomeSource, /Tôi cần người làm/)
+  assert.match(publicHomeSource, /Tìm ca part-time vào lúc bạn rảnh/)
+  assert.match(publicHomeSource, /tiền công\s+bao nhiêu — không cần theo lịch cố định cả tuần/)
+  assert.match(publicHomeSource, /Xem ca part-time/)
+  assert.match(publicHomeSource, /Tôi cần tìm người/)
+  assert.match(publicHomeSource, /Chủ động chọn ca/)
   assert.match(publicHomeSource, /Biết trước tiền công/)
-  assert.match(publicHomeSource, /Nơi làm việc đã được xác minh/)
   assert.match(publicHomeSource, /Nhận ca không mất phí/)
+  assert.doesNotMatch(publicHomeSource, /Nơi làm việc đã được xác minh/)
+  assert.match(publicHomeSource, /Ca part-time ở Huế/)
+  assert.match(publicHomeSource, /Các ca đang cần người/)
   assert.match(publicHomeSource, /<ShiftBrowseSection/)
   assert.match(publicHomeSource, /sectionId="public-open-shifts"/)
 })
@@ -62,8 +66,9 @@ test('shift detail uses the shift location snapshot and map rather than current 
   assert.match(detail, /onOpenWorkplace/)
 })
 
-test('public home business preview reads as an example rather than an internal draft state', () => {
-  assert.match(publicHomeSource, /aria-label="Ví dụ ca đăng"/)
+test('public home business preview reads as a part-time example rather than an internal draft state', () => {
+  assert.match(publicHomeSource, /aria-label="Ví dụ ca part-time"/)
+  assert.match(publicHomeSource, />Ví dụ ca part-time</)
   assert.doesNotMatch(publicHomeSource, /public-home__business-preview-status">Bản nháp/)
 })
 
@@ -76,8 +81,8 @@ test('shift detail fallback visual and workplace card keep enough identity prese
 
 test('public home keeps real inventory before explanatory and business sections', () => {
   const browse = publicHomeSource.indexOf('<ShiftBrowseSection')
-  const how = publicHomeSource.indexOf('Cách dùng ShiftHuế')
-  const business = publicHomeSource.indexOf('Cần thêm người cho một ca?')
+  const how = publicHomeSource.indexOf('Làm part-time theo ca')
+  const business = publicHomeSource.indexOf('Thiếu người cho một ca? Đăng ca tìm người.')
   assert.ok(browse >= 0 && how > browse && business > how)
 })
 
@@ -119,8 +124,10 @@ test('public home distinguishes marketplace empty from filtered empty copy', () 
 
 test('public home keeps guidance and business acquisition visible around inventory states', () => {
   assert.match(publicHomeSource, /<ShiftBrowseSection/)
-  assert.match(publicHomeSource, /Cách dùng ShiftHuế/)
-  assert.match(publicHomeSource, /Cần thêm người cho một ca\?/)
+  assert.match(publicHomeSource, /Làm part-time theo ca/)
+  assert.match(publicHomeSource, /Không cần làm cố định cả tuần\. Có thời gian rảnh thì chọn một ca phù hợp\./)
+  assert.match(publicHomeSource, /Thiếu người cho một ca\? Đăng ca tìm người\./)
+  assert.match(publicHomeSource, /Facebook, Zalo hoặc Messenger/)
   assert.match(browseSource, /loading/)
   assert.match(browseSource, /errorMessage/)
 })
@@ -141,11 +148,11 @@ test('public home has responsive styles without carousel or dominant glass treat
   assert.doesNotMatch(styles, /\.public-home[\s\S]{0,500}backdrop-filter/)
 })
 
-test('public home turns trust points into balanced lightweight icon benefits', () => {
+test('public home turns part-time benefits into balanced lightweight icon benefits', () => {
   assert.match(publicHomeSource, /public-home__benefits/)
   assert.match(publicHomeSource, /public-home__benefit-icon/)
+  assert.match(publicHomeSource, /Chủ động chọn ca/)
   assert.match(publicHomeSource, /Biết trước tiền công/)
-  assert.match(publicHomeSource, /Nơi làm việc đã được xác minh/)
   assert.match(publicHomeSource, /Nhận ca không mất phí/)
   assert.match(styles, /\.public-home__benefits\s*\{[\s\S]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
   assert.match(styles, /\.public-home__benefit-icon\s*\{[\s\S]*width:\s*46px[\s\S]*height:\s*46px/)
@@ -177,13 +184,14 @@ test('public home uses one visual worker journey and a product-led business CTA'
 })
 
 test('public home uses concise natural Vietnamese for worker and workplace actions', () => {
-  assert.match(publicHomeSource, /Biết công việc, giờ làm và tiền công\./)
-  assert.match(publicHomeSource, /Chọn ca phù hợp với lịch của bạn\./)
+  assert.match(publicHomeSource, /Biết trước giờ làm, việc cần làm và tiền công\./)
+  assert.match(publicHomeSource, /Chọn ca đúng lúc bạn rảnh\./)
   assert.match(publicHomeSource, /Đến đúng giờ và nhận tiền công trực tiếp\./)
-  assert.match(publicHomeSource, /Đăng giờ làm, công việc và tiền công để tìm người phù hợp tại Huế\./)
-  assert.match(publicHomeSource, /Có thể đăng ca ngay\. Xác minh nơi làm việc để tăng độ tin cậy\./)
+  assert.match(publicHomeSource, /Nhân viên nghỉ đột xuất, cuối tuần đông khách hoặc cần thêm người phụ vài tiếng\?/)
+  assert.match(publicHomeSource, /Đăng ca xong, bạn có thể chia sẻ qua Facebook, Zalo hoặc Messenger\./)
+  assert.match(publicHomeSource, /người nhận ca yên tâm hơn\./)
   assert.match(publicHomeSource, /Đăng ca tìm người/)
-  assert.match(publicHomeSource, /ShiftHuế — Việc làm theo ca tại Huế/)
+  assert.match(publicHomeSource, /ShiftHuế — Việc part-time theo ca ở Huế/)
 })
 
 test('public home hero uses a wide two-column composition with a balanced local visual', () => {
@@ -210,9 +218,9 @@ test('public home empty state stays aligned to the marketplace frame and has a v
   assert.match(styles, /#public-open-shifts \.data-state--empty::before\s*\{[\s\S]*background-image:\s*url\(/)
 })
 
-test('public home how-to avoids repeated labeling and keeps only three worker steps', () => {
+test('public home explains part-time by shift without adding a long extra section', () => {
   assert.doesNotMatch(publicHomeSource, /<p className="eyebrow">Cách dùng<\/p>/)
-  assert.match(publicHomeSource, /<h2 id="public-home-how-title">Cách dùng ShiftHuế<\/h2>/)
+  assert.match(publicHomeSource, /<h2 id="public-home-how-title">Làm part-time theo ca<\/h2>/)
   assert.equal(publicHomeSource.match(/className="public-home__step"/g)?.length ?? 0, 3)
   assert.match(styles, /\.public-home__step\s*\{[\s\S]*position:\s*relative/)
 })

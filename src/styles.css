@@ -1001,6 +1001,27 @@ input:focus-visible {
   text-align: center;
 }
 
+.shift-share {
+  display: grid;
+  gap: 5px;
+}
+
+.shift-share__status {
+  min-height: 1em;
+  color: #6f7c74;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.booking-panel .shift-share {
+  margin-top: 10px;
+}
+
+.booking-panel .shift-share .primary-button--full {
+  margin-top: 0;
+}
+
 .modal-backdrop {
   position: fixed;
   z-index: 100;
@@ -5459,7 +5480,12 @@ input:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .business-roster-heading__buttons > button {
+  .business-roster-heading__buttons > button,
+  .business-roster-heading__buttons > .shift-share {
+    width: 100%;
+  }
+
+  .business-roster-heading__buttons > .shift-share > button {
     width: 100%;
   }
 

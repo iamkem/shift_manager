@@ -5,10 +5,12 @@ import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { getNoShowEligibility, summarizeReliability } from '../domain/reliability.ts'
 import { getTrustActionState } from '../domain/trust.ts'
+import { ShiftShareButton } from './ShiftShareButton.tsx'
 import { WorkerAvatar } from './WorkerAvatar.tsx'
 
 interface BusinessRosterProps {
   shift: BusinessShiftSummary
+  businessName: string
   items: BusinessRosterItem[]
   loading: boolean
   errorMessage: string | null
@@ -39,6 +41,7 @@ function formatTime(value: string | undefined, emptyLabel: string) {
 
 export function BusinessRoster({
   shift,
+  businessName,
   items,
   loading,
   errorMessage,
@@ -73,6 +76,8 @@ export function BusinessRoster({
   )
   const canPublishDraft = isDraft && canPublish
   const canCancel = getBusinessCancellationState({ shift: shift.shift, now }).allowed
+  const remainingSlots = Math.max(shift.shift.slotsTotal - shift.bookedWorkers, 0)
+  const canShare = shift.shift.status === 'open' && remainingSlots > 0
 
   return (
     <main className="page-container business-roster-page">
@@ -97,6 +102,13 @@ export function BusinessRoster({
               <button className="danger-outline-button" type="button" onClick={onCancel}>
                 Huỷ ca
               </button>
+            ) : null}
+            {canShare ? (
+              <ShiftShareButton
+                shift={shift.shift}
+                businessName={businessName}
+                remainingSlots={remainingSlots}
+              />
             ) : null}
             {canEdit ? (
               <button className="secondary-button" type="button" onClick={onEdit} disabled={publishing}>
