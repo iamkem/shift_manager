@@ -59,8 +59,9 @@ test('share copy text is ready to paste into Facebook Zalo or Messenger', () => 
   assert.match(copy, /\/share\/shifts\/shift-123\?v=2/)
 })
 
-test('share button prefers the native share sheet and also offers copy-ready post content', () => {
-  assert.match(shareButtonSource, /navigator\.share/)
+test('share button sends only the preview URL and also offers copy-ready post content', () => {
+  assert.match(shareButtonSource, /navigator\.share\(\{ url: data\.url \}\)/)
+  assert.doesNotMatch(shareButtonSource, /navigator\.share\(data\)/)
   assert.match(shareButtonSource, /navigator\.clipboard/)
   assert.match(shareButtonSource, /Chia sẻ ca/)
   assert.match(shareButtonSource, /Sao chép liên kết/)

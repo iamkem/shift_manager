@@ -34,7 +34,7 @@ export function ShiftShareButton({
 
     if (canNativeShare) {
       try {
-        await navigator.share(data)
+        await navigator.share({ url: data.url })
         return
       } catch (error) {
         if (isShareCancelled(error)) return
