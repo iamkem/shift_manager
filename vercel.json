@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://shifthue.vn/$1",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "shifthue.vercel.app"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/share/shifts/:id",

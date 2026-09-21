@@ -34,7 +34,7 @@ test('shift share data points to the server-rendered share route and reads like 
     origin: 'https://shifthue.vercel.app',
   })
 
-  assert.equal(data.url, 'https://shifthue.vercel.app/share/shifts/shift-123?v=2')
+  assert.equal(data.url, 'https://shifthue.vn/share/shifts/shift-123?v=2')
   assert.match(data.title, /Ca part-time tại Kem Coffee/)
   assert.match(data.text, /Phục vụ quán cà phê/)
   assert.match(data.text, /120\.000đ\/ca/)
@@ -56,7 +56,7 @@ test('share copy text is ready to paste into Facebook Zalo or Messenger', () => 
   assert.match(copy, /120\.000đ\/ca/)
   assert.match(copy, /Vỹ Dạ, Huế/)
   assert.match(copy, /Xem và nhận ca:/)
-  assert.match(copy, /\/share\/shifts\/shift-123\?v=2/)
+  assert.match(copy, /https:\/\/shifthue\.vn\/share\/shifts\/shift-123\?v=2/)
 })
 
 test('share button sends only the preview URL and also offers copy-ready post content', () => {
@@ -81,11 +81,22 @@ test('site metadata explains the part-time by shift positioning for shared links
   assert.match(indexSource, /Việc part-time theo ca ở Huế/)
   assert.match(indexSource, /property="og:title"/)
   assert.match(indexSource, /property="og:description"/)
+  assert.match(indexSource, /rel="canonical" href="https:\/\/shifthue\.vn\/"/)
+  assert.match(indexSource, /property="og:url" content="https:\/\/shifthue\.vn\/"/)
   assert.match(indexSource, /name="twitter:card"/)
 })
 
-test('Vercel routes social share URLs through a server preview before the SPA fallback', () => {
-  const config = JSON.parse(vercelSource) as { rewrites?: Array<{ source: string; destination: string }> }
+test('Vercel redirects the old production host and routes social share URLs before the SPA fallback', () => {
+  const config = JSON.parse(vercelSource) as {
+    redirects?: Array<{ source: string; destination: string; permanent?: boolean; has?: Array<{ type: string; value: string }> }>
+    rewrites?: Array<{ source: string; destination: string }>
+  }
+  assert.deepEqual(config.redirects?.[0], {
+    source: '/(.*)',
+    destination: 'https://shifthue.vn/$1',
+    permanent: true,
+    has: [{ type: 'host', value: 'shifthue.vercel.app' }],
+  })
   assert.deepEqual(config.rewrites?.[0], {
     source: '/share/shifts/:id',
     destination: '/api/share-shift?id=:id',
@@ -96,6 +107,8 @@ test('Vercel routes social share URLs through a server preview before the SPA fa
 test('share preview endpoint fetches public shift data and renders crawler metadata', () => {
   assert.equal(existsSync(previewPath), true)
   const source = readFileSync(previewPath, 'utf8')
+  assert.match(source, /const CANONICAL_ORIGIN = 'https:\/\/shifthue\.vn'/)
+  assert.doesNotMatch(source, /\|\| 'shifthue\.vercel\.app'/)
   assert.match(source, /rpc\/get_open_shifts/)
   assert.match(source, /property="og:title"/)
   assert.match(source, /property="og:description"/)

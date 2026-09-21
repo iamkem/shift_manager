@@ -5,11 +5,25 @@ import {
   formatVnd,
 } from './presentation.ts'
 
+const PRODUCTION_ORIGIN = 'https://shifthue.vn'
+
 interface BuildShiftShareDataInput {
   shift: Shift
   businessName: string
   remainingSlots: number
   origin: string
+}
+
+function resolveShareOrigin(origin: string) {
+  const url = new URL(origin)
+  if (
+    url.hostname === 'shifthue.vn'
+    || url.hostname === 'www.shifthue.vn'
+    || url.hostname === 'shifthue.vercel.app'
+  ) {
+    return PRODUCTION_ORIGIN
+  }
+  return url.origin
 }
 
 export interface ShiftShareData {
@@ -35,7 +49,7 @@ export function buildShiftShareData({
       slotLabel,
       shift.address,
     ].join(' · '),
-    url: new URL(`/share/shifts/${encodeURIComponent(shift.id)}?v=2`, origin).toString(),
+    url: new URL(`/share/shifts/${encodeURIComponent(shift.id)}?v=2`, resolveShareOrigin(origin)).toString(),
   }
 }
 

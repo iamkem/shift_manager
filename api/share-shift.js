@@ -1,3 +1,4 @@
+const CANONICAL_ORIGIN = 'https://shifthue.vn'
 const DEFAULT_SHARE_IMAGE = 'https://images.unsplash.com/photo-1762390111542-fbd098059ee2?auto=format&fit=crop&w=1200&h=630&q=82'
 
 function escapeHtml(value) {
@@ -123,11 +124,26 @@ function renderPreviewHtml({
 </html>`
 }
 
+function resolvePublicOrigin(request) {
+  const host = request.headers['x-forwarded-host'] || request.headers.host || ''
+  const hostname = String(host).split(':')[0].toLowerCase()
+
+  if (
+    !hostname
+    || hostname === 'shifthue.vn'
+    || hostname === 'www.shifthue.vn'
+    || hostname === 'shifthue.vercel.app'
+  ) {
+    return CANONICAL_ORIGIN
+  }
+
+  const proto = request.headers['x-forwarded-proto'] || 'https'
+  return `${proto}://${host}`
+}
+
 export default async function handler(request, response) {
   const shiftId = typeof request.query?.id === 'string' ? request.query.id : ''
-  const host = request.headers['x-forwarded-host'] || request.headers.host || 'shifthue.vercel.app'
-  const proto = request.headers['x-forwarded-proto'] || 'https'
-  const origin = `${proto}://${host}`
+  const origin = resolvePublicOrigin(request)
 
   if (!shiftId) {
     response.statusCode = 302
