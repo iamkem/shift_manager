@@ -1,3 +1,5 @@
+import { createClient } from '@supabase/supabase-js'
+
 export interface SupabaseErrorLike {
   message: string
   code?: string
@@ -115,10 +117,6 @@ export interface SupabaseClientLike {
   }
 }
 
-interface SupabaseGlobal {
-  createClient: (url: string, key: string, options?: Record<string, unknown>) => SupabaseClientLike
-}
-
 let client: SupabaseClientLike | null = null
 
 export function getSupabaseClient() {
@@ -126,24 +124,19 @@ export function getSupabaseClient() {
 
   const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-  const supabaseGlobal = (globalThis as typeof globalThis & { supabase?: SupabaseGlobal }).supabase
 
   if (!url || !anonKey) {
     throw new Error('SUPABASE_ENV_MISSING')
   }
 
-  if (!supabaseGlobal) {
-    throw new Error('SUPABASE_SDK_UNAVAILABLE')
-  }
-
-  client = supabaseGlobal.createClient(url, anonKey, {
+  client = createClient(url, anonKey, {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true,
       flowType: 'pkce',
     },
-  })
+  }) as unknown as SupabaseClientLike
 
   return client
 }

@@ -14,7 +14,7 @@ test('auth modal offers Google OAuth and returns to the current ShiftHue route',
   assert.match(authSource, /Tiếp tục với Google/)
   assert.match(authSource, /signInWithOAuth/)
   assert.match(authSource, /provider: 'google'/)
-  assert.match(authSource, /redirectTo: window\.location\.href/)
+  assert.match(authSource, /redirectTo: buildOAuthRedirectUrl\(window\.location\.href\)/)
   assert.match(supabaseSource, /signInWithOAuth/)
 })
 

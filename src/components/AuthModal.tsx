@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { validateAuthForm, type AuthMode } from '../domain/auth.ts'
+import { buildOAuthRedirectUrl, validateAuthForm, type AuthMode } from '../domain/auth.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export type AuthPresentationContext = 'generic' | 'book_shift' | 'business'
@@ -80,7 +80,7 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
       const { error } = await getSupabaseClient().auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.href,
+          redirectTo: buildOAuthRedirectUrl(window.location.href),
         },
       })
 

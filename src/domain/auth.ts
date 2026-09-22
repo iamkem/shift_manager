@@ -7,6 +7,20 @@ export interface AuthFormInput {
   displayName: string
 }
 
+const OAUTH_CALLBACK_PARAMS = [
+  'code',
+  'error',
+  'error_code',
+  'error_description',
+] as const
+
+export function buildOAuthRedirectUrl(currentHref: string): string {
+  const url = new URL(currentHref)
+  for (const key of OAUTH_CALLBACK_PARAMS) url.searchParams.delete(key)
+  url.hash = ''
+  return url.toString()
+}
+
 export function validateAuthForm(input: AuthFormInput): string | null {
   if (!input.email.trim() || !input.password) {
     return 'Nhập email và mật khẩu để tiếp tục.'
