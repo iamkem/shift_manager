@@ -18,6 +18,12 @@ test('auth modal offers Google OAuth and returns to the current ShiftHue route',
   assert.match(supabaseSource, /signInWithOAuth/)
 })
 
+test('browser auth uses PKCE so the OAuth callback is exchanged into a persisted session', () => {
+  assert.match(supabaseSource, /flowType:\s*'pkce'/)
+  assert.match(supabaseSource, /detectSessionInUrl:\s*true/)
+  assert.match(supabaseSource, /persistSession:\s*true/)
+})
+
 test('new accounts do not trigger paid phone OTP immediately after signup', () => {
   assert.doesNotMatch(authSource, /PHONE_ONBOARDING_STORAGE_KEY/)
   assert.doesNotMatch(appSource, /complete_signup_phone/)
