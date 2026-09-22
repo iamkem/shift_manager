@@ -28,6 +28,14 @@ interface SessionResult {
   error: SupabaseErrorLike | null
 }
 
+interface OAuthResult {
+  data: {
+    provider?: string
+    url?: string | null
+  }
+  error: SupabaseErrorLike | null
+}
+
 interface RpcResult {
   data: unknown
   error: SupabaseErrorLike | null
@@ -52,6 +60,10 @@ export interface SupabaseClientLike {
       callback: (event: string, session: AppSession | null) => void,
     ) => { data: { subscription: { unsubscribe: () => void } } }
     signInWithPassword: (credentials: { email: string; password: string }) => Promise<AuthResult>
+    signInWithOAuth: (credentials: {
+      provider: 'google'
+      options?: { redirectTo?: string }
+    }) => Promise<OAuthResult>
     signUp: (credentials: {
       email: string
       password: string

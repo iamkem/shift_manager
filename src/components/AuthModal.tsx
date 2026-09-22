@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { validateAuthForm, type AuthMode } from '../domain/auth.ts'
-import { PHONE_ONBOARDING_STORAGE_KEY } from '../domain/phoneVerification.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export type AuthPresentationContext = 'generic' | 'book_shift' | 'business'
@@ -72,6 +71,29 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
     setSuccessMessage(null)
   }
 
+  async function handleGoogleSignIn() {
+    setIsSubmitting(true)
+    setErrorMessage(null)
+    setSuccessMessage(null)
+
+    try {
+      const { error } = await getSupabaseClient().auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.href,
+        },
+      })
+
+      if (error) {
+        setErrorMessage('Chưa thể đăng nhập bằng Google. Vui lòng thử lại.')
+        setIsSubmitting(false)
+      }
+    } catch {
+      setErrorMessage('Chưa thể đăng nhập bằng Google. Vui lòng thử lại.')
+      setIsSubmitting(false)
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const validationError = validateAuthForm({ mode, email, password, displayName })
@@ -118,14 +140,6 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
         return
       }
 
-      if (data.user?.id) {
-        try {
-          window.localStorage.setItem(PHONE_ONBOARDING_STORAGE_KEY, data.user.id)
-        } catch {
-          // Local persistence is only a UX resume aid; server phone gates remain authoritative.
-        }
-      }
-
       if (data.session) {
         onAuthenticated?.()
         onClose()
@@ -162,6 +176,20 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
 
         <h2 id="auth-modal-title">{presentation.heading}</h2>
         <p className="auth-modal__intro">{presentation.body}</p>
+
+        <button
+          className="auth-social-button"
+          type="button"
+          onClick={() => void handleGoogleSignIn()}
+          disabled={isSubmitting}
+        >
+          <span className="auth-social-button__mark" aria-hidden="true">G</span>
+          Tiếp tục với Google
+        </button>
+
+        <div className="auth-divider" aria-hidden="true">
+          <span>hoặc dùng email</span>
+        </div>
 
         <div className="auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký">
           <button

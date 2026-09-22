@@ -3,29 +3,17 @@ export interface PhoneVerificationUser {
   phoneConfirmedAt?: string
 }
 
-export const PHONE_ONBOARDING_STORAGE_KEY = 'shifthue:phone-onboarding-user-id'
-
 export type PhoneGatedAction =
-  | { kind: 'complete_signup_phone' }
   | { kind: 'book_shift'; shiftId: string }
   | { kind: 'create_business' }
   | { kind: 'open_business_verification'; businessId: string }
   | { kind: 'accept_business_invite'; inviteId: string }
 
 export function getPhoneRequiredActionLabel(action: PhoneGatedAction): string {
-  if (action.kind === 'complete_signup_phone') return 'hoàn tất đăng ký'
   if (action.kind === 'book_shift') return 'đặt ca'
   if (action.kind === 'create_business') return 'tạo nơi làm việc'
   if (action.kind === 'open_business_verification') return 'xác minh nơi làm việc'
   return 'nhận quyền quản lý'
-}
-
-export function shouldResumePhoneOnboarding(
-  markerUserId: string | null,
-  sessionUserId: string,
-  verified: boolean,
-): boolean {
-  return markerUserId === sessionUserId && !verified
 }
 
 export function isPhoneVerificationRequiredError(error: unknown): boolean {

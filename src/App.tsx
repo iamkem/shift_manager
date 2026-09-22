@@ -213,8 +213,6 @@ import { isUnverifiedWorkplaceAckRequired } from './domain/workplaceAcknowledgem
 import {
   getPhoneRequiredActionLabel,
   isPhoneVerificationRequiredError,
-  PHONE_ONBOARDING_STORAGE_KEY,
-  shouldResumePhoneOnboarding,
   type PhoneGatedAction,
 } from './domain/phoneVerification.ts'
 import {
@@ -1163,45 +1161,6 @@ export function App() {
   }, [pathname])
 
   useEffect(() => {
-    if (!session) return
-
-    let markerUserId: string | null = null
-    try {
-      markerUserId = window.localStorage.getItem(PHONE_ONBOARDING_STORAGE_KEY)
-    } catch {
-      return
-    }
-
-    if (markerUserId !== session.user.id) return
-
-    let active = true
-    void getCurrentPhoneVerificationState()
-      .then((state) => {
-        if (!active) return
-
-        if (state.verified) {
-          try {
-            window.localStorage.removeItem(PHONE_ONBOARDING_STORAGE_KEY)
-          } catch {
-            // Local persistence is only a UX resume aid.
-          }
-          return
-        }
-
-        if (shouldResumePhoneOnboarding(markerUserId, session.user.id, state.verified)) {
-          setPhoneGateAction((current) => current ?? { kind: 'complete_signup_phone' })
-        }
-      })
-      .catch(() => {
-        // A transient Auth read must not bypass later server-side phone gates.
-      })
-
-    return () => {
-      active = false
-    }
-  }, [session?.user.id])
-
-  useEffect(() => {
     if (!session) {
       setIsAdmin(false)
       return
@@ -1501,8 +1460,6 @@ export function App() {
   )
 
   async function performPhoneGatedAction(action: PhoneGatedAction) {
-    if (action.kind === 'complete_signup_phone') return
-
     if (action.kind === 'book_shift') {
       const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
       if (item) {
@@ -1607,16 +1564,6 @@ export function App() {
       if (data.session) setSession(data.session)
     } catch {
       // The server-side gate reads auth.users directly; session refresh is best-effort UX state.
-    }
-
-    if (session) {
-      try {
-        if (window.localStorage.getItem(PHONE_ONBOARDING_STORAGE_KEY) === session.user.id) {
-          window.localStorage.removeItem(PHONE_ONBOARDING_STORAGE_KEY)
-        }
-      } catch {
-        // Local persistence is only a UX resume aid.
-      }
     }
 
     setPhoneGateAction(null)

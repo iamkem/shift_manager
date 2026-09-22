@@ -7,7 +7,6 @@ import {
   isPhoneVerificationRequiredError,
   isPhoneVerified,
   normalizeVietnamPhone,
-  shouldResumePhoneOnboarding,
   validateOtpToken,
 } from '../src/domain/phoneVerification.ts'
 
@@ -64,7 +63,6 @@ test('phone verification step copy reflects the gated action', () => {
 })
 
 test('phone-gated actions expose concise Vietnamese labels', () => {
-  assert.equal(getPhoneRequiredActionLabel({ kind: 'complete_signup_phone' }), 'hoàn tất đăng ký')
   assert.equal(getPhoneRequiredActionLabel({ kind: 'book_shift', shiftId: 's1' }), 'đặt ca')
   assert.equal(getPhoneRequiredActionLabel({ kind: 'create_business' }), 'tạo nơi làm việc')
   assert.equal(
@@ -75,13 +73,6 @@ test('phone-gated actions expose concise Vietnamese labels', () => {
     getPhoneRequiredActionLabel({ kind: 'accept_business_invite', inviteId: 'i1' }),
     'nhận quyền quản lý',
   )
-})
-
-test('phone onboarding resumes only for the matching unverified signup account', () => {
-  assert.equal(shouldResumePhoneOnboarding('user-1', 'user-1', false), true)
-  assert.equal(shouldResumePhoneOnboarding('user-1', 'user-2', false), false)
-  assert.equal(shouldResumePhoneOnboarding('user-1', 'user-1', true), false)
-  assert.equal(shouldResumePhoneOnboarding(null, 'user-1', false), false)
 })
 
 test('detects the stable backend phone verification gate error', () => {
