@@ -6,6 +6,9 @@ export type AnalyticsEventName =
   | 'public_home_worker_cta_clicked'
   | 'public_home_business_cta_clicked'
   | 'workplace_profile_viewed'
+  | 'auth_signed_in'
+  | 'business_created'
+  | 'business_shift_published'
 
 export type HomeAnalyticsAudience = 'unknown' | 'anonymous' | 'authenticated'
 
@@ -54,6 +57,19 @@ export function getPublicHomeWorkerCtaAnalyticsEvent() {
 export function getPublicHomeBusinessCtaAnalyticsEvent() {
   return {
     eventName: 'public_home_business_cta_clicked' as const,
+  }
+}
+
+export function getBusinessCreatedAnalyticsEvent() {
+  return {
+    eventName: 'business_created' as const,
+  }
+}
+
+export function getBusinessShiftPublishedAnalyticsEvent(shiftId: string) {
+  return {
+    eventName: 'business_shift_published' as const,
+    shiftId,
   }
 }
 

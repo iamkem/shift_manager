@@ -7,17 +7,41 @@ import { getSupabaseClient } from '../lib/supabase.ts'
 
 const ANALYTICS_SESSION_STORAGE_KEY = 'shifthue.analytics.session.v1'
 
+export interface CampaignAttribution {
+  source?: string
+  medium?: string
+  campaign?: string
+  content?: string
+}
+
 let inMemorySession: StoredAnalyticsSession | null = null
 
 export function buildAnalyticsRpcArgs(input: {
   eventName: AnalyticsEventName
   sessionId: string
   shiftId?: string
+  attribution?: CampaignAttribution
 }) {
   return {
     p_event_name: input.eventName,
     p_session_id: input.sessionId,
     p_shift_id: input.shiftId ?? null,
+    p_utm_source: input.attribution?.source ?? null,
+    p_utm_medium: input.attribution?.medium ?? null,
+    p_utm_campaign: input.attribution?.campaign ?? null,
+    p_utm_content: input.attribution?.content ?? null,
+  }
+}
+
+export function readCampaignAttribution(href?: string): CampaignAttribution {
+  if (!href) return {}
+  const url = new URL(href)
+  const read = (key: string) => url.searchParams.get(key)?.trim() || undefined
+  return {
+    ...(read('utm_source') ? { source: read('utm_source') } : {}),
+    ...(read('utm_medium') ? { medium: read('utm_medium') } : {}),
+    ...(read('utm_campaign') ? { campaign: read('utm_campaign') } : {}),
+    ...(read('utm_content') ? { content: read('utm_content') } : {}),
   }
 }
 
@@ -89,9 +113,14 @@ export function trackAnalyticsEventBestEffort(input: {
 }): void {
   void runAnalyticsBestEffort(async () => {
     const sessionId = getAnalyticsSessionId()
+    const href = typeof window === 'undefined' ? undefined : window.location.href
     const { error } = await getSupabaseClient().rpc(
       'track_analytics_event',
-      buildAnalyticsRpcArgs({ ...input, sessionId }),
+      buildAnalyticsRpcArgs({
+        ...input,
+        sessionId,
+        attribution: readCampaignAttribution(href),
+      }),
     )
 
     if (error) throw new Error(error.message)

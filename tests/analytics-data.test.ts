@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildAnalyticsRpcArgs,
+  readCampaignAttribution,
   runAnalyticsBestEffort,
 } from '../src/data/analyticsData.ts'
 
@@ -10,10 +11,20 @@ test('analytics RPC payload contains no caller supplied user identity', () => {
     eventName: 'shift_viewed',
     sessionId: '11111111-1111-4111-8111-111111111111',
     shiftId: '22222222-2222-4222-8222-222222222222',
+    attribution: {
+      source: 'meta',
+      medium: 'paid_social',
+      campaign: 'business_validation_v1',
+      content: 'staff_absent',
+    },
   }), {
     p_event_name: 'shift_viewed',
     p_session_id: '11111111-1111-4111-8111-111111111111',
     p_shift_id: '22222222-2222-4222-8222-222222222222',
+    p_utm_source: 'meta',
+    p_utm_medium: 'paid_social',
+    p_utm_campaign: 'business_validation_v1',
+    p_utm_content: 'staff_absent',
   })
 })
 
@@ -32,7 +43,25 @@ test('public home analytics events send null shift id and no caller user id', ()
     p_event_name: 'public_home_viewed',
     p_session_id: '11111111-1111-4111-8111-111111111111',
     p_shift_id: null,
+    p_utm_source: null,
+    p_utm_medium: null,
+    p_utm_campaign: null,
+    p_utm_content: null,
   })
+})
+
+test('campaign attribution reads only UTM fields from the current URL', () => {
+  assert.deepEqual(
+    readCampaignAttribution('https://shifthue.vn/?utm_source=meta&utm_medium=paid_social&utm_campaign=business_validation_v1&utm_content=peak_hours&email=private@example.com'),
+    {
+      source: 'meta',
+      medium: 'paid_social',
+      campaign: 'business_validation_v1',
+      content: 'peak_hours',
+    },
+  )
+
+  assert.deepEqual(readCampaignAttribution('https://shifthue.vn/'), {})
 })
 
 test('analytics failure is swallowed', async () => {

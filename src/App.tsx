@@ -152,6 +152,8 @@ import {
 import { buildAccountActivitySummary, type AccountSummary } from './domain/account.ts'
 import {
   getBookingCtaAnalyticsEvent,
+  getBusinessCreatedAnalyticsEvent,
+  getBusinessShiftPublishedAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
   getPublicHomeWorkerCtaAnalyticsEvent,
   resolveRouteAnalyticsEvent,
@@ -1022,6 +1024,9 @@ export function App() {
       subscription = supabase.auth.onAuthStateChange((_event, nextSession) => {
         setSession(nextSession)
         setAuthReady(true)
+        if (_event === 'SIGNED_IN' && nextSession) {
+          trackAnalyticsEventBestEffort({ eventName: 'auth_signed_in' })
+        }
       }).data.subscription
     } catch {
       setAuthReady(true)
@@ -1936,6 +1941,15 @@ export function App() {
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
       ])
+      const existingEditedShift = businessEditShiftId
+        ? businessShifts.find((item) => item.shift.id === businessEditShiftId)?.shift
+        : undefined
+      const wasAlreadyPublished = existingEditedShift
+        ? existingEditedShift.status !== 'draft'
+        : false
+      if (publish && !wasAlreadyPublished) {
+        trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shiftId))
+      }
       if (publish) maybeShowPushPrompt()
       replace(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
     } catch (error) {
@@ -2134,6 +2148,7 @@ export function App() {
 
     try {
       const businessId = await createBusiness(values)
+      trackAnalyticsEventBestEffort(getBusinessCreatedAnalyticsEvent())
       await Promise.all([
         refreshBusinessMemberships(),
         refreshFeed(),

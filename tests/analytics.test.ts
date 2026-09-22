@@ -3,6 +3,8 @@ import test from 'node:test'
 import {
   ANALYTICS_SESSION_TIMEOUT_MS,
   getBookingCtaAnalyticsEvent,
+  getBusinessCreatedAnalyticsEvent,
+  getBusinessShiftPublishedAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
   getPublicHomeWorkerCtaAnalyticsEvent,
   resolveAnalyticsSession,
@@ -151,6 +153,16 @@ test('public home CTA analytics contains no shift or identity data', () => {
   })
   assert.deepEqual(getPublicHomeBusinessCtaAnalyticsEvent(), {
     eventName: 'public_home_business_cta_clicked',
+  })
+})
+
+test('business validation conversion events keep only the needed identity shape', () => {
+  assert.deepEqual(getBusinessCreatedAnalyticsEvent(), {
+    eventName: 'business_created',
+  })
+  assert.deepEqual(getBusinessShiftPublishedAnalyticsEvent('shift-1'), {
+    eventName: 'business_shift_published',
+    shiftId: 'shift-1',
   })
 })
 
