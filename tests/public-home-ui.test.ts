@@ -41,25 +41,29 @@ test('Business Ads show a Business-first hero while ordinary visitors retain the
 })
 
 test('hero example does not imply that a real workplace is verified', () => {
-  assert.match(publicHomeSource, /Ví dụ ca làm · Phục vụ quán cà phê/)
+  assert.match(publicHomeSource, /className="public-home__hero-shift-example">Ví dụ ca làm/)
+  assert.match(publicHomeSource, /<span>Phục vụ quán cà phê<\/span>/)
+  assert.match(styles, /\.public-home__hero-shift \.public-home__hero-shift-example/)
   assert.doesNotMatch(publicHomeSource, /public-home__hero-verified|Đã xác minh/)
   assert.doesNotMatch(styles, /\.public-home__hero-verified/)
 })
 
-test('empty public inventory gives both audiences a meaningful next step without fake shifts', () => {
-  assert.match(publicHomeSource, /ShiftHuế đang kết nối thêm các nơi làm việc tại Huế/)
+test('empty public inventory hides filters and provides a single Worker action without fake shifts', () => {
+  assert.match(publicHomeSource, /ShiftHuế đang kết nối thêm các quán và cửa hàng tại Huế/)
   assert.match(publicHomeSource, /https:\/\/www\.facebook\.com\/shifthue/)
-  assert.match(publicHomeSource, /Bạn cần thêm người\? Đăng ca tại đây/)
-  assert.match(browseSource, /marketplaceEmptyExtra/)
+  assert.match(publicHomeSource, /hideFiltersWhenEmpty/)
+  assert.doesNotMatch(publicHomeSource, /Bạn cần thêm người\? Đăng ca tại đây/)
+  assert.match(browseSource, /hideFiltersWhenEmpty = false/)
+  assert.match(browseSource, /!\(hideFiltersWhenEmpty && marketplaceEmpty\)/)
   assert.match(browseSource, /marketplaceEmpty \? \([\s\S]*?\{marketplaceEmptyExtra\}/)
-  assert.match(styles, /\.public-home__empty-actions/)
+  assert.match(styles, /\.public-home__empty-actions > a/)
 })
 
 test('public home leads with part-time-by-shift positioning and real shift inventory', () => {
   assert.match(publicHomeSource, /Việc part-time theo ca ở Huế/)
   assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
-  assert.match(publicHomeSource, /Tìm ca part-time vào lúc bạn rảnh/)
-  assert.match(publicHomeSource, /tiền công\s+bao nhiêu — không cần theo lịch cố định cả tuần/)
+  assert.match(publicHomeSource, /Tìm việc part-time theo thời gian rảnh của bạn\./)
+  assert.match(publicHomeSource, /địa điểm và tiền công trước khi nhận ca\./)
   assert.match(publicHomeSource, /Xem ca part-time/)
   assert.match(publicHomeSource, /Tôi cần tìm người/)
   assert.match(publicHomeSource, /Chủ động chọn ca/)
@@ -103,11 +107,20 @@ test('shift detail fallback visual and workplace card keep enough identity prese
   assert.match(styles, /\.workplace-card--link \.workplace-identity__avatar\s*\{[\s\S]*width:\s*46px;[\s\S]*height:\s*46px/)
 })
 
-test('public home keeps real inventory before explanatory and business sections', () => {
+test('ordinary Home retains the Worker-first order and Ads Home moves Business immediately after Hero', () => {
+  const heroEnd = publicHomeSource.indexOf('      {businessFirst ? businessSection : null}')
+  const benefits = publicHomeSource.indexOf('<section className="public-home__benefits"')
   const browse = publicHomeSource.indexOf('<ShiftBrowseSection')
   const how = publicHomeSource.indexOf('Làm part-time theo ca')
-  const business = publicHomeSource.indexOf('<section className="public-home__business-cta"')
-  assert.ok(browse >= 0 && how > browse && business > how)
+  const businessAtBottom = publicHomeSource.indexOf('      {!businessFirst ? businessSection : null}')
+  assert.ok(heroEnd > 0 && heroEnd < benefits && benefits < browse && browse < how && how < businessAtBottom)
+  assert.equal(publicHomeSource.match(/<section className="public-home__business-cta"/g)?.length, 1)
+  assert.match(publicHomeSource, /businessFirst \? 'Đăng ca rõ ràng, dễ chia sẻ\.' : 'Thiếu người cho một ca\? Đăng ca tìm người\.'/)
+  assert.match(styles, /\.public-home--business-first > \.public-home__business-cta\s*\{[\s\S]*?margin-top:/)
+  assert.match(publicHomeSource, /businessFirst \? <p className="public-home__worker-intro">Dành cho người tìm việc<\/p> : null/)
+  assert.match(styles, /\.public-home__worker-intro\s*\{[\s\S]*?font-size:/)
+  assert.match(publicHomeSource, /Theo dõi người nhận ca\s+và tình trạng ca ngay trên ShiftHuế/)
+  assert.equal((publicHomeSource.match(/Bạn có thể chia sẻ ca qua Facebook, Zalo hoặc Messenger/g) ?? []).length, 1)
 })
 
 test('public home avoids fake social proof and user-facing HR or SaaS wording', () => {
@@ -142,7 +155,7 @@ test('booking auth context explains the intended shift and keeps pending booking
 test('public home distinguishes marketplace empty from filtered empty copy', () => {
   assert.match(browseSource, /items\.length === 0/)
   assert.match(browseSource, /items\.length > 0 && matchingItems\.length === 0/)
-  assert.match(publicHomeSource, /Hiện chưa có ca nào cần người/)
+  assert.match(publicHomeSource, /Chưa có ca nào đang cần người/)
   assert.match(publicHomeSource, /Không có ca phù hợp với lựa chọn này/)
 })
 
@@ -210,10 +223,11 @@ test('public home uses one visual worker journey and a product-led business CTA'
 test('public home uses concise natural Vietnamese for worker and workplace actions', () => {
   assert.match(publicHomeSource, /Biết trước giờ làm, việc cần làm và tiền công\./)
   assert.match(publicHomeSource, /Chọn ca đúng lúc bạn rảnh\./)
-  assert.match(publicHomeSource, /Đến đúng giờ và nhận tiền công trực tiếp\./)
-  assert.match(publicHomeSource, /Nhân viên nghỉ đột xuất, cuối tuần đông khách hoặc cần thêm người phụ vài tiếng\?/)
-  assert.match(publicHomeSource, /Đăng ca xong, bạn có thể chia sẻ qua Facebook, Zalo hoặc Messenger\./)
-  assert.match(publicHomeSource, /người nhận ca yên tâm hơn\./)
+  assert.match(publicHomeSource, /Hoàn thành ca và nhận tiền công theo thỏa thuận\./)
+  assert.match(publicHomeSource, /Nhân viên nghỉ đột xuất hoặc cuối tuần đông khách\?/)
+  assert.match(publicHomeSource, /Đăng ca với thời gian, công việc,/)
+  assert.match(publicHomeSource, /Bạn có thể chia sẻ ca qua Facebook, Zalo hoặc Messenger/)
+  assert.doesNotMatch(publicHomeSource, /Có thể xác minh\s+nơi làm việc/)
   assert.match(publicHomeSource, /Đăng ca tìm người/)
   assert.match(publicHomeSource, /ShiftHuế — Việc part-time theo ca ở Huế/)
 })

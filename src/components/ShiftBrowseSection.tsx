@@ -38,6 +38,7 @@ export interface ShiftBrowseSectionProps {
   onRetry: () => void
   sectionId?: string
   marketplaceEmptyExtra?: ReactNode
+  hideFiltersWhenEmpty?: boolean
 }
 
 export function ShiftBrowseSection({
@@ -52,6 +53,7 @@ export function ShiftBrowseSection({
   onRetry,
   sectionId,
   marketplaceEmptyExtra,
+  hideFiltersWhenEmpty = false,
 }: ShiftBrowseSectionProps) {
   const [showAll, setShowAll] = useState(false)
   const matchingItems = items.filter((item) => filter === 'all' || item.shift.jobType === filter)
@@ -71,22 +73,24 @@ export function ShiftBrowseSection({
         {copy.showCount ? <span className="section-count">{matchingItems.length} ca</span> : null}
       </div>
 
-      <div className="filter-row" aria-label="Lọc theo công việc">
-        {filters.map((item) => (
-          <button
-            className={`filter-chip${filter === item.value ? ' filter-chip--active' : ''}`}
-            type="button"
-            key={item.value}
-            aria-pressed={filter === item.value}
-            onClick={() => {
-              setShowAll(false)
-              onFilterChange(item.value)
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {!(hideFiltersWhenEmpty && marketplaceEmpty) ? (
+        <div className="filter-row" aria-label="Lọc theo công việc">
+          {filters.map((item) => (
+            <button
+              className={`filter-chip${filter === item.value ? ' filter-chip--active' : ''}`}
+              type="button"
+              key={item.value}
+              aria-pressed={filter === item.value}
+              onClick={() => {
+                setShowAll(false)
+                onFilterChange(item.value)
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {loading ? (
         <div className="data-state">

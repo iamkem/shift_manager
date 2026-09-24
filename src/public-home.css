@@ -79,6 +79,17 @@
   font-weight: 700;
 }
 
+.public-home__hero-shift .public-home__hero-shift-example {
+  justify-self: start;
+  margin-bottom: 3px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
 .public-home__hero-shift strong {
   color: #1d2f24;
   font-size: 1.03rem;
@@ -93,22 +104,31 @@
 .public-home__empty-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .public-home__empty-actions > a {
-  color: var(--green);
-  font-size: 0.9rem;
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--green);
+  color: #fff;
+  font-size: 0.86rem;
   font-weight: 750;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  line-height: 1.4;
+  text-decoration: none;
 }
 
-.public-home__empty-actions > .secondary-button {
-  min-height: 40px;
-  font-size: 0.86rem;
+.public-home__empty-actions > a:hover {
+  background: var(--green-dark);
+}
+
+.public-home__empty-actions > a:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
 }
 
 .public-home__benefits {
@@ -284,6 +304,24 @@
   border: 1px solid #d8e0d6;
   border-radius: 28px;
   background: #edf3eb;
+}
+
+.public-home--business-first > .public-home__business-cta {
+  margin-top: 36px;
+}
+
+.public-home__worker-intro {
+  width: min(1040px, 100%);
+  margin: 32px auto 0;
+  color: var(--green);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.public-home--business-first > .public-home__benefits {
+  margin-top: 12px;
 }
 
 .public-home__business-copy > p:not(.eyebrow) {
@@ -513,6 +551,20 @@
     overscroll-behavior-inline: contain;
   }
 
+  #public-open-shifts .data-state--empty {
+    padding: 70px 16px 18px;
+  }
+
+  #public-open-shifts .data-state--empty::before {
+    top: 17px;
+    left: 16px;
+    transform: none;
+  }
+
+  .public-home__empty-actions > a {
+    width: 100%;
+  }
+
   .public-home__how {
     margin-top: 42px;
   }
@@ -563,6 +615,10 @@
     margin-top: 38px;
     padding: 22px;
     border-radius: 22px;
+  }
+
+  .public-home--business-first > .public-home__business-cta {
+    margin-top: 28px;
   }
 
   .public-home__business-copy > .primary-button {
