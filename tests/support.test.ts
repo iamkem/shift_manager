@@ -17,6 +17,14 @@ test('support content is trimmed and validated consistently before submission', 
   assert.match(validateSupportValues({ kind: 'other' as 'feedback', subject: 'Góp ý', message: 'Nội dung rõ ràng' }) ?? '', /loại nội dung/)
 })
 
+test('support page exposes the official email without showing an account email as the contact address', () => {
+  assert.match(page, /mailto:hello@shifthue\.vn/)
+  assert.match(page, /Email liên hệ chính thức/)
+  assert.doesNotMatch(page, /<strong>\{email\}<\/strong>/)
+  assert.match(page, /email đăng nhập của bạn/)
+  assert.doesNotMatch(app, /email=\{session\?\.user\.email\}/)
+})
+
 test('support entry points are reachable without leaking requests publicly', () => {
   assert.match(home, /onOpenSupport/)
   assert.match(account, /onOpenSupport/)

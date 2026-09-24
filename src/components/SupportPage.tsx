@@ -10,14 +10,13 @@ import {
 
 interface SupportPageProps {
   signedIn: boolean
-  email?: string
   onBack: () => void
   onLogin: () => void
 }
 
 const initialValues: SupportValues = { kind: 'feedback', subject: '', message: '' }
 
-export function SupportPage({ signedIn, email, onBack, onLogin }: SupportPageProps) {
+export function SupportPage({ signedIn, onBack, onLogin }: SupportPageProps) {
   const [values, setValues] = useState<SupportValues>(initialValues)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -61,6 +60,15 @@ export function SupportPage({ signedIn, email, onBack, onLogin }: SupportPagePro
         <p>Bạn có ý tưởng giúp ShiftHuế tốt hơn, hay cần trao đổi về một vấn đề? Gửi lời nhắn cho chúng mình tại đây nhé.</p>
       </header>
 
+      <section className="support-page__contact" aria-label="Email liên hệ ShiftHuế">
+        <div>
+          <strong>Email liên hệ chính thức</strong>
+          <a href="mailto:hello@shifthue.vn">hello@shifthue.vn</a>
+          <p>Bạn có thể gửi email trực tiếp hoặc dùng biểu mẫu bên dưới.</p>
+        </div>
+        <a className="secondary-button support-page__contact-action" href="mailto:hello@shifthue.vn">Gửi email</a>
+      </section>
+
       <section className="support-page__panel" aria-labelledby="support-form-heading">
         <h2 id="support-form-heading">Gửi lời nhắn</h2>
         {!signedIn ? (
@@ -90,7 +98,7 @@ export function SupportPage({ signedIn, email, onBack, onLogin }: SupportPagePro
               <textarea required rows={6} minLength={10} maxLength={SUPPORT_MESSAGE_MAX} value={values.message} onChange={(event) => updateField('message', event.target.value)} disabled={submitting} placeholder="Bạn muốn ShiftHuế biết điều gì?" />
               <small>{values.message.length.toLocaleString('vi-VN')}/{SUPPORT_MESSAGE_MAX.toLocaleString('vi-VN')} ký tự</small>
             </label>
-            {email ? <p className="support-page__reply">Nếu cần trao đổi thêm, chúng mình sẽ liên hệ qua email tài khoản: <strong>{email}</strong>.</p> : null}
+            <p className="support-page__reply">Nếu cần trao đổi thêm, ShiftHuế sẽ liên hệ lại qua email đăng nhập của bạn.</p>
             {errorMessage ? <p className="support-page__error" role="alert">{errorMessage}</p> : null}
             {sent ? <p className="support-page__success" role="status">Đã nhận được lời nhắn của bạn. Cảm ơn bạn đã dành thời gian góp ý cho ShiftHuế!</p> : null}
             <button className="primary-button support-page__submit" type="submit" disabled={submitting}>

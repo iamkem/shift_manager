@@ -2686,7 +2686,6 @@ export function App() {
       ) : route.kind === 'support' ? (
         <SupportPage
           signedIn={Boolean(session)}
-          email={session?.user.email}
           onBack={() => backOr(session ? buildAccountUrl() : buildFeedUrl())}
           onLogin={openGenericAuth}
         />
