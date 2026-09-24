@@ -222,10 +222,14 @@ export function PublicHome({
         </div>
       </section>
 
-      <footer className="public-home__footer">
-        <span>ShiftHuế — Việc part-time theo ca ở Huế</span>
-        <button type="button" className="public-home__footer-link" onClick={onOpenSupport}>Góp ý &amp; liên hệ</button>
-      </footer>
+      <footer className="public-home__footer">ShiftHuế — Việc part-time theo ca ở Huế</footer>
+      <button type="button" className="public-home__support-float" onClick={onOpenSupport}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.4A7.5 7.5 0 1 1 20 11.5Z" />
+          <path d="M9 11.5h7" />
+        </svg>
+        <span>Góp ý &amp; liên hệ</span>
+      </button>
     </main>
   )
 }

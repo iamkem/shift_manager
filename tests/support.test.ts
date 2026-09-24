@@ -7,6 +7,7 @@ const sql = readFileSync(new URL('../supabase/migrations/20260924153000_support_
 const page = readFileSync(new URL('../src/components/SupportPage.tsx', import.meta.url), 'utf8')
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const home = readFileSync(new URL('../src/components/PublicHome.tsx', import.meta.url), 'utf8')
+const homeStyles = readFileSync(new URL('../src/public-home.css', import.meta.url), 'utf8')
 const account = readFileSync(new URL('../src/components/AccountHub.tsx', import.meta.url), 'utf8')
 
 test('support content is trimmed and validated consistently before submission', () => {
@@ -23,6 +24,14 @@ test('support page exposes the official email without showing an account email a
   assert.doesNotMatch(page, /<strong>\{email\}<\/strong>/)
   assert.match(page, /email đăng nhập của bạn/)
   assert.doesNotMatch(app, /email=\{session\?\.user\.email\}/)
+})
+
+test('public home keeps feedback visible while scrolling without duplicating the footer link', () => {
+  assert.match(home, /className="public-home__support-float" onClick=\{onOpenSupport\}/)
+  assert.match(homeStyles, /\.public-home__support-float\s*\{[^}]*position: fixed;/s)
+  assert.match(homeStyles, /\.public-home__support-float\s*\{[^}]*bottom: calc\(24px \+ env\(safe-area-inset-bottom\)\)/s)
+  assert.match(homeStyles, /@media \(max-width: 600px\) \{\s*\.public-home__support-float/s)
+  assert.doesNotMatch(home, /public-home__footer-link/)
 })
 
 test('support entry points are reachable without leaking requests publicly', () => {

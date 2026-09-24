@@ -225,28 +225,6 @@
   margin-top: 18px;
 }
 
-.public-home__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.public-home__footer-link {
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--green);
-  font-size: inherit;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-.public-home__footer-link:hover {
-  text-decoration: underline;
-}
-
 @media (max-width: 600px) {
   .support-page { padding-top: 17px; padding-bottom: 40px; }
   .support-page__heading { margin-bottom: 16px; }
