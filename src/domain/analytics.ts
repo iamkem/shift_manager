@@ -12,6 +12,17 @@ export type AnalyticsEventName =
 
 export type HomeAnalyticsAudience = 'unknown' | 'anonymous' | 'authenticated'
 
+export function isBusinessValidationVisit(href: string): boolean {
+  try {
+    const url = new URL(href)
+    return url.searchParams.get('utm_source') === 'meta'
+      && url.searchParams.get('utm_campaign') === 'business_validation_v1'
+      && ['staff_absent', 'peak_hours'].includes(url.searchParams.get('utm_content') ?? '')
+  } catch {
+    return false
+  }
+}
+
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000
 
 export interface StoredAnalyticsSession {

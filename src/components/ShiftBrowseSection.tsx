@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ShiftFeedItem } from '../data/supabaseData.ts'
 import type { WorkerJobFilter } from '../domain/navigation.ts'
 import { ShiftCard } from './ShiftCard.tsx'
@@ -37,6 +37,7 @@ export interface ShiftBrowseSectionProps {
   onOpenWorkplace?: (item: ShiftFeedItem) => void
   onRetry: () => void
   sectionId?: string
+  marketplaceEmptyExtra?: ReactNode
 }
 
 export function ShiftBrowseSection({
@@ -50,6 +51,7 @@ export function ShiftBrowseSection({
   onOpenWorkplace,
   onRetry,
   sectionId,
+  marketplaceEmptyExtra,
 }: ShiftBrowseSectionProps) {
   const [showAll, setShowAll] = useState(false)
   const matchingItems = items.filter((item) => filter === 'all' || item.shift.jobType === filter)
@@ -100,6 +102,7 @@ export function ShiftBrowseSection({
         <div className="data-state data-state--empty">
           <strong>{copy.marketplaceEmptyHeading}</strong>
           <span>{copy.marketplaceEmptyBody}</span>
+          {marketplaceEmptyExtra}
         </div>
       ) : filteredEmpty ? (
         <div className="data-state data-state--empty">

@@ -7,9 +7,19 @@ import {
   getBusinessShiftPublishedAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
   getPublicHomeWorkerCtaAnalyticsEvent,
+  isBusinessValidationVisit,
   resolveAnalyticsSession,
   resolveRouteAnalyticsEvent,
 } from '../src/domain/analytics.ts'
+
+test('business campaign hero is shown only for the two approved Meta Business creatives', () => {
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v1&utm_content=staff_absent'), true)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v1&utm_content=peak_hours'), true)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/'), false)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=worker_validation_v1&utm_content=staff_absent'), false)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=other&utm_campaign=business_validation_v1&utm_content=staff_absent'), false)
+  assert.equal(isBusinessValidationVisit('invalid-url'), false)
+})
 
 test('analytics session is reused inside 30 minutes and activity advances', () => {
   const stored = { id: 'session-a', lastActivityAt: 1_000 }

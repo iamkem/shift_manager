@@ -157,6 +157,7 @@ import {
   getBusinessShiftPublishedAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
   getPublicHomeWorkerCtaAnalyticsEvent,
+  isBusinessValidationVisit,
   resolveRouteAnalyticsEvent,
 } from './domain/analytics.ts'
 import type {
@@ -2585,6 +2586,7 @@ export function App() {
           />
         ) : (
           <PublicHome
+            businessFirst={isBusinessValidationVisit(window.location.href)}
             items={feedItems}
             loading={feedLoading}
             errorMessage={feedError}

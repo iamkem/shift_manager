@@ -11,7 +11,7 @@ const publicHomeBrowseCopy: ShiftBrowseCopy = {
   loadErrorHeading: 'Chưa tải được danh sách ca',
   loadErrorBody: 'Thử lại sau một chút nhé.',
   marketplaceEmptyHeading: 'Hiện chưa có ca nào cần người',
-  marketplaceEmptyBody: 'Bạn có thể quay lại sau để xem ca mới.',
+  marketplaceEmptyBody: 'ShiftHuế đang kết nối thêm các nơi làm việc tại Huế. Theo dõi Fanpage để biết khi có ca mới.',
   filteredEmptyHeading: 'Không có ca phù hợp với lựa chọn này',
   filteredEmptyBody: 'Thử xem loại công việc khác.',
   showCount: false,
@@ -29,6 +29,7 @@ export interface PublicHomeProps {
   onWorkerCta: () => void
   onBusinessIntent: () => void
   onOpenSupport: () => void
+  businessFirst?: boolean
 }
 
 function BenefitIcon({ kind }: { kind: 'schedule' | 'money' | 'free' }) {
@@ -99,39 +100,53 @@ export function PublicHome({
   onWorkerCta,
   onBusinessIntent,
   onOpenSupport,
+  businessFirst = false,
 }: PublicHomeProps) {
   return (
     <main className="page-container public-home">
       <section className="public-home__hero" aria-labelledby="public-home-title">
         <div className="public-home__hero-copy">
-          <p className="eyebrow">Việc part-time theo ca ở Huế</p>
-          <h1 id="public-home-title">Rảnh ca nào, làm ca đó.</h1>
-          <p>
-            Tìm ca part-time vào lúc bạn rảnh. Biết trước làm gì, lúc nào, ở đâu và tiền công
-            bao nhiêu — không cần theo lịch cố định cả tuần.
-          </p>
-          <div className="public-home__hero-actions">
-            <button type="button" className="primary-button" onClick={onWorkerCta}>Xem ca part-time</button>
-            <button type="button" className="secondary-button" onClick={onBusinessIntent}>Tôi cần tìm người</button>
-          </div>
+          {businessFirst ? (
+            <>
+              <p className="eyebrow">Tìm người làm part-time theo ca ở Huế</p>
+              <h1 id="public-home-title">Thiếu người cho một ca?</h1>
+              <p>
+                Nhân viên nghỉ đột xuất hoặc cần thêm người phụ vài tiếng?
+                Đăng rõ giờ làm, công việc, địa điểm và tiền công để người đang rảnh tại Huế có thể xem và nhận ca.
+              </p>
+              <div className="public-home__hero-actions">
+                <button type="button" className="primary-button" onClick={onBusinessIntent}>Đăng ca tìm người</button>
+                <button type="button" className="secondary-button" onClick={onWorkerCta}>Tôi đang tìm việc part-time</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">Việc part-time theo ca ở Huế</p>
+              <h1 id="public-home-title">Rảnh ca nào, làm ca đó.</h1>
+              <p>
+                Tìm ca part-time vào lúc bạn rảnh. Biết trước làm gì, lúc nào, ở đâu và tiền công
+                bao nhiêu — không cần theo lịch cố định cả tuần.
+              </p>
+              <div className="public-home__hero-actions">
+                <button type="button" className="primary-button" onClick={onWorkerCta}>Xem ca part-time</button>
+                <button type="button" className="secondary-button" onClick={onBusinessIntent}>Tôi cần tìm người</button>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="public-home__hero-visual" aria-label="Minh họa một ca làm tại Huế">
           <img
             className="public-home__hero-photo"
             src={HERO_PHOTO_URL}
-            alt="Nhân viên pha chế đang làm việc tại một quán cà phê ở Huế"
+            alt="Minh họa nhân viên đang làm việc trong quán cà phê"
             loading="eager"
             fetchPriority="high"
           />
           <div className="public-home__hero-shift" aria-hidden="true">
-            <span>Phục vụ quán cà phê</span>
+            <span>Ví dụ ca làm · Phục vụ quán cà phê</span>
             <strong>18:00–22:00</strong>
             <b>120.000đ</b>
-          </div>
-          <div className="public-home__hero-verified" aria-hidden="true">
-            <span>✓</span>
-            Đã xác minh
           </div>
         </div>
       </section>
@@ -162,6 +177,12 @@ export function PublicHome({
         onOpenShift={onOpenShift}
         onOpenWorkplace={onOpenWorkplace}
         onRetry={onRetry}
+        marketplaceEmptyExtra={(
+          <div className="public-home__empty-actions">
+            <a href="https://www.facebook.com/shifthue" target="_blank" rel="noopener noreferrer">Theo dõi ShiftHuế trên Facebook ↗</a>
+            <button type="button" className="secondary-button" onClick={onBusinessIntent}>Bạn cần thêm người? Đăng ca tại đây</button>
+          </div>
+        )}
       />
 
       <section className="public-home__how" aria-labelledby="public-home-how-title">

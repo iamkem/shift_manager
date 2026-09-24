@@ -31,6 +31,30 @@ test('worker feed delegates reusable shift browsing to one shared component', ()
   assert.doesNotMatch(shiftFeed, /<ShiftCard/)
 })
 
+test('Business Ads show a Business-first hero while ordinary visitors retain the Worker home', () => {
+  assert.match(appSource, /businessFirst=\{isBusinessValidationVisit\(window\.location\.href\)\}/)
+  assert.match(publicHomeSource, /businessFirst \? \(/)
+  assert.match(publicHomeSource, /<h1 id="public-home-title">Thiếu người cho một ca\?<\/h1>/)
+  assert.match(publicHomeSource, /Tôi đang tìm việc part-time/)
+  assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
+  assert.match(publicHomeSource, /onClick=\{onBusinessIntent\}>Đăng ca tìm người/)
+})
+
+test('hero example does not imply that a real workplace is verified', () => {
+  assert.match(publicHomeSource, /Ví dụ ca làm · Phục vụ quán cà phê/)
+  assert.doesNotMatch(publicHomeSource, /public-home__hero-verified|Đã xác minh/)
+  assert.doesNotMatch(styles, /\.public-home__hero-verified/)
+})
+
+test('empty public inventory gives both audiences a meaningful next step without fake shifts', () => {
+  assert.match(publicHomeSource, /ShiftHuế đang kết nối thêm các nơi làm việc tại Huế/)
+  assert.match(publicHomeSource, /https:\/\/www\.facebook\.com\/shifthue/)
+  assert.match(publicHomeSource, /Bạn cần thêm người\? Đăng ca tại đây/)
+  assert.match(browseSource, /marketplaceEmptyExtra/)
+  assert.match(browseSource, /marketplaceEmpty \? \([\s\S]*?\{marketplaceEmptyExtra\}/)
+  assert.match(styles, /\.public-home__empty-actions/)
+})
+
 test('public home leads with part-time-by-shift positioning and real shift inventory', () => {
   assert.match(publicHomeSource, /Việc part-time theo ca ở Huế/)
   assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
@@ -82,7 +106,7 @@ test('shift detail fallback visual and workplace card keep enough identity prese
 test('public home keeps real inventory before explanatory and business sections', () => {
   const browse = publicHomeSource.indexOf('<ShiftBrowseSection')
   const how = publicHomeSource.indexOf('Làm part-time theo ca')
-  const business = publicHomeSource.indexOf('Thiếu người cho một ca? Đăng ca tìm người.')
+  const business = publicHomeSource.indexOf('<section className="public-home__business-cta"')
   assert.ok(browse >= 0 && how > browse && business > how)
 })
 

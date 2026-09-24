@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildAnalyticsRpcArgs,
   readCampaignAttribution,
+  resolveSessionAttribution,
   runAnalyticsBestEffort,
 } from '../src/data/analyticsData.ts'
 
@@ -62,6 +63,26 @@ test('campaign attribution reads only UTM fields from the current URL', () => {
   )
 
   assert.deepEqual(readCampaignAttribution('https://shifthue.vn/'), {})
+})
+
+test('campaign tags survive navigation and OAuth callbacks within the same analytics session', () => {
+  const first = resolveSessionAttribution('session-a', {
+    source: 'meta',
+    medium: 'paid_social',
+    campaign: 'business_validation_v1',
+    content: 'staff_absent',
+  }, null)
+  assert.deepEqual(first?.attribution, {
+    source: 'meta',
+    medium: 'paid_social',
+    campaign: 'business_validation_v1',
+    content: 'staff_absent',
+  })
+  assert.deepEqual(resolveSessionAttribution('session-a', {}, first), first)
+  assert.equal(resolveSessionAttribution('session-b', {}, first), null)
+  assert.deepEqual(resolveSessionAttribution('session-b', { source: 'facebook' }, first), {
+    sessionId: 'session-b', attribution: { source: 'facebook' },
+  })
 })
 
 test('analytics failure is swallowed', async () => {

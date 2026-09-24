@@ -6,6 +6,7 @@ import {
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 const ANALYTICS_SESSION_STORAGE_KEY = 'shifthue.analytics.session.v1'
+const ANALYTICS_ATTRIBUTION_STORAGE_KEY = 'shifthue.analytics.attribution.v1'
 
 export interface CampaignAttribution {
   source?: string
@@ -14,7 +15,13 @@ export interface CampaignAttribution {
   content?: string
 }
 
+interface StoredCampaignAttribution {
+  sessionId: string
+  attribution: CampaignAttribution
+}
+
 let inMemorySession: StoredAnalyticsSession | null = null
+let inMemoryAttribution: StoredCampaignAttribution | null = null
 
 export function buildAnalyticsRpcArgs(input: {
   eventName: AnalyticsEventName
@@ -43,6 +50,45 @@ export function readCampaignAttribution(href?: string): CampaignAttribution {
     ...(read('utm_campaign') ? { campaign: read('utm_campaign') } : {}),
     ...(read('utm_content') ? { content: read('utm_content') } : {}),
   }
+}
+
+export function resolveSessionAttribution(
+  sessionId: string,
+  current: CampaignAttribution,
+  stored: StoredCampaignAttribution | null,
+): StoredCampaignAttribution | null {
+  if (Object.values(current).some(Boolean)) return { sessionId, attribution: current }
+  if (stored?.sessionId === sessionId) return stored
+  return null
+}
+
+function getCampaignAttributionForSession(sessionId: string, href: string | undefined): CampaignAttribution {
+  const current = readCampaignAttribution(href)
+  let stored = inMemoryAttribution
+
+  try {
+    const serialized = localStorage.getItem(ANALYTICS_ATTRIBUTION_STORAGE_KEY)
+    if (serialized) {
+      const parsed = JSON.parse(serialized) as StoredCampaignAttribution
+      if (parsed && typeof parsed.sessionId === 'string' && parsed.attribution && typeof parsed.attribution === 'object') {
+        stored = parsed
+      }
+    }
+  } catch {
+    // Best-effort analytics still works with storage disabled.
+  }
+
+  const resolved = resolveSessionAttribution(sessionId, current, stored)
+  inMemoryAttribution = resolved
+
+  try {
+    if (resolved) localStorage.setItem(ANALYTICS_ATTRIBUTION_STORAGE_KEY, JSON.stringify(resolved))
+    else localStorage.removeItem(ANALYTICS_ATTRIBUTION_STORAGE_KEY)
+  } catch {
+    // No impact on product flows.
+  }
+
+  return resolved?.attribution ?? {}
 }
 
 function parseStoredSession(value: string | null): StoredAnalyticsSession | null {
@@ -119,7 +165,7 @@ export function trackAnalyticsEventBestEffort(input: {
       buildAnalyticsRpcArgs({
         ...input,
         sessionId,
-        attribution: readCampaignAttribution(href),
+        attribution: getCampaignAttributionForSession(sessionId, href),
       }),
     )
 
