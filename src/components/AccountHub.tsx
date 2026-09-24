@@ -15,6 +15,7 @@ interface AccountHubProps {
   onOpenMyShifts: () => void
   onOpenWorkerProfile: () => void
   onOpenBusiness: () => void
+  onOpenSupport: () => void
   onSignOut: () => void
 }
 
@@ -67,6 +68,7 @@ export function AccountHub({
   onOpenMyShifts,
   onOpenWorkerProfile,
   onOpenBusiness,
+  onOpenSupport,
   onSignOut,
 }: AccountHubProps) {
   const name = getAccountName(summary?.displayName ?? displayName, email)
@@ -173,6 +175,14 @@ export function AccountHub({
             <span className="account-hub__link-copy">
               <strong>Nơi làm việc</strong>
               <small>Đăng ca và quản lý nơi làm việc</small>
+            </span>
+            <span className="account-hub__link-arrow" aria-hidden="true">→</span>
+          </button>
+          <button className="account-hub__link" type="button" onClick={onOpenSupport}>
+            <span className="account-hub__link-icon" aria-hidden="true">✉</span>
+            <span className="account-hub__link-copy">
+              <strong>Góp ý &amp; liên hệ</strong>
+              <small>Gửi ý tưởng hoặc trao đổi với ShiftHuế</small>
             </span>
             <span className="account-hub__link-arrow" aria-hidden="true">→</span>
           </button>

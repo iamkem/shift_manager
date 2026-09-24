@@ -28,6 +28,7 @@ export interface PublicHomeProps {
   onRetry: () => void
   onWorkerCta: () => void
   onBusinessIntent: () => void
+  onOpenSupport: () => void
 }
 
 function BenefitIcon({ kind }: { kind: 'schedule' | 'money' | 'free' }) {
@@ -97,6 +98,7 @@ export function PublicHome({
   onRetry,
   onWorkerCta,
   onBusinessIntent,
+  onOpenSupport,
 }: PublicHomeProps) {
   return (
     <main className="page-container public-home">
@@ -220,7 +222,10 @@ export function PublicHome({
         </div>
       </section>
 
-      <footer className="public-home__footer">ShiftHuế — Việc part-time theo ca ở Huế</footer>
+      <footer className="public-home__footer">
+        <span>ShiftHuế — Việc part-time theo ca ở Huế</span>
+        <button type="button" className="public-home__footer-link" onClick={onOpenSupport}>Góp ý &amp; liên hệ</button>
+      </footer>
     </main>
   )
 }

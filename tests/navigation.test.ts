@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildAccountUrl,
   buildAccountWorkerProfileUrl,
+  buildSupportUrl,
   buildAdminCaseUrl,
   buildBusinessDashboardUrl,
   buildBusinessWorkerProfileUrl,
@@ -73,6 +74,13 @@ test('account route is first class and owns its topbar section', () => {
   assert.equal(buildAccountUrl(), '/account')
   assert.equal(getActiveTopbarSection(route), 'account')
   assert.equal(getRouteBackFallback(route), null)
+})
+
+test('support route is public and has a stable URL', () => {
+  assert.deepEqual(parseAppRoute('/support', ''), { kind: 'support' })
+  assert.equal(buildSupportUrl(), '/support')
+  assert.equal(getRouteBackFallback({ kind: 'support' }), null)
+  assert.equal(getActiveTopbarSection({ kind: 'support' }), null)
 })
 
 test('worker profile is a protected Account child route', () => {

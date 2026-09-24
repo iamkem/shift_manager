@@ -11,6 +11,7 @@ export type AppRoute =
   | { kind: 'my_shift'; shiftId: string; tab: WorkerMyShiftTab }
   | { kind: 'account' }
   | { kind: 'account_worker_profile' }
+  | { kind: 'support' }
   | { kind: 'workplace_profile'; businessId: string }
   | { kind: 'business_entry' }
   | { kind: 'business_workplace_profile_edit'; businessId: string; tab: BusinessRouteTab }
@@ -93,6 +94,7 @@ export function parseAppRoute(pathname: string, search: string): AppRoute {
     return shiftId ? { kind: 'my_shift', shiftId, tab: workerTab() } : { kind: 'not_found' }
   }
 
+  if (path === '/support') return { kind: 'support' }
   if (path === '/account/profile') return { kind: 'account_worker_profile' }
   if (path === '/account') return { kind: 'account' }
 
@@ -201,6 +203,10 @@ export function buildMyShiftUrl(shiftId: string, tab: WorkerMyShiftTab = 'upcomi
 
 export function buildAccountUrl() {
   return '/account'
+}
+
+export function buildSupportUrl() {
+  return '/support'
 }
 
 export function buildAccountWorkerProfileUrl() {

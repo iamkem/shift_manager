@@ -26,6 +26,7 @@ import { NoShowModal } from './components/NoShowModal.tsx'
 import { NotificationBell } from './components/NotificationBell.tsx'
 import { NotificationCenter } from './components/NotificationCenter.tsx'
 import { PublicHome } from './components/PublicHome.tsx'
+import { SupportPage } from './components/SupportPage.tsx'
 import { WorkplaceEditor } from './components/WorkplaceEditor.tsx'
 import { WorkplaceProfile } from './components/WorkplaceProfile.tsx'
 import { WorkplaceIdentity } from './components/WorkplaceIdentity.tsx'
@@ -190,6 +191,7 @@ import { groupMyShifts, type MyShiftGroupKey } from './domain/myShifts.ts'
 import {
   buildAccountUrl,
   buildAccountWorkerProfileUrl,
+  buildSupportUrl,
   buildAdminCaseUrl,
   buildAdminQueueUrl,
   buildBusinessDashboardUrl,
@@ -2593,6 +2595,7 @@ export function App() {
             onRetry={() => void refreshFeed()}
             onWorkerCta={handlePublicWorkerCta}
             onBusinessIntent={handlePublicBusinessIntent}
+            onOpenSupport={() => navigate(buildSupportUrl())}
           />
         )
       ) : route.kind === 'my_shifts' ? (
@@ -2676,9 +2679,17 @@ export function App() {
             onOpenMyShifts={() => navigate(buildMyShiftsUrl())}
             onOpenWorkerProfile={() => navigate(buildAccountWorkerProfileUrl())}
             onOpenBusiness={() => navigate('/business')}
+            onOpenSupport={() => navigate(buildSupportUrl())}
             onSignOut={() => void handleSignOut()}
           />
         )
+      ) : route.kind === 'support' ? (
+        <SupportPage
+          signedIn={Boolean(session)}
+          email={session?.user.email}
+          onBack={() => backOr(session ? buildAccountUrl() : buildFeedUrl())}
+          onLogin={openGenericAuth}
+        />
       ) : route.kind === 'workplace_profile' ? (
         publicWorkplaceLoading ? (
           <main className="page-container empty-state">
