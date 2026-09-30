@@ -30,6 +30,7 @@ export interface PublicHomeProps {
   onBusinessIntent: () => void
   onOpenSupport: () => void
   businessFirst?: boolean
+  businessOnly?: boolean
 }
 
 function BenefitIcon({ kind }: { kind: 'schedule' | 'money' | 'free' }) {
@@ -101,6 +102,7 @@ export function PublicHome({
   onBusinessIntent,
   onOpenSupport,
   businessFirst = false,
+  businessOnly = false,
 }: PublicHomeProps) {
   const businessSection = (
     <section className="public-home__business-cta" aria-labelledby="public-home-business-title">
@@ -147,7 +149,7 @@ export function PublicHome({
   )
 
   return (
-    <main className={`page-container public-home${businessFirst ? ' public-home--business-first' : ''}`}>
+    <main className={`page-container public-home${businessFirst ? ' public-home--business-first' : ''}${businessOnly ? ' public-home--business-only' : ''}`}>
       <section className="public-home__hero" aria-labelledby="public-home-title">
         <div className="public-home__hero-copy">
           {businessFirst ? (
@@ -160,7 +162,9 @@ export function PublicHome({
               </p>
               <div className="public-home__hero-actions">
                 <button type="button" className="primary-button" onClick={onBusinessIntent}>Đăng ca tìm người</button>
-                <button type="button" className="secondary-button" onClick={onWorkerCta}>Tôi đang tìm việc part-time</button>
+                {businessOnly ? null : (
+                  <button type="button" className="secondary-button" onClick={onWorkerCta}>Tôi đang tìm việc part-time</button>
+                )}
               </div>
             </>
           ) : (
@@ -196,77 +200,120 @@ export function PublicHome({
         </div>
       </section>
 
-      {businessFirst ? businessSection : null}
+      {businessFirst && !businessOnly ? businessSection : null}
 
-      {businessFirst ? <p className="public-home__worker-intro">Dành cho người tìm việc</p> : null}
-      <section className="public-home__benefits" aria-label="Lợi ích khi tìm ca part-time">
-        <div className="public-home__benefit">
-          <span className="public-home__benefit-icon"><BenefitIcon kind="schedule" /></span>
-          <span>Chủ động chọn ca</span>
-        </div>
-        <div className="public-home__benefit">
-          <span className="public-home__benefit-icon"><BenefitIcon kind="money" /></span>
-          <span>Biết trước tiền công</span>
-        </div>
-        <div className="public-home__benefit">
-          <span className="public-home__benefit-icon"><BenefitIcon kind="free" /></span>
-          <span>Nhận ca không mất phí</span>
-        </div>
-      </section>
-
-      <ShiftBrowseSection
-        sectionId="public-open-shifts"
-        items={items}
-        loading={loading}
-        errorMessage={errorMessage}
-        filter={filter}
-        copy={publicHomeBrowseCopy}
-        onFilterChange={onFilterChange}
-        onOpenShift={onOpenShift}
-        onOpenWorkplace={onOpenWorkplace}
-        onRetry={onRetry}
-        hideFiltersWhenEmpty
-        marketplaceEmptyExtra={(
-          <div className="public-home__empty-actions">
-            <a href="https://www.facebook.com/shifthue" target="_blank" rel="noopener noreferrer">Theo dõi ShiftHuế trên Facebook ↗</a>
+      {businessOnly ? (
+        <section className="public-home__business-flow" aria-labelledby="public-home-business-flow-title">
+          <div className="public-home__section-heading">
+            <p className="eyebrow">Một ca cụ thể, thông tin rõ ràng</p>
+            <h2 id="public-home-business-flow-title">Đăng ca rõ ràng. Theo dõi dễ dàng.</h2>
+            <p>
+              Chỉ cần đăng đúng ca đang thiếu người với giờ làm, công việc, địa điểm và tiền công rõ ràng.
+              Người đang rảnh tại Huế có thể xem và nhận ca phù hợp.
+            </p>
           </div>
-        )}
-      />
+          <div className="public-home__business-flow-steps">
+            <article>
+              <span>01</span>
+              <div>
+                <h3>Đăng ca cần thêm người</h3>
+                <p>Ghi rõ giờ làm, công việc, địa điểm, tiền công và số người cần.</p>
+              </div>
+            </article>
+            <article>
+              <span>02</span>
+              <div>
+                <h3>Người phù hợp có thể nhận</h3>
+                <p>Người đang rảnh tại Huế có thể xem thông tin và đăng ký nhận ca.</p>
+              </div>
+            </article>
+            <article>
+              <span>03</span>
+              <div>
+                <h3>Theo dõi và xác nhận</h3>
+                <p>Xem người đã nhận, xác nhận tham gia và theo dõi tình trạng của ca.</p>
+              </div>
+            </article>
+          </div>
+          <button type="button" className="primary-button public-home__business-flow-cta" onClick={onBusinessIntent}>
+            Đăng ca tìm người
+          </button>
+        </section>
+      ) : (
+        <>
+          {businessFirst ? <p className="public-home__worker-intro">Dành cho người tìm việc</p> : null}
+          <section className="public-home__benefits" aria-label="Lợi ích khi tìm ca part-time">
+            <div className="public-home__benefit">
+              <span className="public-home__benefit-icon"><BenefitIcon kind="schedule" /></span>
+              <span>Chủ động chọn ca</span>
+            </div>
+            <div className="public-home__benefit">
+              <span className="public-home__benefit-icon"><BenefitIcon kind="money" /></span>
+              <span>Biết trước tiền công</span>
+            </div>
+            <div className="public-home__benefit">
+              <span className="public-home__benefit-icon"><BenefitIcon kind="free" /></span>
+              <span>Nhận ca không mất phí</span>
+            </div>
+          </section>
 
-      <section className="public-home__how" aria-labelledby="public-home-how-title">
-        <div className="public-home__section-heading">
-          <h2 id="public-home-how-title">Làm part-time theo ca</h2>
-          <p>Không cần làm cố định cả tuần. Có thời gian rảnh thì chọn một ca phù hợp.</p>
-        </div>
-        <div className="public-home__steps">
-          <article className="public-home__step">
-            <span className="public-home__step-icon"><StepIcon kind="browse" /></span>
-            <h3>Xem ca đang cần người</h3>
-            <p>Biết trước giờ làm, việc cần làm và tiền công.</p>
-          </article>
-          <article className="public-home__step">
-            <span className="public-home__step-icon"><StepIcon kind="choose" /></span>
-            <h3>Nhận ca phù hợp</h3>
-            <p>Chọn ca đúng lúc bạn rảnh.</p>
-          </article>
-          <article className="public-home__step">
-            <span className="public-home__step-icon"><StepIcon kind="work" /></span>
-            <h3>Đi làm đúng hẹn</h3>
-            <p>Hoàn thành ca và nhận tiền công theo thỏa thuận.</p>
-          </article>
-        </div>
-      </section>
+          <ShiftBrowseSection
+            sectionId="public-open-shifts"
+            items={items}
+            loading={loading}
+            errorMessage={errorMessage}
+            filter={filter}
+            copy={publicHomeBrowseCopy}
+            onFilterChange={onFilterChange}
+            onOpenShift={onOpenShift}
+            onOpenWorkplace={onOpenWorkplace}
+            onRetry={onRetry}
+            hideFiltersWhenEmpty
+            marketplaceEmptyExtra={(
+              <div className="public-home__empty-actions">
+                <a href="https://www.facebook.com/shifthue" target="_blank" rel="noopener noreferrer">Theo dõi ShiftHuế trên Facebook ↗</a>
+              </div>
+            )}
+          />
 
-      {!businessFirst ? businessSection : null}
+          <section className="public-home__how" aria-labelledby="public-home-how-title">
+            <div className="public-home__section-heading">
+              <h2 id="public-home-how-title">Làm part-time theo ca</h2>
+              <p>Không cần làm cố định cả tuần. Có thời gian rảnh thì chọn một ca phù hợp.</p>
+            </div>
+            <div className="public-home__steps">
+              <article className="public-home__step">
+                <span className="public-home__step-icon"><StepIcon kind="browse" /></span>
+                <h3>Xem ca đang cần người</h3>
+                <p>Biết trước giờ làm, việc cần làm và tiền công.</p>
+              </article>
+              <article className="public-home__step">
+                <span className="public-home__step-icon"><StepIcon kind="choose" /></span>
+                <h3>Nhận ca phù hợp</h3>
+                <p>Chọn ca đúng lúc bạn rảnh.</p>
+              </article>
+              <article className="public-home__step">
+                <span className="public-home__step-icon"><StepIcon kind="work" /></span>
+                <h3>Đi làm đúng hẹn</h3>
+                <p>Hoàn thành ca và nhận tiền công theo thỏa thuận.</p>
+              </article>
+            </div>
+          </section>
+
+          {!businessFirst ? businessSection : null}
+        </>
+      )}
 
       <footer className="public-home__footer">ShiftHuế — Việc part-time theo ca ở Huế</footer>
-      <button type="button" className="public-home__support-float" onClick={onOpenSupport}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.4A7.5 7.5 0 1 1 20 11.5Z" />
-          <path d="M9 11.5h7" />
-        </svg>
-        <span>Góp ý &amp; liên hệ</span>
-      </button>
+      {businessOnly ? null : (
+        <button type="button" className="public-home__support-float" onClick={onOpenSupport}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.4A7.5 7.5 0 1 1 20 11.5Z" />
+            <path d="M9 11.5h7" />
+          </svg>
+          <span>Góp ý &amp; liên hệ</span>
+        </button>
+      )}
     </main>
   )
 }

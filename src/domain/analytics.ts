@@ -12,15 +12,25 @@ export type AnalyticsEventName =
 
 export type HomeAnalyticsAudience = 'unknown' | 'anonymous' | 'authenticated'
 
-export function isBusinessValidationVisit(href: string): boolean {
+const BUSINESS_VALIDATION_CREATIVES = ['staff_absent', 'peak_hours']
+
+function isBusinessValidationCampaign(href: string, campaigns: string[]): boolean {
   try {
     const url = new URL(href)
     return url.searchParams.get('utm_source') === 'meta'
-      && url.searchParams.get('utm_campaign') === 'business_validation_v1'
-      && ['staff_absent', 'peak_hours'].includes(url.searchParams.get('utm_content') ?? '')
+      && campaigns.includes(url.searchParams.get('utm_campaign') ?? '')
+      && BUSINESS_VALIDATION_CREATIVES.includes(url.searchParams.get('utm_content') ?? '')
   } catch {
     return false
   }
+}
+
+export function isBusinessValidationVisit(href: string): boolean {
+  return isBusinessValidationCampaign(href, ['business_validation_v1', 'business_validation_v2'])
+}
+
+export function isBusinessValidationRound2Visit(href: string): boolean {
+  return isBusinessValidationCampaign(href, ['business_validation_v2'])
 }
 
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000

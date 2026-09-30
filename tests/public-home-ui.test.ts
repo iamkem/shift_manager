@@ -31,11 +31,16 @@ test('worker feed delegates reusable shift browsing to one shared component', ()
   assert.doesNotMatch(shiftFeed, /<ShiftCard/)
 })
 
-test('Business Ads show a Business-first hero while ordinary visitors retain the Worker home', () => {
+test('Business Ads show a Business-first hero while Round 2 gets a Business-only landing', () => {
   assert.match(appSource, /businessFirst=\{isBusinessValidationVisit\(window\.location\.href\)\}/)
+  assert.match(appSource, /businessOnly=\{isBusinessValidationRound2Visit\(window\.location\.href\)\}/)
   assert.match(publicHomeSource, /businessFirst \? \(/)
   assert.match(publicHomeSource, /<h1 id="public-home-title">Thiếu người cho một ca\?<\/h1>/)
-  assert.match(publicHomeSource, /Tôi đang tìm việc part-time/)
+  assert.match(publicHomeSource, /businessOnly \? null : \(/)
+  assert.match(publicHomeSource, /businessFirst && !businessOnly \? businessSection : null/)
+  assert.match(publicHomeSource, /Đăng ca rõ ràng\. Theo dõi dễ dàng\./)
+  assert.match(publicHomeSource, /Đăng ca cần thêm người/)
+  assert.match(publicHomeSource, /businessOnly \? null : \(\s*<button type="button" className="public-home__support-float"/)
   assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
   assert.match(publicHomeSource, /onClick=\{onBusinessIntent\}>Đăng ca tìm người/)
 })
@@ -108,7 +113,7 @@ test('shift detail fallback visual and workplace card keep enough identity prese
 })
 
 test('ordinary Home retains the Worker-first order and Ads Home moves Business immediately after Hero', () => {
-  const heroEnd = publicHomeSource.indexOf('      {businessFirst ? businessSection : null}')
+  const heroEnd = publicHomeSource.indexOf('      {businessFirst && !businessOnly ? businessSection : null}')
   const benefits = publicHomeSource.indexOf('<section className="public-home__benefits"')
   const browse = publicHomeSource.indexOf('<ShiftBrowseSection')
   const how = publicHomeSource.indexOf('Làm part-time theo ca')
