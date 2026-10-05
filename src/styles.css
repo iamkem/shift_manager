@@ -6080,57 +6080,140 @@ input:focus-visible {
 }
 
 .business-verification-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 22px;
+  overflow: hidden;
   margin-top: 20px;
-  padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
 }
 
-.business-verification-panel__main {
+.business-verification-panel__header {
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+
+.business-verification-panel__header h2 {
+  margin: 5px 0 7px;
+  font-size: 1.32rem;
+  letter-spacing: -0.035em;
+}
+
+.business-verification-panel__header p:last-child {
+  max-width: 720px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.business-verification-panel__list {
+  display: grid;
+}
+
+.business-verification-panel__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 156px;
+  align-items: center;
+  gap: 18px;
+  min-height: 92px;
+  padding: 17px 22px;
+  border-top: 1px solid var(--line);
+}
+
+.business-verification-panel__item:first-child {
+  border-top: 0;
+}
+
+.business-verification-panel__item-copy {
   min-width: 0;
 }
 
-.business-verification-panel__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.business-verification-panel__title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.business-verification-panel__title-row h2 {
+.business-verification-panel__item-copy h3 {
   margin: 0;
-  font-size: 1.25rem;
-  letter-spacing: -0.03em;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
 }
 
-.business-verification-panel__main > p:last-of-type {
-  margin: 6px 0 0;
+.business-verification-panel__item-copy > p {
+  margin: 5px 0 0;
   color: var(--muted);
-  line-height: 1.55;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.business-verification-panel__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: #59655f;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.business-verification-panel__status > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #8b9690;
+}
+
+.business-verification-panel__status--verified {
+  border-color: #cfe0d3;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.business-verification-panel__status--verified > span {
+  background: var(--green);
+}
+
+.business-verification-panel__status--pending {
+  border-color: #e8dcc3;
+  background: var(--warm);
+  color: #715d37;
+}
+
+.business-verification-panel__status--pending > span {
+  background: #a87a27;
+}
+
+.business-verification-panel__status--attention {
+  border-color: #ead8bb;
+  background: #fff8ec;
+  color: #755f3f;
+}
+
+.business-verification-panel__status--attention > span {
+  background: #b07a2e;
+}
+
+.business-verification-panel__item-action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.business-verification-panel__item-action button {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 14px;
 }
 
 .business-verification-panel__note,
 .business-verification-request-note {
   display: grid;
   gap: 5px;
-  margin-top: 14px;
-  padding: 13px 15px;
+  margin-top: 12px;
+  padding: 11px 13px;
   border: 1px solid #ead8bb;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff8ec;
 }
 
@@ -6488,18 +6571,31 @@ input:focus-visible {
 }
 
 @media (max-width: 720px) {
-  .business-verification-panel,
   .business-verification-submit-row,
   .verification-evidence-item {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .business-verification-panel__actions {
-    width: 100%;
+  .business-verification-panel__header {
+    padding: 18px 16px 16px;
   }
 
-  .business-verification-panel__actions button,
+  .business-verification-panel__item {
+    grid-template-columns: 1fr;
+    gap: 11px;
+    padding: 16px;
+  }
+
+  .business-verification-panel__status {
+    justify-self: start;
+  }
+
+  .business-verification-panel__item-action {
+    justify-content: stretch;
+  }
+
+  .business-verification-panel__item-action button,
   .business-verification-submit-row .primary-button {
     width: 100%;
   }

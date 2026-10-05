@@ -13,6 +13,15 @@ interface BusinessVerificationPanelProps {
   onVerifyPhone: () => void
 }
 
+function getWorkplaceStatusTone(
+  status: BusinessVerificationStatus,
+): 'neutral' | 'pending' | 'attention' | 'verified' {
+  if (status === 'verified') return 'verified'
+  if (status === 'pending' || status === 'under_review') return 'pending'
+  if (status === 'needs_info' || status === 'rejected' || status === 'revoked') return 'attention'
+  return 'neutral'
+}
+
 export function BusinessVerificationPanel({
   status,
   isOwner,
@@ -28,50 +37,83 @@ export function BusinessVerificationPanel({
 
   const presentation = getBusinessVerificationStatusPresentation(status)
   const action = getBusinessVerificationPrimaryAction(status)
+  const workplaceTone = getWorkplaceStatusTone(status)
 
   return (
-    <section className={`business-verification-panel business-verification-panel--${status}`}>
-      <div className="business-verification-panel__main">
-        <p className="section-kicker">Tăng độ tin cậy</p>
-        <div className="business-verification-panel__title-row">
-          <h2>
-            {!phoneVerified && workplaceVerified
-              ? 'Xác thực số điện thoại'
-              : presentation.label}
-          </h2>
+    <section className="business-verification-panel" aria-labelledby="business-trust-heading">
+      <header className="business-verification-panel__header">
+        <div>
+          <p className="section-kicker">Tăng độ tin cậy</p>
+          <h2 id="business-trust-heading">Hoàn thiện hồ sơ nơi làm việc</h2>
+          <p>
+            Hai bước dưới đây giúp người tìm ca yên tâm hơn. Bạn vẫn có thể đăng ca khi chưa hoàn tất.
+          </p>
+        </div>
+      </header>
+
+      <div className="business-verification-panel__list">
+        <div className="business-verification-panel__item">
+          <div className="business-verification-panel__item-copy">
+            <h3>Số điện thoại</h3>
+            <p>
+              {phoneVerified
+                ? 'Số điện thoại tài khoản đã được xác thực.'
+                : 'Xác thực số điện thoại để tăng độ tin cậy cho tài khoản.'}
+            </p>
+          </div>
+
+          <span
+            className={
+              phoneVerified
+                ? 'business-verification-panel__status business-verification-panel__status--verified'
+                : 'business-verification-panel__status business-verification-panel__status--neutral'
+            }
+          >
+            <span aria-hidden="true" />
+            {phoneVerified ? 'Đã xác thực' : 'Chưa xác thực'}
+          </span>
+
+          <div className="business-verification-panel__item-action">
+            {!phoneVerified ? (
+              <button className="secondary-button" type="button" onClick={onVerifyPhone}>
+                Xác thực
+              </button>
+            ) : null}
+          </div>
         </div>
 
-        {!phoneVerified ? (
-          <p>
-            Số điện thoại chưa xác thực. Bạn vẫn có thể đăng ca; xác thực số điện thoại giúp hoàn thiện độ tin cậy của tài khoản.
-          </p>
-        ) : !workplaceVerified ? (
-          <p>Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này.</p>
-        ) : null}
+        <div className="business-verification-panel__item">
+          <div className="business-verification-panel__item-copy">
+            <h3>Nơi làm việc</h3>
+            <p>
+              {status === 'draft'
+                ? 'Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này.'
+                : presentation.description}
+            </p>
 
-        {!workplaceVerified ? (
-          <small>{presentation.description}</small>
-        ) : null}
-
-        {decisionNote && (status === 'needs_info' || status === 'rejected') ? (
-          <div className="business-verification-panel__note">
-            <strong>ShiftHuế cần bạn xem lại</strong>
-            <span>{decisionNote}</span>
+            {decisionNote && (status === 'needs_info' || status === 'rejected') ? (
+              <div className="business-verification-panel__note">
+                <strong>ShiftHuế cần bạn xem lại</strong>
+                <span>{decisionNote}</span>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-      </div>
 
-      <div className="business-verification-panel__actions">
-        {!phoneVerified ? (
-          <button className="secondary-button" type="button" onClick={onVerifyPhone}>
-            Xác thực số điện thoại
-          </button>
-        ) : null}
-        {action ? (
-          <button className="primary-button" type="button" onClick={onOpenVerification}>
-            {action}
-          </button>
-        ) : null}
+          <span
+            className={`business-verification-panel__status business-verification-panel__status--${workplaceTone}`}
+          >
+            <span aria-hidden="true" />
+            {presentation.label}
+          </span>
+
+          <div className="business-verification-panel__item-action">
+            {action ? (
+              <button className="primary-button" type="button" onClick={onOpenVerification}>
+                {action}
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
     </section>
   )
