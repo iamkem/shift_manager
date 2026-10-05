@@ -60,7 +60,7 @@ export function BusinessCreateModal({
       >
         <button className="icon-button business-form-modal__close" type="button" onClick={onClose} disabled={isSubmitting} aria-label="Đóng">×</button>
         <h2 id="business-create-title">Tạo nơi làm việc</h2>
-        <p className="business-form-modal__intro">Bạn có thể đăng ca ngay. Xác minh nơi làm việc sẽ giúp tăng độ tin cậy với người tìm ca.</p>
+        <p className="business-form-modal__intro">Điền thông tin cơ bản để bắt đầu. Tạo xong, bạn sẽ tiếp tục sang bước đăng ca; chưa cần xác minh nơi làm việc ngay.</p>
 
         <form className="business-form-modal__form" onSubmit={handleSubmit}>
           <label>

@@ -6,9 +6,17 @@ const migrationPath = new URL(
   '../supabase/migrations/20260909103000_phone_verification_gate.sql',
   import.meta.url,
 )
+const activationMigrationPath = new URL(
+  '../supabase/migrations/20261005090000_business_activation_flow.sql',
+  import.meta.url,
+)
 
 function migrationSql() {
   return readFileSync(migrationPath, 'utf8')
+}
+
+function activationMigrationSql() {
+  return readFileSync(activationMigrationPath, 'utf8')
 }
 
 test('phone gate migration defines an internal verified-phone helper', () => {
@@ -21,15 +29,10 @@ test('phone gate migration defines an internal verified-phone helper', () => {
   )
 })
 
-test('phone gate migration protects all three marketplace obligation RPCs', () => {
+test('phone gates remain on marketplace commitments while workplace creation is deferred', () => {
   const sql = migrationSql()
-  const protectedFunctions = [
-    'book_shift',
-    'create_business',
-    'accept_business_invite',
-  ]
 
-  for (const functionName of protectedFunctions) {
+  for (const functionName of ['book_shift', 'accept_business_invite']) {
     const start = sql.indexOf(`create or replace function public.${functionName}`)
     assert.notEqual(start, -1, `${functionName} must be replaced in the migration`)
     const nextFunction = sql.indexOf('create or replace function public.', start + 1)
@@ -40,6 +43,13 @@ test('phone gate migration protects all three marketplace obligation RPCs', () =
       `${functionName} must call require_verified_phone`,
     )
   }
+
+  const activationSql = activationMigrationSql()
+  const createStart = activationSql.indexOf('create or replace function public.create_business')
+  assert.notEqual(createStart, -1)
+  const createEnd = activationSql.indexOf('revoke all on function public.create_business', createStart)
+  const createBody = activationSql.slice(createStart, createEnd)
+  assert.doesNotMatch(createBody, /perform public\.require_verified_phone\(\);/i)
 })
 
 test('book shift replacement preserves self-business booking protection', () => {

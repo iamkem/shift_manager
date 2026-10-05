@@ -153,7 +153,10 @@ import {
 import { buildAccountActivitySummary, type AccountSummary } from './domain/account.ts'
 import {
   getBookingCtaAnalyticsEvent,
+  getBusinessCreateStartedAnalyticsEvent,
   getBusinessCreatedAnalyticsEvent,
+  getBusinessOnboardingViewedAnalyticsEvent,
+  getBusinessShiftEditorViewedAnalyticsEvent,
   getBusinessShiftPublishedAnalyticsEvent,
   getPublicHomeBusinessCtaAnalyticsEvent,
   getPublicHomeWorkerCtaAnalyticsEvent,
@@ -480,6 +483,7 @@ function AdminVerificationArea({
 export function App() {
   const {
     pathname,
+    search,
     route,
     historyOverlay,
     popSequence,
@@ -491,10 +495,12 @@ export function App() {
   } = useAppNavigation()
   const activeTopbarSection = getActiveTopbarSection(route)
   const analyticsRouteKeyRef = useRef<string | null>(null)
+  const businessActivationAnalyticsKeyRef = useRef<string | null>(null)
   const publicWorkplaceBusinessIdRef = useRef<string | null>(null)
   const notificationUserIdRef = useRef<string | null>(null)
   const accountSummaryUserIdRef = useRef<string | null>(null)
   const workerProfileUserIdRef = useRef<string | null>(null)
+  const businessCreateContinuationRef = useRef<'dashboard' | 'create_shift'>('dashboard')
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
   const [publicWorkplace, setPublicWorkplace] = useState<WorkplaceProfileData | null>(null)
   const [publicWorkplaceShifts, setPublicWorkplaceShifts] = useState<ShiftFeedItem[]>([])
@@ -542,6 +548,7 @@ export function App() {
   const [attendanceError, setAttendanceError] = useState<string | null>(null)
   const [businessMemberships, setBusinessMemberships] = useState<BusinessMembership[]>([])
   const [businessMembershipsLoading, setBusinessMembershipsLoading] = useState(false)
+  const [businessMembershipsResolvedUserId, setBusinessMembershipsResolvedUserId] = useState<string | null>(null)
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null)
   const [businessShifts, setBusinessShifts] = useState<BusinessShiftSummary[]>([])
   const [businessShiftsBusinessId, setBusinessShiftsBusinessId] = useState<string | null>(null)
@@ -632,6 +639,7 @@ export function App() {
     if (overlay === 'auth') setAuthOpen(false)
     if (overlay === 'phone-verification') setPhoneGateAction(null)
     if (overlay === 'business-create') {
+      businessCreateContinuationRef.current = 'dashboard'
       setBusinessCreateOpen(false)
       setBusinessCreateError(null)
     }
@@ -823,7 +831,8 @@ export function App() {
     }
   }, [])
 
-  const refreshBusinessMemberships = useCallback(async () => {
+  const refreshBusinessMemberships = useCallback(async (requestUserId?: string) => {
+    if (requestUserId) setBusinessMembershipsResolvedUserId(null)
     setBusinessMembershipsLoading(true)
     try {
       const memberships = await fetchMyBusinesses()
@@ -841,6 +850,7 @@ export function App() {
       setSelectedBusinessId(null)
       return []
     } finally {
+      if (requestUserId) setBusinessMembershipsResolvedUserId(requestUserId)
       setBusinessMembershipsLoading(false)
     }
   }, [])
@@ -1194,6 +1204,7 @@ export function App() {
       setPhoneGateAction(null)
       setMyBookings([])
       setBusinessMemberships([])
+      setBusinessMembershipsResolvedUserId(null)
       setSelectedBusinessId(null)
       setBusinessShifts([])
       setBusinessShiftsBusinessId(null)
@@ -1208,7 +1219,7 @@ export function App() {
 
     void Promise.all([
       refreshMyBookings(),
-      refreshBusinessMemberships(),
+      refreshBusinessMemberships(session.user.id),
       refreshIncomingBusinessInvites(),
     ])
   }, [refreshBusinessMemberships, refreshIncomingBusinessInvites, refreshMyBookings, session])
@@ -1242,6 +1253,8 @@ export function App() {
     || route.kind === 'business_shift_edit'
     ? route.tab
     : 'active'
+  const businessCreateShiftIntent =
+    new URLSearchParams(search).get('intent') === 'create_shift'
 
   const operatorMemberships = useMemo(
     () => filterBusinessOperatorMemberships(businessMemberships),
@@ -1287,14 +1300,38 @@ export function App() {
   }, [routeBusinessId, selectedBusinessId, selectedBusinessMembership])
 
   useEffect(() => {
-    if (!session || businessMembershipsLoading) return
+    if (
+      !session
+      || businessMembershipsLoading
+      || businessMembershipsResolvedUserId !== session.user.id
+    ) return
 
     if (route.kind === 'business_entry' && operatorMemberships.length > 0) {
       const preferredBusinessId = selectedBusinessId
         && operatorMemberships.some((membership) => membership.business.id === selectedBusinessId)
         ? selectedBusinessId
         : operatorMemberships[0].business.id
-      replace(buildBusinessDashboardUrl(preferredBusinessId))
+
+      if (businessCreateShiftIntent) {
+        replace('/business')
+        void requestPhoneGatedAction({
+          kind: 'open_business_shift_new',
+          businessId: preferredBusinessId,
+        })
+      } else {
+        replace(buildBusinessDashboardUrl(preferredBusinessId))
+      }
+      return
+    }
+
+    if (
+      route.kind === 'business_entry'
+      && operatorMemberships.length === 0
+      && businessCreateShiftIntent
+      && !businessCreateOpen
+    ) {
+      openBusinessCreate('public_intent')
+      replace('/business')
       return
     }
 
@@ -1307,12 +1344,48 @@ export function App() {
       replace(buildBusinessShiftNewUrl(currentBusinessId))
     }
   }, [
+    businessCreateOpen,
+    businessCreateShiftIntent,
     businessMembershipsLoading,
+    businessMembershipsResolvedUserId,
     currentBusinessId,
     operatorMemberships,
     replace,
     route,
     selectedBusinessId,
+    session,
+  ])
+
+  useEffect(() => {
+    let key: string | null = null
+    let event:
+      | ReturnType<typeof getBusinessOnboardingViewedAnalyticsEvent>
+      | ReturnType<typeof getBusinessShiftEditorViewedAnalyticsEvent>
+      | null = null
+
+    if (
+      session
+      && !businessMembershipsLoading
+      && businessMembershipsResolvedUserId === session.user.id
+      && route.kind === 'business_entry'
+      && operatorMemberships.length === 0
+    ) {
+      key = 'business:onboarding'
+      event = getBusinessOnboardingViewedAnalyticsEvent()
+    } else if (session && route.kind === 'business_shift_new' && currentBusinessId) {
+      key = `business:shift-new:${currentBusinessId}`
+      event = getBusinessShiftEditorViewedAnalyticsEvent()
+    }
+
+    if (key === businessActivationAnalyticsKeyRef.current) return
+    businessActivationAnalyticsKeyRef.current = key
+    if (event) trackAnalyticsEventBestEffort(event)
+  }, [
+    businessMembershipsLoading,
+    businessMembershipsResolvedUserId,
+    currentBusinessId,
+    operatorMemberships.length,
+    route.kind,
     session,
   ])
 
@@ -1478,9 +1551,11 @@ export function App() {
       return
     }
 
-    if (action.kind === 'create_business') {
-      setBusinessCreateError(null)
-      setBusinessCreateOpen(true)
+    if (action.kind === 'open_business_shift_new') {
+      setSelectedBusinessId(action.businessId)
+      setBusinessShiftEditorError(null)
+      setBusinessShiftPublishIssue(null)
+      navigateAfterOverlay('push', buildBusinessShiftNewUrl(action.businessId, businessRouteTab))
       return
     }
 
@@ -1523,6 +1598,13 @@ export function App() {
     if (!session) openBusinessAuth()
   }
 
+  function openBusinessCreate(source: 'generic' | 'public_intent') {
+    businessCreateContinuationRef.current = source === 'public_intent' ? 'create_shift' : 'dashboard'
+    trackAnalyticsEventBestEffort(getBusinessCreateStartedAnalyticsEvent())
+    setBusinessCreateError(null)
+    setBusinessCreateOpen(true)
+  }
+
   function handlePublicWorkerCta() {
     trackAnalyticsEventBestEffort(getPublicHomeWorkerCtaAnalyticsEvent())
     const section = document.getElementById('public-open-shifts')
@@ -1535,7 +1617,8 @@ export function App() {
 
   function handlePublicBusinessIntent() {
     trackAnalyticsEventBestEffort(getPublicHomeBusinessCtaAnalyticsEvent())
-    handleBusinessIntent()
+    navigate('/business?intent=create_shift')
+    if (!session) openBusinessAuth()
   }
 
   async function requestPhoneGatedAction(action: PhoneGatedAction) {
@@ -1544,6 +1627,8 @@ export function App() {
         const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
         if (item) setPendingBooking(item)
         setAuthContext('book_shift')
+      } else if (action.kind === 'open_business_shift_new') {
+        setAuthContext('business')
       } else {
         setAuthContext('generic')
       }
@@ -2149,6 +2234,7 @@ export function App() {
   async function handleCreateBusiness(values: BusinessCreateValues) {
     setBusinessCreateSubmitting(true)
     setBusinessCreateError(null)
+    const continueToShift = businessCreateContinuationRef.current === 'create_shift'
 
     try {
       const businessId = await createBusiness(values)
@@ -2161,15 +2247,15 @@ export function App() {
       setBusinessShifts([])
       setBusinessShiftsBusinessId(null)
       setBusinessCreateOpen(false)
-      navigateAfterOverlay('replace', buildBusinessDashboardUrl(businessId))
-    } catch (error) {
-      if (isPhoneVerificationRequiredError(error)) {
-        setBusinessCreateError(null)
-        setBusinessCreateOpen(false)
-        setPhoneGateAction({ kind: 'create_business' })
+      businessCreateContinuationRef.current = 'dashboard'
+
+      if (continueToShift) {
+        void requestPhoneGatedAction({ kind: 'open_business_shift_new', businessId })
       } else {
-        setBusinessCreateError(getBusinessOnboardingErrorMessage(error))
+        navigateAfterOverlay('replace', buildBusinessDashboardUrl(businessId))
       }
+    } catch (error) {
+      setBusinessCreateError(getBusinessOnboardingErrorMessage(error))
     } finally {
       setBusinessCreateSubmitting(false)
     }
@@ -2853,7 +2939,9 @@ export function App() {
             <p>Tạo ca, quản lý người làm và theo dõi các ca đã đăng.</p>
             <button className="primary-button" type="button" onClick={openBusinessAuth}>Đăng nhập</button>
           </main>
-        ) : businessMembershipsLoading || incomingBusinessInvitesLoading ? (
+        ) : businessMembershipsLoading
+          || businessMembershipsResolvedUserId !== session.user.id
+          || incomingBusinessInvitesLoading ? (
           <main className="page-container empty-state">
             <p className="eyebrow">Nơi làm việc</p>
             <h1>Đang tải nơi làm việc…</h1>
@@ -2871,9 +2959,7 @@ export function App() {
             incomingInvites={incomingBusinessInvites}
             acceptingInviteId={acceptingBusinessInviteId}
             inviteErrorMessage={incomingBusinessInvitesError}
-            onCreateBusiness={() => {
-              void requestPhoneGatedAction({ kind: 'create_business' })
-            }}
+            onCreateBusiness={() => openBusinessCreate('generic')}
             onAcceptInvite={(invite) => void handleAcceptBusinessInvite(invite)}
           />
         ) : (
@@ -2975,9 +3061,10 @@ export function App() {
             }}
             onCreateShift={() => {
               if (!currentBusinessId) return
-              setBusinessShiftEditorError(null)
-              setBusinessShiftPublishIssue(null)
-              navigate(buildBusinessShiftNewUrl(currentBusinessId, businessRouteTab))
+              void requestPhoneGatedAction({
+                kind: 'open_business_shift_new',
+                businessId: currentBusinessId,
+              })
             }}
             onEditWorkplace={() => {
               if (currentBusinessId) navigate(buildBusinessWorkplaceProfileEditUrl(currentBusinessId, businessRouteTab))

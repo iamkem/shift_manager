@@ -21,7 +21,7 @@ function getAuthPresentation(context: AuthPresentationContext, mode: AuthMode) {
   if (context === 'business') {
     return {
       heading: mode === 'login' ? 'Đăng nhập để đăng ca' : 'Đăng ký để đăng ca',
-      body: 'Tài khoản này cũng có thể dùng để tìm và nhận ca.',
+      body: 'Đăng nhập xong, bạn sẽ tiếp tục đúng bước đăng ca. Nếu chưa có nơi làm việc, ShiftHuế sẽ hướng dẫn tạo trước.',
     }
   }
 

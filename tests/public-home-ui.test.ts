@@ -142,8 +142,8 @@ test('anonymous root waits for auth readiness then renders Public Home instead o
   assert.match(appSource, /<ShiftFeed/)
 })
 
-test('business intent keeps the business route while opening contextual auth', () => {
-  assert.match(appSource, /navigate\('\/business'\)/)
+test('business intent preserves create-shift intent while opening contextual auth', () => {
+  assert.match(appSource, /navigate\('\/business\?intent=create_shift'\)/)
   assert.match(appSource, /setAuthContext\('business'\)/)
   assert.match(appSource, /setAuthOpen\(true\)/)
   assert.match(authModalSource, /business/)

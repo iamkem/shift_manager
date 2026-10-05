@@ -7,7 +7,10 @@ export type AnalyticsEventName =
   | 'public_home_business_cta_clicked'
   | 'workplace_profile_viewed'
   | 'auth_signed_in'
+  | 'business_onboarding_viewed'
+  | 'business_create_started'
   | 'business_created'
+  | 'business_shift_editor_viewed'
   | 'business_shift_published'
 
 export type HomeAnalyticsAudience = 'unknown' | 'anonymous' | 'authenticated'
@@ -81,9 +84,27 @@ export function getPublicHomeBusinessCtaAnalyticsEvent() {
   }
 }
 
+export function getBusinessOnboardingViewedAnalyticsEvent() {
+  return {
+    eventName: 'business_onboarding_viewed' as const,
+  }
+}
+
+export function getBusinessCreateStartedAnalyticsEvent() {
+  return {
+    eventName: 'business_create_started' as const,
+  }
+}
+
 export function getBusinessCreatedAnalyticsEvent() {
   return {
     eventName: 'business_created' as const,
+  }
+}
+
+export function getBusinessShiftEditorViewedAnalyticsEvent() {
+  return {
+    eventName: 'business_shift_editor_viewed' as const,
   }
 }
 

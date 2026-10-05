@@ -64,7 +64,7 @@ test('phone verification step copy reflects the gated action', () => {
 
 test('phone-gated actions expose concise Vietnamese labels', () => {
   assert.equal(getPhoneRequiredActionLabel({ kind: 'book_shift', shiftId: 's1' }), 'đặt ca')
-  assert.equal(getPhoneRequiredActionLabel({ kind: 'create_business' }), 'tạo nơi làm việc')
+  assert.equal(getPhoneRequiredActionLabel({ kind: 'open_business_shift_new', businessId: 'b1' }), 'đăng ca')
   assert.equal(
     getPhoneRequiredActionLabel({ kind: 'open_business_verification', businessId: 'b1' }),
     'xác minh nơi làm việc',
