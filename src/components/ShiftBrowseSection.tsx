@@ -122,6 +122,7 @@ export function ShiftBrowseSection({
                 shift={item.shift}
                 business={item.business}
                 remainingSlots={item.remainingSlots}
+                isManagedByCurrentUser={item.isManagedByCurrentUser}
                 onOpen={() => onOpenShift(item)}
                 onOpenWorkplace={onOpenWorkplace ? () => onOpenWorkplace(item) : undefined}
               />

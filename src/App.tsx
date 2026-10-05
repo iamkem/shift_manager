@@ -3594,6 +3594,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
     bookings,
     workerId,
     remainingSlots,
+    isManagedByCurrentUser: Boolean(item.isManagedByCurrentUser),
   })
 
   const actionLabel = canConfirmAttendance
@@ -3602,9 +3603,11 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
       ? 'Bạn đã đặt ca này'
       : bookingGuard.allowed
       ? 'Đặt ca này'
-      : bookingGuard.reason === 'shift_full'
-        ? 'Ca đã đủ người'
-        : 'Ca không còn nhận đặt'
+      : bookingGuard.reason === 'self_business'
+        ? 'Ca của nơi làm việc bạn'
+        : bookingGuard.reason === 'shift_full'
+          ? 'Ca đã đủ người'
+          : 'Ca không còn nhận đặt'
   const detailVisualPath = shift.imagePath ?? business.coverPath ?? business.avatarPath
   const detailVisualUrl = getMarketplaceMediaPublicUrl(detailVisualPath)
   const isUnverifiedWorkplace = business.trustPresentation === 'unverified'
@@ -3719,7 +3722,11 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
             <strong>{formatVnd(shift.payAmountVnd)}</strong>
             <span>/ ca</span>
           </div>
-          <p className="booking-panel__payment">Nơi làm việc trả tiền công trực tiếp sau ca.</p>
+          <p className="booking-panel__payment">
+            {item.isManagedByCurrentUser
+              ? 'Bạn đang quản lý nơi làm việc đăng ca này nên không thể tự đặt ca.'
+              : 'Nơi làm việc trả tiền công trực tiếp sau ca.'}
+          </p>
           <div className="booking-panel__divider" />
           <div className="booking-panel__row">
             <span>{formatShiftDate(shift.startsAt)}</span>

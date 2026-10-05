@@ -14,11 +14,19 @@ interface ShiftCardProps {
   shift: Shift
   business: Business
   remainingSlots: number
+  isManagedByCurrentUser?: boolean
   onOpen: () => void
   onOpenWorkplace?: () => void
 }
 
-export function ShiftCard({ shift, business, remainingSlots, onOpen, onOpenWorkplace }: ShiftCardProps) {
+export function ShiftCard({
+  shift,
+  business,
+  remainingSlots,
+  isManagedByCurrentUser = false,
+  onOpen,
+  onOpenWorkplace,
+}: ShiftCardProps) {
   const visualPath = shift.imagePath ?? business.coverPath ?? business.avatarPath
   const visualUrl = getMarketplaceMediaPublicUrl(visualPath)
   const visualAlt = shift.imagePath
@@ -48,7 +56,12 @@ export function ShiftCard({ shift, business, remainingSlots, onOpen, onOpenWorkp
 
         <button className="shift-card__button shift-card__open-button" type="button" onClick={onOpen}>
           <div className="shift-card__topline">
-            <span className="shift-card__type">{jobTypeLabels[shift.jobType]}</span>
+            <div className="shift-card__labels">
+              <span className="shift-card__type">{jobTypeLabels[shift.jobType]}</span>
+              {isManagedByCurrentUser ? (
+                <span className="shift-card__own">Ca của nơi làm việc bạn</span>
+              ) : null}
+            </div>
             <span className="shift-card__slots">Còn {remainingSlots} chỗ</span>
           </div>
 

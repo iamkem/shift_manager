@@ -5,6 +5,7 @@ export type BookingGuardReason =
   | 'shift_full'
   | 'shift_started'
   | 'shift_unavailable'
+  | 'self_business'
 
 export type BookingGuard =
   | { allowed: true }
@@ -31,6 +32,7 @@ interface GetBookingGuardInput {
   bookings: ShiftBooking[]
   workerId: string
   remainingSlots?: number
+  isManagedByCurrentUser?: boolean
   now?: Date
 }
 
@@ -39,6 +41,7 @@ export function getBookingGuard({
   bookings,
   workerId,
   remainingSlots,
+  isManagedByCurrentUser = false,
   now = new Date(),
 }: GetBookingGuardInput): BookingGuard {
   if (shift.status !== 'open') {
@@ -47,6 +50,10 @@ export function getBookingGuard({
 
   if (now.getTime() >= new Date(shift.startsAt).getTime()) {
     return { allowed: false, reason: 'shift_started' }
+  }
+
+  if (isManagedByCurrentUser) {
+    return { allowed: false, reason: 'self_business' }
   }
 
   const existingBooking = bookings.some(

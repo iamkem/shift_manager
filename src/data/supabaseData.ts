@@ -34,6 +34,7 @@ export interface OpenShiftRow {
   business_avatar_path?: string | null
   business_cover_path?: string | null
   business_marketplace_status?: WorkplaceMarketplaceStatus | null
+  is_managed_by_current_user?: boolean | null
   remaining_slots: number
 }
 
@@ -59,6 +60,7 @@ export interface ShiftFeedItem {
   shift: Shift
   business: Business
   remainingSlots: number
+  isManagedByCurrentUser?: boolean
 }
 
 export interface MyBookingItem extends ShiftFeedItem {
@@ -106,6 +108,7 @@ export function mapOpenShiftRow(row: OpenShiftRow): ShiftFeedItem {
       coverPath: row.business_cover_path ?? undefined,
     },
     remainingSlots: Math.max(row.remaining_slots, 0),
+    isManagedByCurrentUser: Boolean(row.is_managed_by_current_user),
   }
 }
 

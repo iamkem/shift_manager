@@ -50,6 +50,18 @@ test('worker can book an open future shift with an available slot', () => {
   assert.deepEqual(result, { allowed: true })
 })
 
+test('worker can see but cannot book a shift from a workplace they manage', () => {
+  const result = getBookingGuard({
+    shift: futureShift,
+    bookings: [],
+    workerId: 'worker-1',
+    isManagedByCurrentUser: true,
+    now: new Date('2026-09-08T12:00:00+07:00'),
+  })
+
+  assert.deepEqual(result, { allowed: false, reason: 'self_business' })
+})
+
 test('worker cannot book the same shift twice', () => {
   const result = getBookingGuard({
     shift: futureShift,

@@ -483,6 +483,13 @@ input:focus-visible {
   gap: 14px;
 }
 
+.shift-card__labels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
 .shift-card__type {
   display: inline-flex;
   width: max-content;
@@ -494,6 +501,19 @@ input:focus-visible {
   color: #315f45;
   font-size: 0.74rem;
   font-weight: 800;
+}
+
+.shift-card__own {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid #d9dfd9;
+  border-radius: 8px;
+  background: #f7f8f5;
+  color: #68756d;
+  font-size: 0.72rem;
+  font-weight: 760;
 }
 
 .shift-card__slots {

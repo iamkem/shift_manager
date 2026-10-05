@@ -25,6 +25,7 @@ const openShiftRow = {
   business_name: 'Mây Coffee',
   business_verified: true,
   business_address: '12 Võ Thị Sáu, Huế',
+  is_managed_by_current_user: false,
   remaining_slots: 2,
 }
 
@@ -35,6 +36,17 @@ test('maps open-shift RPC rows into the UI domain shape', () => {
   assert.equal(item.shift.businessId, openShiftRow.business_id)
   assert.equal(item.business.name, 'Mây Coffee')
   assert.equal(item.remainingSlots, 2)
+  assert.equal(item.isManagedByCurrentUser, false)
+})
+
+test('maps own workplace shifts without hiding them from the Worker feed', () => {
+  const item = mapOpenShiftRow({
+    ...openShiftRow,
+    is_managed_by_current_user: true,
+  })
+
+  assert.equal(item.shift.id, openShiftRow.shift_id)
+  assert.equal(item.isManagedByCurrentUser, true)
 })
 
 test('maps my-bookings RPC rows and preserves booking lifecycle fields', () => {
