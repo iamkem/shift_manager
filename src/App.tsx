@@ -1314,10 +1314,7 @@ export function App() {
 
       if (businessCreateShiftIntent) {
         replace('/business')
-        void requestPhoneGatedAction({
-          kind: 'open_business_shift_new',
-          businessId: preferredBusinessId,
-        })
+        openBusinessShiftNew(preferredBusinessId)
       } else {
         replace(buildBusinessDashboardUrl(preferredBusinessId))
       }
@@ -1541,6 +1538,13 @@ export function App() {
     [attendanceItem],
   )
 
+  function openBusinessShiftNew(businessId: string) {
+    setSelectedBusinessId(businessId)
+    setBusinessShiftEditorError(null)
+    setBusinessShiftPublishIssue(null)
+    navigateAfterOverlay('push', buildBusinessShiftNewUrl(businessId, businessRouteTab))
+  }
+
   async function performPhoneGatedAction(action: PhoneGatedAction) {
     if (action.kind === 'book_shift') {
       const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
@@ -1551,13 +1555,7 @@ export function App() {
       return
     }
 
-    if (action.kind === 'open_business_shift_new') {
-      setSelectedBusinessId(action.businessId)
-      setBusinessShiftEditorError(null)
-      setBusinessShiftPublishIssue(null)
-      navigateAfterOverlay('push', buildBusinessShiftNewUrl(action.businessId, businessRouteTab))
-      return
-    }
+    if (action.kind === 'verify_phone') return
 
     if (action.kind === 'open_business_verification') {
       setBusinessVerificationLoading(true)
@@ -1627,8 +1625,6 @@ export function App() {
         const item = feedItems.find((candidate) => candidate.shift.id === action.shiftId)
         if (item) setPendingBooking(item)
         setAuthContext('book_shift')
-      } else if (action.kind === 'open_business_shift_new') {
-        setAuthContext('business')
       } else {
         setAuthContext('generic')
       }
@@ -2250,7 +2246,7 @@ export function App() {
       businessCreateContinuationRef.current = 'dashboard'
 
       if (continueToShift) {
-        void requestPhoneGatedAction({ kind: 'open_business_shift_new', businessId })
+        openBusinessShiftNew(businessId)
       } else {
         navigateAfterOverlay('replace', buildBusinessDashboardUrl(businessId))
       }
@@ -2770,6 +2766,7 @@ export function App() {
             onOpenWorkerProfile={() => navigate(buildAccountWorkerProfileUrl())}
             onOpenBusiness={() => navigate('/business')}
             onOpenSupport={() => navigate(buildSupportUrl())}
+            onVerifyPhone={() => void requestPhoneGatedAction({ kind: 'verify_phone' })}
             onSignOut={() => void handleSignOut()}
           />
         )
@@ -2999,7 +2996,9 @@ export function App() {
                 <BusinessVerificationPanel
                   status={businessVerificationContext?.status ?? 'draft'}
                   isOwner
+                  phoneVerified={Boolean(session.user.phone_confirmed_at)}
                   decisionNote={businessVerificationContext?.decisionNote}
+                  onVerifyPhone={() => void requestPhoneGatedAction({ kind: 'verify_phone' })}
                   onOpenVerification={() => {
                     if (currentBusinessId) {
                       void requestPhoneGatedAction({
@@ -3061,10 +3060,7 @@ export function App() {
             }}
             onCreateShift={() => {
               if (!currentBusinessId) return
-              void requestPhoneGatedAction({
-                kind: 'open_business_shift_new',
-                businessId: currentBusinessId,
-              })
+              openBusinessShiftNew(currentBusinessId)
             }}
             onEditWorkplace={() => {
               if (currentBusinessId) navigate(buildBusinessWorkplaceProfileEditUrl(currentBusinessId, businessRouteTab))

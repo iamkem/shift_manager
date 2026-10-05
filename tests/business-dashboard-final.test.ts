@@ -110,9 +110,11 @@ test('Business dashboard uses a compact actionable empty cover without repeating
   assert.match(stylesSource, /\.business-heading__cover--empty\s*\{[\s\S]*?min-height:\s*132px/)
 })
 
-test('Verification stays a secondary trust action and verified workplaces do not get a duplicate card', () => {
-  assert.match(verificationPanelSource, /if \(status === 'verified'\) return null/)
+test('Verification stays a secondary trust action and phone verification is optional trust', () => {
+  assert.match(verificationPanelSource, /workplaceVerified && phoneVerified/)
   assert.match(verificationPanelSource, /Tăng độ tin cậy/)
+  assert.match(verificationPanelSource, /Bạn vẫn có thể đăng ca/)
+  assert.match(verificationPanelSource, /Xác thực số điện thoại/)
   assert.match(verificationPanelSource, /Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này\./)
 })
 

@@ -16,6 +16,7 @@ interface AccountHubProps {
   onOpenWorkerProfile: () => void
   onOpenBusiness: () => void
   onOpenSupport: () => void
+  onVerifyPhone: () => void
   onSignOut: () => void
 }
 
@@ -69,6 +70,7 @@ export function AccountHub({
   onOpenWorkerProfile,
   onOpenBusiness,
   onOpenSupport,
+  onVerifyPhone,
   onSignOut,
 }: AccountHubProps) {
   const name = getAccountName(summary?.displayName ?? displayName, email)
@@ -132,10 +134,17 @@ export function AccountHub({
         <div className="account-hub__status-list">
           <div className="account-hub__status-row">
             <span>Số điện thoại</span>
-            <strong className={phoneVerified ? 'account-hub__status-value account-hub__status-value--good' : 'account-hub__status-value'}>
-              <span aria-hidden="true">{phoneVerified ? '✓' : '!'}</span>
-              {phoneVerified ? 'Đã xác thực' : 'Chưa xác thực'}
-            </strong>
+            <div className="account-hub__status-actions">
+              <strong className={phoneVerified ? 'account-hub__status-value account-hub__status-value--good' : 'account-hub__status-value'}>
+                <span aria-hidden="true">{phoneVerified ? '✓' : '!'}</span>
+                {phoneVerified ? 'Đã xác thực' : 'Chưa xác thực'}
+              </strong>
+              {!phoneVerified ? (
+                <button className="text-button" type="button" onClick={onVerifyPhone}>
+                  Xác thực
+                </button>
+              ) : null}
+            </div>
           </div>
           {notificationStatus ? (
             <div className="account-hub__status-row">

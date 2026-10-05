@@ -8,6 +8,10 @@ const migration = readFileSync(
   new URL('../supabase/migrations/20261005090000_business_activation_flow.sql', import.meta.url),
   'utf8',
 )
+const phoneTrustMigration = readFileSync(
+  new URL('../supabase/migrations/20261005135000_business_phone_trust_policy.sql', import.meta.url),
+  'utf8',
+)
 
 test('public Business intent continues through auth into workplace creation', () => {
   assert.match(appSource, /navigate\('\/business\?intent=create_shift'\)/)
@@ -17,8 +21,8 @@ test('public Business intent continues through auth into workplace creation', ()
 })
 
 test('existing operators with create-shift intent continue directly toward a new shift', () => {
-  assert.match(appSource, /kind: 'open_business_shift_new'/)
-  assert.match(appSource, /buildBusinessShiftNewUrl\(action\.businessId/)
+  assert.match(appSource, /openBusinessShiftNew\(preferredBusinessId\)/)
+  assert.match(appSource, /buildBusinessShiftNewUrl\(businessId/)
 })
 
 test('creating a workplace no longer requires phone verification', () => {
@@ -28,12 +32,15 @@ test('creating a workplace no longer requires phone verification', () => {
   assert.ok(createBusinessSection.length > 0)
   assert.doesNotMatch(createBusinessSection, /perform public\.require_verified_phone\(\);/)
   assert.doesNotMatch(phoneDomainSource, /kind: 'create_business'/)
-  assert.match(phoneDomainSource, /kind: 'open_business_shift_new'/)
 })
 
-test('phone verification is deferred until starting the shift-creation commitment', () => {
-  assert.match(appSource, /requestPhoneGatedAction\(\{[\s\S]*?kind: 'open_business_shift_new',[\s\S]*?businessId:/)
-  assert.match(phoneDomainSource, /if \(action\.kind === 'open_business_shift_new'\) return 'đăng ca'/)
+test('phone verification is a trust signal and no longer gates opening or publishing a Business shift', () => {
+  assert.doesNotMatch(phoneDomainSource, /kind: 'open_business_shift_new'/)
+  assert.match(phoneDomainSource, /kind: 'verify_phone'/)
+  assert.match(appSource, /openBusinessShiftNew\(businessId\)/)
+  assert.doesNotMatch(phoneTrustMigration, /perform public\.require_verified_phone\(\);/i)
+  assert.match(phoneTrustMigration, /UNVERIFIED_OPEN_SHIFT_LIMIT/)
+  assert.match(phoneTrustMigration, /v_open_future_count >= 3/)
 })
 
 test('activation analytics exposes the steps between auth and business creation', () => {

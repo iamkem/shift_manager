@@ -10,6 +10,10 @@ const activationMigrationPath = new URL(
   '../supabase/migrations/20261005090000_business_activation_flow.sql',
   import.meta.url,
 )
+const phoneTrustMigrationPath = new URL(
+  '../supabase/migrations/20261005135000_business_phone_trust_policy.sql',
+  import.meta.url,
+)
 
 function migrationSql() {
   return readFileSync(migrationPath, 'utf8')
@@ -17,6 +21,10 @@ function migrationSql() {
 
 function activationMigrationSql() {
   return readFileSync(activationMigrationPath, 'utf8')
+}
+
+function phoneTrustMigrationSql() {
+  return readFileSync(phoneTrustMigrationPath, 'utf8')
 }
 
 test('phone gate migration defines an internal verified-phone helper', () => {
@@ -29,7 +37,7 @@ test('phone gate migration defines an internal verified-phone helper', () => {
   )
 })
 
-test('phone gates remain on marketplace commitments while workplace creation is deferred', () => {
+test('phone gates remain on Worker booking and invite acceptance while Business publishing becomes trust-based', () => {
   const sql = migrationSql()
 
   for (const functionName of ['book_shift', 'accept_business_invite']) {
@@ -50,6 +58,15 @@ test('phone gates remain on marketplace commitments while workplace creation is 
   const createEnd = activationSql.indexOf('revoke all on function public.create_business', createStart)
   const createBody = activationSql.slice(createStart, createEnd)
   assert.doesNotMatch(createBody, /perform public\.require_verified_phone\(\);/i)
+
+  const trustSql = phoneTrustMigrationSql()
+  const shiftStart = trustSql.indexOf('create or replace function public.save_business_shift_v2')
+  assert.notEqual(shiftStart, -1)
+  const shiftEnd = trustSql.indexOf('revoke all on function public.save_business_shift_v2', shiftStart)
+  const shiftBody = trustSql.slice(shiftStart, shiftEnd)
+  assert.doesNotMatch(shiftBody, /perform public\.require_verified_phone\(\);/i)
+  assert.match(shiftBody, /UNVERIFIED_OPEN_SHIFT_LIMIT/)
+  assert.match(shiftBody, /v_open_future_count >= 3/)
 })
 
 test('book shift replacement preserves self-business booking protection', () => {

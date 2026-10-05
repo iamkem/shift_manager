@@ -5,13 +5,13 @@ export interface PhoneVerificationUser {
 
 export type PhoneGatedAction =
   | { kind: 'book_shift'; shiftId: string }
-  | { kind: 'open_business_shift_new'; businessId: string }
+  | { kind: 'verify_phone' }
   | { kind: 'open_business_verification'; businessId: string }
   | { kind: 'accept_business_invite'; inviteId: string }
 
 export function getPhoneRequiredActionLabel(action: PhoneGatedAction): string {
   if (action.kind === 'book_shift') return 'đặt ca'
-  if (action.kind === 'open_business_shift_new') return 'đăng ca'
+  if (action.kind === 'verify_phone') return 'tăng độ tin cậy'
   if (action.kind === 'open_business_verification') return 'xác minh nơi làm việc'
   return 'nhận quyền quản lý'
 }

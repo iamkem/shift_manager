@@ -1914,7 +1914,7 @@ input:focus-visible {
 .account-hub__status-row {
   display: grid;
   min-height: 44px;
-  grid-template-columns: minmax(0, 1fr) 124px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 8px 0;
@@ -1929,6 +1929,19 @@ input:focus-visible {
 
 .account-hub__status-row > span {
   font-weight: 700;
+}
+
+.account-hub__status-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.account-hub__status-actions .text-button {
+  flex: 0 0 auto;
+  padding: 4px 0;
+  font-size: 0.82rem;
 }
 
 .account-hub__status-value {
@@ -6082,6 +6095,14 @@ input:focus-visible {
   min-width: 0;
 }
 
+.business-verification-panel__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .business-verification-panel__title-row {
   display: flex;
   align-items: center;
@@ -6474,7 +6495,11 @@ input:focus-visible {
     flex-direction: column;
   }
 
-  .business-verification-panel .primary-button,
+  .business-verification-panel__actions {
+    width: 100%;
+  }
+
+  .business-verification-panel__actions button,
   .business-verification-submit-row .primary-button {
     width: 100%;
   }
