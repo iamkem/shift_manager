@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const migration = readFileSync(
-  new URL('../supabase/migrations/20261005162000_show_managed_shifts_in_worker_feed.sql', import.meta.url),
+  new URL('../supabase/migrations/20261005083841_show_managed_shifts_in_worker_feed.sql', import.meta.url),
   'utf8',
 )
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
