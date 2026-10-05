@@ -99,7 +99,7 @@ export function BusinessRoster({
           </div>
           <div className="business-roster-heading__buttons">
             {canCancel ? (
-              <button className="danger-outline-button" type="button" onClick={onCancel}>
+              <button className="danger-outline-button business-roster-action--cancel" type="button" onClick={onCancel}>
                 Huỷ ca
               </button>
             ) : null}
@@ -111,13 +111,13 @@ export function BusinessRoster({
               />
             ) : null}
             {canEdit ? (
-              <button className="secondary-button" type="button" onClick={onEdit} disabled={publishing}>
+              <button className="secondary-button business-roster-action--edit" type="button" onClick={onEdit} disabled={publishing}>
                 Chỉnh sửa ca
               </button>
             ) : null}
             {canPublishDraft ? (
               <button
-                className="primary-button"
+                className="primary-button business-roster-action--publish"
                 type="button"
                 onClick={onPublish}
                 disabled={publishing || !startsInFuture}

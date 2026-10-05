@@ -83,6 +83,13 @@ test('Business dashboard surfaces workplace identity and profile editing before 
   assert.doesNotMatch(dashboardSource, /Chờ xác minh/)
 })
 
+test('Business roster header keeps share actions on the same desktop baseline', () => {
+  assert.match(stylesSource, /\.business-roster-heading \.shift-share\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center[^}]*gap:\s*8px/s)
+  assert.match(stylesSource, /\.business-roster-heading \.shift-share__copy-content\s*\{[^}]*min-height:\s*40px/s)
+  assert.match(stylesSource, /\.business-roster-heading \.shift-share__status\s*\{[^}]*position:\s*absolute[^}]*top:\s*calc\(100% \+ 3px\)/s)
+  assert.match(stylesSource, /@media \(max-width:\s*760px\)[\s\S]*?\.business-roster-heading \.shift-share\s*\{[^}]*display:\s*grid/s)
+})
+
 test('Business dashboard header keeps workplace identity compact and shift creation with shift operations', () => {
   assert.match(dashboardSource, /className="business-heading__cover"/)
   assert.match(dashboardSource, /className="business-heading__identity-row"/)

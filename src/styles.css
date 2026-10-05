@@ -3443,7 +3443,14 @@ input:focus-visible {
 }
 
 .business-roster-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   padding-bottom: 28px;
+}
+
+.business-roster-heading > div:first-child {
+  min-width: 0;
 }
 
 .business-title-row {
@@ -3484,11 +3491,9 @@ input:focus-visible {
 }
 
 .business-roster-heading__actions {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
 }
 
 .business-roster-heading__buttons {
@@ -3496,6 +3501,29 @@ input:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 9px;
+  white-space: nowrap;
+}
+
+.business-roster-heading .shift-share {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.business-roster-heading .shift-share__copy-content {
+  min-height: 40px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.business-roster-heading .shift-share__status {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  min-height: 0;
+  white-space: nowrap;
 }
 
 .business-workplace-select {
@@ -5483,6 +5511,20 @@ input:focus-visible {
   .business-editor-grid--four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .business-roster-heading {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .business-roster-heading__actions {
+    width: 100%;
+    justify-items: start;
+  }
+
+  .business-roster-pay {
+    justify-items: start;
+  }
 }
 
 @media (max-width: 760px) {
@@ -5493,15 +5535,20 @@ input:focus-visible {
   }
 
   .business-heading,
-  .business-roster-heading,
   .business-editor-heading {
     align-items: flex-start;
     flex-direction: column;
   }
 
+  .business-roster-heading {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 22px;
+  }
+
   .business-roster-heading__actions {
     width: 100%;
-    justify-content: flex-start;
+    justify-items: stretch;
   }
 
   .business-heading__identity-row {
@@ -5556,9 +5603,12 @@ input:focus-visible {
   }
 
   .business-roster-heading__buttons {
-    width: 100%;
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 10px;
+    white-space: normal;
   }
 
   .business-roster-heading__buttons > button,
@@ -5566,8 +5616,40 @@ input:focus-visible {
     width: 100%;
   }
 
+  .business-roster-action--edit {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .business-roster-action--cancel,
+  .business-roster-action--publish {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .business-roster-heading .shift-share {
+    position: static;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
   .business-roster-heading__buttons > .shift-share > button {
     width: 100%;
+  }
+
+  .business-roster-heading .shift-share__copy-content {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+
+  .business-roster-heading .shift-share__status {
+    position: static;
+    grid-column: 1 / -1;
+    min-height: 1em;
+    white-space: normal;
   }
 
   .business-editor-grid,
