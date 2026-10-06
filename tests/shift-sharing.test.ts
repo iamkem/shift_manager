@@ -109,6 +109,8 @@ test('share preview endpoint fetches public shift data and renders crawler metad
   const source = readFileSync(previewPath, 'utf8')
   assert.match(source, /const CANONICAL_ORIGIN = 'https:\/\/shifthue\.vn'/)
   assert.doesNotMatch(source, /\|\| 'shifthue\.vercel\.app'/)
+  assert.match(source, /return CANONICAL_ORIGIN/)
+  assert.doesNotMatch(source, /return \`\$\{proto\}:\/\/\$\{host\}\`[\s\S]*hostname !== 'localhost'/)
   assert.match(source, /rpc\/get_open_shifts/)
   assert.match(source, /property="og:title"/)
   assert.match(source, /property="og:description"/)

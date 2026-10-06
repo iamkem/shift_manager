@@ -35,6 +35,7 @@ test('production responses include baseline browser security headers', () => {
     .flatMap((rule: { headers?: Array<{ key: string; value: string }> }) => rule.headers ?? [])
   const byName = new Map(headers.map((item: { key: string; value: string }) => [item.key.toLowerCase(), item.value]))
 
+  assert.equal(byName.get('strict-transport-security'), 'max-age=31536000; includeSubDomains')
   assert.equal(byName.get('x-content-type-options'), 'nosniff')
   assert.equal(byName.get('x-frame-options'), 'DENY')
   assert.equal(byName.get('referrer-policy'), 'strict-origin-when-cross-origin')

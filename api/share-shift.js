@@ -128,17 +128,12 @@ function resolvePublicOrigin(request) {
   const host = request.headers['x-forwarded-host'] || request.headers.host || ''
   const hostname = String(host).split(':')[0].toLowerCase()
 
-  if (
-    !hostname
-    || hostname === 'shifthue.vn'
-    || hostname === 'www.shifthue.vn'
-    || hostname === 'shifthue.vercel.app'
-  ) {
-    return CANONICAL_ORIGIN
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    const proto = request.headers['x-forwarded-proto'] || 'http'
+    return `${proto}://${host}`
   }
 
-  const proto = request.headers['x-forwarded-proto'] || 'https'
-  return `${proto}://${host}`
+  return CANONICAL_ORIGIN
 }
 
 export default async function handler(request, response) {
