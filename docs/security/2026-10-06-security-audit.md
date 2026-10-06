@@ -56,21 +56,19 @@ During activation, the existing bot created 15 final accounts immediately before
 
 After CAPTCHA enforcement began, the same no-token signup pattern continued but was rejected; no further accounts were created by that vector.
 
-### Auth rate-limit configuration still needs Supabase project configuration
+### Auth rate limits are configured
 
-Supabase Auth already applies platform rate limits, but the project-specific hardened values requested for ShiftHuế still need to be set in **Authentication → Rate Limits**. Suggested MVP values:
+Production **sign-up + sign-in** is set to **10 requests / 5 minutes / IP**. Token refresh, token verification, email/SMS send limits and anonymous-user limits remain near the existing Supabase defaults to avoid false positives for users sharing café/workplace Wi-Fi.
 
-- Sign-in + signup: 10 requests / 5 minutes / IP.
-- Keep verification/token refresh near Supabase defaults unless actual abuse appears; lowering these too aggressively can break shared-Wi-Fi users.
-- Keep email/SMS send limits high enough for the ad-validation volume because those quotas can be project-wide.
+IP Address Forwarding remains disabled because the browser talks directly to Supabase Auth; ShiftHuế is not proxying end-user Auth through a trusted secret-key backend.
 
 The application handles Auth 429 responses with user-facing Vietnamese copy.
 
 ### Password hardening
 
-Client signup now requires at least 8 characters. Production Auth should also set a server-side minimum of at least 8 characters so direct API callers cannot bypass the browser validation.
+Client signup and production Supabase Auth both require at least **8 characters**. **Secure password change** is enabled. Secure email change remains enabled.
 
-Supabase Security Advisor currently reports **Leaked Password Protection Disabled**. Enable it if the project plan supports the feature.
+Supabase Security Advisor still reports **Leaked Password Protection Disabled** because that control is not available on the current project plan. This is an accepted plan limitation rather than a missing application configuration.
 
 ### Alert delivery caveat
 
@@ -95,9 +93,9 @@ Do not “fix” the RPC warnings mechanically by switching all functions to SEC
 
 These are not launch blockers for the small Round 3 validation, but should be addressed before broader scale:
 
-1. Add server-side maximum lengths/counts to the remaining Business, shift, Worker profile, invite, and verification text/array payloads. UI limits alone are bypassable through direct RPC calls.
-2. Replace pattern-only Worker-avatar / shift-image upload authorization with prepared-upload records or another quota mechanism so a compromised authenticated account cannot create unlimited orphan media objects.
-3. Content-Security-Policy is now deployed in Report-Only mode with explicit allowlists for Turnstile, Google Maps, Supabase and the current external imagery. Keep it in Report-Only through the current validation smoke; move the same policy to enforcement only after auth/map/feed are verified without violations.
+1. Content-Security-Policy is deployed in Report-Only mode with explicit allowlists for Turnstile, Google Maps, Supabase and current external imagery. Keep it in Report-Only through the current validation smoke; move the same policy to enforcement only after auth/map/feed are manually verified.
+2. Worker-avatar and shift-image uploads now require short-lived one-time backend upload intents. Workplace and verification uploads have account-level prepare rate limits. A remaining low-level hardening improvement is periodic cleanup of expired unconsumed upload intents/orphan Storage objects.
+3. User-controlled Business, shift, Worker profile, invite, support, review/report and verification text/array payloads now have database-level size/count constraints.
 4. Consider moving internal authorization predicates used by Storage policies into a non-exposed/private schema where practical.
 5. Review Supabase database SSL enforcement, network restrictions, organization MFA, and backup/PITR settings in the project dashboard.
 6. Performance Advisor items (foreign-key indexes and RLS init-plan optimization) are performance work, not current authorization vulnerabilities, but should be handled before traffic grows.
@@ -112,4 +110,7 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 - CSP has been staged as `Content-Security-Policy-Report-Only` so policy mistakes cannot interrupt Round 3 while the allowlist is smoke-tested.
 - Production anomaly cron is active at `*/5 * * * *`.
 - Production anomaly detection successfully caught the CAPTCHA cutover incident with three alerts; these alerts are intentionally retained as incident evidence.
-- Production is back to the clean validation baseline: 8 preserved accounts, 0 Businesses, 0 shifts, and Round 3 analytics preserved.
+- Production is back to the clean validation baseline: 8 preserved accounts, 0 Businesses, 0 shifts, 0 bookings, 0 Storage objects, and Round 3 analytics preserved.
+- Storage insert policies for Worker avatars and shift images now require an active one-time upload intent issued to the authenticated account.
+- Database-level payload constraints are validated successfully against current production data.
+- Production CSP is live in Report-Only mode; HSTS and baseline headers remain enforced.
