@@ -1,10 +1,12 @@
-import type { AdminVerificationListItem } from '../domain/adminVerification.ts'
+import type { AdminSecurityAlert, AdminVerificationListItem } from '../domain/adminVerification.ts'
 import type { AdminQueueTab } from '../domain/navigation.ts'
 import { groupAdminVerificationCases } from '../domain/adminVerification.ts'
 import { getBusinessVerificationStatusPresentation } from '../domain/businessVerification.ts'
 
 interface AdminBusinessVerificationListProps {
   items: AdminVerificationListItem[]
+  securityAlerts: AdminSecurityAlert[]
+  securityAlertsError: string | null
   loading: boolean
   errorMessage: string | null
   activeTab: AdminQueueTab
@@ -51,6 +53,57 @@ function CaseCard({ item, onOpen }: { item: AdminVerificationListItem; onOpen: (
   )
 }
 
+const securityAlertLabels: Record<AdminSecurityAlert['kind'], string> = {
+  account_creation_spike: 'Tài khoản mới tăng nhanh',
+  business_creation_spike: 'Nơi làm việc tăng nhanh',
+  shift_creation_spike: 'Số ca tăng đột biến',
+  single_account_business_spike: 'Một tài khoản tạo nhiều nơi làm việc',
+  single_account_shift_spike: 'Một tài khoản tạo ca quá nhanh',
+}
+
+function SecurityAlerts({
+  items,
+  errorMessage,
+}: {
+  items: AdminSecurityAlert[]
+  errorMessage: string | null
+}) {
+  return (
+    <section className="admin-security-panel" aria-label="Cảnh báo bảo mật">
+      <div className="admin-security-panel__heading">
+        <div>
+          <span>Theo dõi bất thường</span>
+          <strong>{items.length > 0 ? `${items.length} cảnh báo gần đây` : 'Chưa có cảnh báo'}</strong>
+        </div>
+        <span className={items.some((item) => item.severity === 'critical')
+          ? 'admin-security-panel__status admin-security-panel__status--critical'
+          : 'admin-security-panel__status'}
+        >
+          {items.length > 0 ? 'Cần kiểm tra' : 'Ổn định'}
+        </span>
+      </div>
+
+      {errorMessage ? (
+        <p className="admin-security-panel__message">Chưa tải được cảnh báo bảo mật.</p>
+      ) : items.length === 0 ? (
+        <p className="admin-security-panel__message">Không ghi nhận đợt tăng bất thường về tài khoản, nơi làm việc hoặc ca.</p>
+      ) : (
+        <div className="admin-security-list">
+          {items.slice(0, 5).map((item) => (
+            <article className="admin-security-alert" key={item.id}>
+              <div>
+                <strong>{securityAlertLabels[item.kind]}</strong>
+                <span>{item.observedCount} lần trong {item.windowMinutes} phút · ngưỡng {item.threshold}</span>
+              </div>
+              <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
 const queueTabs: Array<{ key: AdminQueueTab; label: string }> = [
   { key: 'actionable', label: 'Cần xử lý' },
   { key: 'waiting', label: 'Chờ bổ sung' },
@@ -59,6 +112,8 @@ const queueTabs: Array<{ key: AdminQueueTab; label: string }> = [
 
 export function AdminBusinessVerificationList({
   items,
+  securityAlerts,
+  securityAlertsError,
   loading,
   errorMessage,
   activeTab,
@@ -79,6 +134,10 @@ export function AdminBusinessVerificationList({
         </div>
         <span className="admin-page-heading__count">{items.length} hồ sơ</span>
       </section>
+
+      {!loading ? (
+        <SecurityAlerts items={securityAlerts} errorMessage={securityAlertsError} />
+      ) : null}
 
       {loading ? (
         <div className="data-state"><strong>Đang tải hồ sơ…</strong></div>

@@ -19,6 +19,24 @@ export type AdminVerificationAction =
   | 'revoke'
   | 'reopen'
 
+export type AdminSecurityAlertKind =
+  | 'account_creation_spike'
+  | 'business_creation_spike'
+  | 'shift_creation_spike'
+  | 'single_account_business_spike'
+  | 'single_account_shift_spike'
+
+export interface AdminSecurityAlert {
+  id: string
+  kind: AdminSecurityAlertKind
+  severity: 'warning' | 'critical'
+  observedCount: number
+  threshold: number
+  windowMinutes: number
+  subjectUserId: string | null
+  createdAt: string
+}
+
 export interface AdminVerificationListItem {
   caseId: string
   businessId: string

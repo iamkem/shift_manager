@@ -8,6 +8,7 @@ import {
   getAdminMfaGateMode,
   getAdminVerificationErrorMessage,
   mapAdminContextRow,
+  mapAdminSecurityAlertRow,
   mapAdminVerificationListRow,
   type AdminMfaState,
 } from '../src/data/adminVerificationData.ts'
@@ -100,6 +101,29 @@ test('maps admin verification queue row without evidence or private contact data
     hasOpenDepositReport: true,
     createdAt: '2026-09-11T10:00:00Z',
     updatedAt: '2026-09-11T12:00:00Z',
+  })
+})
+
+test('maps security alerts without exposing arbitrary metadata', () => {
+  assert.deepEqual(mapAdminSecurityAlertRow({
+    alert_id: 'a1',
+    kind: 'shift_creation_spike',
+    severity: 'critical',
+    observed_count: 12,
+    threshold: 10,
+    window_minutes: 10,
+    subject_user_id: 'u1',
+    metadata: { ignored: 'private detail' },
+    created_at: '2026-10-06T07:40:00Z',
+  }), {
+    id: 'a1',
+    kind: 'shift_creation_spike',
+    severity: 'critical',
+    observedCount: 12,
+    threshold: 10,
+    windowMinutes: 10,
+    subjectUserId: 'u1',
+    createdAt: '2026-10-06T07:40:00Z',
   })
 })
 

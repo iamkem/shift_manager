@@ -78,6 +78,7 @@ import {
   createAdminEvidencePreview,
   createAdminVerificationFlag,
   fetchAdminContext,
+  fetchAdminSecurityAlerts,
   fetchAdminVerificationCase,
   fetchAdminVerificationCases,
   getAdminVerificationErrorMessage,
@@ -165,6 +166,7 @@ import {
   resolveRouteAnalyticsEvent,
 } from './domain/analytics.ts'
 import type {
+  AdminSecurityAlert,
   AdminVerificationAction,
   AdminVerificationCaseDetail,
   AdminVerificationListItem,
@@ -296,9 +298,11 @@ function AdminVerificationArea({
 }) {
   const caseId = route.kind === 'admin_case' ? route.caseId : null
   const [items, setItems] = useState<AdminVerificationListItem[]>([])
+  const [securityAlerts, setSecurityAlerts] = useState<AdminSecurityAlert[]>([])
   const [detail, setDetail] = useState<AdminVerificationCaseDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [securityAlertsError, setSecurityAlertsError] = useState<string | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [submittingCheckKey, setSubmittingCheckKey] = useState<VerificationCheckKey | null>(null)
@@ -307,10 +311,18 @@ function AdminVerificationArea({
   const refreshList = useCallback(async () => {
     setLoading(true)
     setErrorMessage(null)
+    setSecurityAlertsError(null)
     try {
-      setItems(await fetchAdminVerificationCases())
+      const [cases, alerts] = await Promise.all([
+        fetchAdminVerificationCases(),
+        fetchAdminSecurityAlerts(20),
+      ])
+      setItems(cases)
+      setSecurityAlerts(alerts)
     } catch (error) {
-      setErrorMessage(getAdminVerificationErrorMessage(error))
+      const message = getAdminVerificationErrorMessage(error)
+      setErrorMessage(message)
+      setSecurityAlertsError(message)
     } finally {
       setLoading(false)
     }
@@ -435,6 +447,8 @@ function AdminVerificationArea({
     return (
       <AdminBusinessVerificationList
         items={items}
+        securityAlerts={securityAlerts}
+        securityAlertsError={securityAlertsError}
         loading={loading}
         errorMessage={errorMessage}
         activeTab={route.tab}

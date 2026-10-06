@@ -24,6 +24,16 @@ test('E4 admin queue uses direct Vietnamese labels for verification work', () =>
   assert.doesNotMatch(adminListSource, /Số tài khoản đã xác nhận|Số tài khoản chưa xác nhận|Hồ sơ doanh nghiệp gửi lên/)
 })
 
+test('admin queue surfaces security anomaly monitoring without exposing raw metadata', () => {
+  assert.match(adminListSource, /Theo dõi bất thường/)
+  assert.match(adminListSource, /Tài khoản mới tăng nhanh/)
+  assert.match(adminListSource, /Số ca tăng đột biến/)
+  assert.match(adminListSource, /Không ghi nhận đợt tăng bất thường/)
+  assert.match(adminListSource, /items\.slice\(0, 5\)/)
+  assert.doesNotMatch(adminListSource, /metadata/)
+  assert.match(stylesSource, /\.admin-security-panel/)
+})
+
 test('E4 admin MFA gate explains the security step without system-like copy', () => {
   assert.match(adminMfaSource, /Quản trị ShiftHuế/)
   assert.match(adminMfaSource, /Xác nhận bảo mật/)

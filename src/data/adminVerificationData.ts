@@ -1,4 +1,6 @@
 import {
+  type AdminSecurityAlert,
+  type AdminSecurityAlertKind,
   type AdminVerificationCaseDetail,
   type AdminVerificationListItem,
   type VerificationCheckKey,
@@ -78,6 +80,20 @@ export function getAdminMfaGateMode(
   if (context.canReviewVerification && mfaState.currentLevel === 'aal2') return 'ready'
   if (mfaState.verifiedTotpFactors.length === 0) return 'enroll'
   return 'challenge'
+}
+
+export function mapAdminSecurityAlertRow(row: unknown): AdminSecurityAlert {
+  const value = row as Record<string, unknown>
+  return {
+    id: String(value.alert_id ?? ''),
+    kind: String(value.kind ?? 'account_creation_spike') as AdminSecurityAlertKind,
+    severity: value.severity === 'critical' ? 'critical' : 'warning',
+    observedCount: Number(value.observed_count ?? 0),
+    threshold: Number(value.threshold ?? 0),
+    windowMinutes: Number(value.window_minutes ?? 0),
+    subjectUserId: value.subject_user_id ? String(value.subject_user_id) : null,
+    createdAt: String(value.created_at ?? ''),
+  }
 }
 
 export function mapAdminVerificationListRow(row: unknown): AdminVerificationListItem {
@@ -196,6 +212,14 @@ export async function challengeAndVerifyAdminTotp(factorId: string, code: string
   const aal = await client.auth.mfa.getAuthenticatorAssuranceLevel()
   if (aal.error) throw new Error(aal.error.message)
   if (aal.data.currentLevel !== 'aal2') throw new Error('ADMIN_MFA_REQUIRED')
+}
+
+export async function fetchAdminSecurityAlerts(limit = 20): Promise<AdminSecurityAlert[]> {
+  const { data, error } = await getSupabaseClient().rpc('get_admin_security_alerts', {
+    p_limit: limit,
+  })
+  if (error) throw new Error(error.message)
+  return (Array.isArray(data) ? data : []).map(mapAdminSecurityAlertRow)
 }
 
 export async function fetchAdminVerificationCases(): Promise<AdminVerificationListItem[]> {
