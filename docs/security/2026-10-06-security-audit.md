@@ -97,7 +97,7 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 
 1. Add server-side maximum lengths/counts to the remaining Business, shift, Worker profile, invite, and verification text/array payloads. UI limits alone are bypassable through direct RPC calls.
 2. Replace pattern-only Worker-avatar / shift-image upload authorization with prepared-upload records or another quota mechanism so a compromised authenticated account cannot create unlimited orphan media objects.
-3. Add a carefully tested Content-Security-Policy. Google Maps, Turnstile, Supabase and external imagery require an allowlist; do not enable a guessed CSP directly in enforcement mode.
+3. Content-Security-Policy is now deployed in Report-Only mode with explicit allowlists for Turnstile, Google Maps, Supabase and the current external imagery. Keep it in Report-Only through the current validation smoke; move the same policy to enforcement only after auth/map/feed are verified without violations.
 4. Consider moving internal authorization predicates used by Storage policies into a non-exposed/private schema where practical.
 5. Review Supabase database SSL enforcement, network restrictions, organization MFA, and backup/PITR settings in the project dashboard.
 6. Performance Advisor items (foreign-key indexes and RLS init-plan optimization) are performance work, not current authorization vulnerabilities, but should be handled before traffic grows.
@@ -109,6 +109,7 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 - Supabase linked-project DB lint returns no error-level findings.
 - Dependency audit reports zero known vulnerabilities after the `source-map-js` patch.
 - Production responds over HTTPS with HSTS and the baseline browser security headers.
+- CSP has been staged as `Content-Security-Policy-Report-Only` so policy mistakes cannot interrupt Round 3 while the allowlist is smoke-tested.
 - Production anomaly cron is active at `*/5 * * * *`.
 - Production anomaly detection successfully caught the CAPTCHA cutover incident with three alerts; these alerts are intentionally retained as incident evidence.
 - Production is back to the clean validation baseline: 8 preserved accounts, 0 Businesses, 0 shifts, and Round 3 analytics preserved.

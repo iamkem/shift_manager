@@ -40,4 +40,12 @@ test('production responses include baseline browser security headers', () => {
   assert.equal(byName.get('x-frame-options'), 'DENY')
   assert.equal(byName.get('referrer-policy'), 'strict-origin-when-cross-origin')
   assert.equal(byName.get('permissions-policy'), 'camera=(), microphone=()')
+
+  const cspReportOnly = byName.get('content-security-policy-report-only') ?? ''
+  assert.match(cspReportOnly, /default-src 'self'/)
+  assert.match(cspReportOnly, /object-src 'none'/)
+  assert.match(cspReportOnly, /frame-ancestors 'none'/)
+  assert.match(cspReportOnly, /https:\/\/challenges\.cloudflare\.com/)
+  assert.match(cspReportOnly, /https:\/\/maps\.googleapis\.com/)
+  assert.match(cspReportOnly, /https:\/\/svzywsimibnedhamyhaq\.supabase\.co/)
 })
