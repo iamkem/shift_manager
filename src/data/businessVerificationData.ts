@@ -456,6 +456,7 @@ export function getBusinessVerificationErrorMessage(error: unknown): string {
   if (message.includes('VERIFICATION_IDENTITY_NOT_REQUESTED')) return 'Chỉ gửi giấy tờ danh tính khi ShiftHuế yêu cầu bổ sung.'
   if (message.includes('EVIDENCE_ALREADY_SUBMITTED')) return 'File này đã nằm trong hồ sơ đã gửi nên không thể bỏ.'
   if (message.includes('VERIFICATION_EVIDENCE_INVALID')) return 'Có file chưa sẵn sàng để gửi. Hãy kiểm tra lại.'
+  if (message.includes('MEDIA_UPLOAD_RATE_LIMIT')) return 'Bạn vừa tải nhiều file liên tiếp. Hãy chờ một chút rồi thử lại.'
   if (message.includes('VERIFICATION_CONTEXT_NOT_READY')) return 'Chưa tải được phần xác minh. Vui lòng thử lại.'
   if (message.includes('VERIFICATION_LEGAL_NAME_REQUIRED')) return 'Nhập tên đầy đủ của nơi làm việc.'
   if (message.includes('VERIFICATION_ADDRESS_REQUIRED')) return 'Nhập địa chỉ nơi người làm sẽ đến làm.'

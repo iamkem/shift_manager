@@ -392,6 +392,12 @@ export function getBusinessErrorMessage(error: unknown) {
   if (message.includes('SHIFT_CREATION_RATE_LIMIT')) {
     return 'Bạn vừa tạo nhiều ca liên tiếp. Hãy thử lại sau ít phút.'
   }
+  if (message.includes('MEDIA_UPLOAD_RATE_LIMIT')) {
+    return 'Bạn vừa tải nhiều ảnh liên tiếp. Hãy chờ một chút rồi thử lại.'
+  }
+  if (message.includes('MEDIA_UPLOAD_EXPIRED') || message.includes('MEDIA_UPLOAD_NOT_PREPARED')) {
+    return 'Phiên tải ảnh đã hết hạn. Hãy chọn lại ảnh.'
+  }
   if (message.includes('WORKPLACE_RESTRICTED')) {
     return 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'
   }

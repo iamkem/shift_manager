@@ -255,6 +255,7 @@ export function getWorkplaceProfileErrorMessage(error: unknown) {
   }
   if (message.includes('WORKPLACE_URL_INVALID')) return 'Liên kết Facebook hoặc website chưa đúng.'
   if (message.includes('WORKPLACE_MEDIA_GALLERY_LIMIT')) return 'Nơi làm việc đã có đủ 6 ảnh không gian.'
+  if (message.includes('MEDIA_UPLOAD_RATE_LIMIT')) return 'Bạn vừa tải nhiều ảnh liên tiếp. Hãy chờ một chút rồi thử lại.'
   if (message.includes('MARKETPLACE_IMAGE_TYPE_INVALID')) return 'Chọn ảnh JPG, PNG hoặc WebP.'
   if (message.includes('MARKETPLACE_IMAGE_TOO_LARGE')) return 'Ảnh quá lớn. Hãy chọn ảnh dưới 12 MB.'
   if (message.includes('WORKPLACE_MEDIA_CLEANUP_FAILED')) {

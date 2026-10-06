@@ -121,6 +121,10 @@ export function getWorkerProfileErrorMessage(error: unknown) {
   if (message.includes('WORKER_PROFILE_NOT_FOUND')) return 'Chưa tìm thấy hồ sơ người làm.'
   if (message.includes('WORKER_AVATAR_PATH_INVALID')) return 'Ảnh đại diện chưa hợp lệ. Hãy chọn lại ảnh.'
   if (message.includes('WORKER_AVATAR_UPLOAD_NOT_FOUND')) return 'Ảnh chưa tải lên xong. Hãy thử lại.'
+  if (message.includes('MEDIA_UPLOAD_RATE_LIMIT')) return 'Bạn vừa tải ảnh lên quá nhanh. Hãy chờ một chút rồi thử lại.'
+  if (message.includes('MEDIA_UPLOAD_EXPIRED') || message.includes('MEDIA_UPLOAD_NOT_PREPARED')) {
+    return 'Phiên tải ảnh đã hết hạn. Hãy chọn lại ảnh.'
+  }
   if (message.includes('WORKER_AVATAR_CLEANUP_FAILED')) return 'Ảnh đã cập nhật nhưng chưa dọn được ảnh cũ.'
   if (message.includes('MARKETPLACE_IMAGE_TYPE_INVALID')) return 'Chọn ảnh JPG, PNG hoặc WebP.'
   if (message.includes('MARKETPLACE_IMAGE_TOO_LARGE')) return 'Ảnh quá lớn. Hãy chọn ảnh dưới 12 MB.'
