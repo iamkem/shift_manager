@@ -358,10 +358,11 @@ export async function clearShiftImage(shiftId: string) {
   }
 }
 
-export type BusinessShiftPublishIssue = 'unverified_limit' | 'restricted'
+export type BusinessShiftPublishIssue = 'unverified_limit' | 'account_unverified_limit' | 'restricted'
 
 export function getBusinessShiftPublishIssue(error: unknown): BusinessShiftPublishIssue | null {
   const message = error instanceof Error ? error.message : String(error)
+  if (message.includes('UNVERIFIED_ACCOUNT_OPEN_SHIFT_LIMIT')) return 'account_unverified_limit'
   if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) return 'unverified_limit'
   if (message.includes('WORKPLACE_RESTRICTED')) return 'restricted'
   return null
@@ -382,8 +383,14 @@ export function getBusinessErrorMessage(error: unknown) {
   if (message.includes('BUSINESS_NOT_VERIFIED')) {
     return 'Nơi làm việc chưa thể đăng ca lúc này. Hãy tải lại rồi thử lại.'
   }
+  if (message.includes('UNVERIFIED_ACCOUNT_OPEN_SHIFT_LIMIT')) {
+    return 'Bạn đang có 3 ca đang mở trên tài khoản này. Xác thực số điện thoại để có thể đăng thêm ca.'
+  }
   if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) {
     return 'Bạn đang có 3 ca đang mở. Xác minh nơi làm việc để có thể đăng thêm ca.'
+  }
+  if (message.includes('SHIFT_CREATION_RATE_LIMIT')) {
+    return 'Bạn vừa tạo nhiều ca liên tiếp. Hãy thử lại sau ít phút.'
   }
   if (message.includes('WORKPLACE_RESTRICTED')) {
     return 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'

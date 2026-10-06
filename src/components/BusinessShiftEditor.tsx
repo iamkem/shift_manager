@@ -29,6 +29,7 @@ interface BusinessShiftEditorProps {
   onSave: (values: BusinessShiftFormValues, publish: boolean, imageChange: ShiftImageChange) => void
   onDismissPublishIssue?: () => void
   onOpenVerification?: () => void
+  onVerifyPhone?: () => void
 }
 
 const jobOptions: Array<{ value: JobType; label: string }> = [
@@ -99,6 +100,7 @@ export function BusinessShiftEditor({
   onSave,
   onDismissPublishIssue,
   onOpenVerification,
+  onVerifyPhone,
 }: BusinessShiftEditorProps) {
   const [initialValues] = useState<BusinessShiftFormValues>(() => createInitialValues(membership, shift))
   const [values, setValues] = useState<BusinessShiftFormValues>(initialValues)
@@ -449,18 +451,27 @@ export function BusinessShiftEditor({
                 <strong>
                   {publishIssue === 'unverified_limit'
                     ? 'Bạn đang có 3 ca đang mở'
-                    : 'Nơi làm việc đang bị hạn chế đăng ca'}
+                    : publishIssue === 'account_unverified_limit'
+                      ? 'Tài khoản đang có 3 ca đang mở'
+                      : 'Nơi làm việc đang bị hạn chế đăng ca'}
                 </strong>
                 <span>
                   {publishIssue === 'unverified_limit'
                     ? 'Xác minh nơi làm việc để có thể đăng thêm ca.'
-                    : 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'}
+                    : publishIssue === 'account_unverified_limit'
+                      ? 'Xác thực số điện thoại để tiếp tục đăng thêm ca trên tài khoản này.'
+                      : 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'}
                 </span>
               </div>
               <div className="business-publish-issue__actions">
                 {publishIssue === 'unverified_limit' && onOpenVerification ? (
                   <button className="secondary-button" type="button" disabled={isSubmitting} onClick={onOpenVerification}>
                     Xác minh nơi làm việc
+                  </button>
+                ) : null}
+                {publishIssue === 'account_unverified_limit' && onVerifyPhone ? (
+                  <button className="secondary-button" type="button" disabled={isSubmitting} onClick={onVerifyPhone}>
+                    Xác thực số điện thoại
                   </button>
                 ) : null}
                 {onDismissPublishIssue ? (

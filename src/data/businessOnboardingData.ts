@@ -169,6 +169,12 @@ export function getBusinessOnboardingErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('BUSINESS_FIELDS_REQUIRED')) return 'Hãy điền đủ thông tin nơi làm việc.'
+  if (message.includes('ADDITIONAL_BUSINESS_PHONE_REQUIRED')) {
+    return 'Bạn đã có một nơi làm việc. Hãy xác thực số điện thoại trong Tài khoản trước khi tạo thêm.'
+  }
+  if (message.includes('BUSINESS_CREATION_RATE_LIMIT')) {
+    return 'Bạn vừa tạo nhiều nơi làm việc liên tiếp. Hãy thử lại sau.'
+  }
   if (message.includes('BUSINESS_OWNER_REQUIRED')) return 'Chỉ Chủ nơi làm việc mới có thể quản lý đội ngũ.'
   if (message.includes('INVITE_EMAIL_REQUIRED')) return 'Hãy nhập email người quản lý.'
   if (message.includes('INVITE_SELF_NOT_ALLOWED')) return 'Bạn không cần tự mời chính mình.'

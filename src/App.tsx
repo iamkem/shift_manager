@@ -3158,6 +3158,10 @@ export function App() {
               setBusinessShiftPublishIssue(null)
               void requestPhoneGatedAction({ kind: 'open_business_verification', businessId: currentBusinessId })
             }}
+            onVerifyPhone={() => {
+              setBusinessShiftPublishIssue(null)
+              void requestPhoneGatedAction({ kind: 'verify_phone' })
+            }}
             onBack={() => {
               if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
               else replace('/business')
@@ -3190,6 +3194,10 @@ export function App() {
               if (!currentBusinessId) return
               setBusinessShiftPublishIssue(null)
               void requestPhoneGatedAction({ kind: 'open_business_verification', businessId: currentBusinessId })
+            }}
+            onVerifyPhone={() => {
+              setBusinessShiftPublishIssue(null)
+              void requestPhoneGatedAction({ kind: 'verify_phone' })
             }}
             onBack={() => {
               if (currentBusinessId) {
