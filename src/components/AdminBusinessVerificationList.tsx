@@ -59,6 +59,7 @@ const securityAlertLabels: Record<AdminSecurityAlert['kind'], string> = {
   shift_creation_spike: 'Số ca tăng đột biến',
   single_account_business_spike: 'Một tài khoản tạo nhiều nơi làm việc',
   single_account_shift_spike: 'Một tài khoản tạo ca quá nhanh',
+  admin_mfa_anomaly: 'MFA quản trị có thay đổi bất thường',
 }
 
 function SecurityAlerts({
@@ -86,7 +87,7 @@ function SecurityAlerts({
       {errorMessage ? (
         <p className="admin-security-panel__message">Chưa tải được cảnh báo bảo mật.</p>
       ) : items.length === 0 ? (
-        <p className="admin-security-panel__message">Không ghi nhận đợt tăng bất thường về tài khoản, nơi làm việc hoặc ca.</p>
+        <p className="admin-security-panel__message">Không ghi nhận đợt tăng bất thường hoặc thay đổi MFA quản trị.</p>
       ) : (
         <div className="admin-security-list">
           {items.slice(0, 5).map((item) => (

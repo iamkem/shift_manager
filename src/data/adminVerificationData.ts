@@ -50,6 +50,9 @@ export function getAdminVerificationErrorMessage(error: unknown): string {
 
   if (message.includes('ADMIN_ACCESS_DENIED')) return 'Bạn không có quyền quản trị ShiftHuế.'
   if (message.includes('ADMIN_MFA_REQUIRED')) return 'Hãy xác nhận bảo mật trước khi tiếp tục.'
+  if (message.includes('ADMIN_TRUSTED_MFA_REQUIRED')) {
+    return 'Phiên quản trị chưa được xác nhận bằng phương thức bảo mật đã đăng ký.'
+  }
   if (message.includes('ADMIN_SELF_VERIFICATION_DENIED')) return 'Bạn đang quản lý nơi làm việc này nên không thể tự xác minh.'
   if (message.includes('VERIFICATION_CHECKS_INCOMPLETE')) return 'Còn bước kiểm tra chưa hoàn tất hoặc chưa đạt.'
   if (message.includes('VERIFICATION_CRITICAL_FLAG_OPEN')) return 'Còn vấn đề nghiêm trọng chưa xử lý.'

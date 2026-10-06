@@ -36,13 +36,17 @@ Production project: `svzywsimibnedhamyhaq`.
   - 10+ shifts / 10 minutes
   - 3+ Businesses from one account / 60 minutes
   - 8+ shifts from one account / 10 minutes
-- Security alerts are private, AAL2-admin-readable, and fan out through the existing important notification pipeline.
+- Security alerts are private, admin-readable only through the hardened admin gate, and fan out through the existing important notification pipeline.
+- Admin authorization now requires all three server-side conditions: the account is a DB admin, the JWT is AAL2, and the account has exactly one verified MFA factor — the pinned trusted TOTP. Enrolling and verifying an additional factor causes the trusted-admin gate to fail.
+- A separate five-minute admin-MFA scanner raises a critical alert if the pinned factor disappears/becomes unverified or any additional verified MFA factor appears.
+- Analytics-admin RPCs now inherit the same trusted AAL2 admin gate instead of accepting an AAL1 admin session.
+- Direct client UPDATE access to `public.users` has been removed completely; profile/admin role changes cannot be made through raw table updates.
 - Share preview no longer trusts arbitrary `Host` / `X-Forwarded-Host` values for production redirects.
 - HSTS, clickjacking, MIME sniffing, referrer, camera, and microphone response protections are present.
 - Runtime dependency audit is clean. The transitive `source-map-js` high-severity build-chain advisory was pinned to the patched release.
 - No service-role key, private key, or server secret is present in tracked browser source. `.env` remains ignored.
 - All public application tables have RLS enabled.
-- The 19 Supabase “RLS enabled with no policy” INFO findings are intentional RPC-only tables; none has direct `anon` or `authenticated` table grants.
+- The 21 Supabase “RLS enabled with no policy” INFO findings are intentional private/RPC-only tables; none has direct `anon` or `authenticated` table grants.
 - SECURITY DEFINER functions use an explicit `search_path`. The sensitive mutation/admin functions reviewed have explicit self/operator/admin guards.
 - Verification evidence and Worker media remain private buckets. Marketplace media is intentionally public-read and restricted for writes by operator policies.
 
@@ -70,6 +74,21 @@ Client signup and production Supabase Auth both require at least **8 characters*
 
 Supabase Security Advisor still reports **Leaked Password Protection Disabled** because that control is not available on the current project plan. This is an accepted plan limitation rather than a missing application configuration.
 
+### Admin authorization and sensitive API exposure
+
+Production runtime tests were performed under an ordinary authenticated account, including a simulated AAL2 session:
+
+- A normal account remains non-admin at both AAL1 and AAL2.
+- An admin account at AAL1 receives `ADMIN_MFA_REQUIRED`.
+- An AAL2 admin account only passes the trusted-admin gate when exactly one verified MFA factor exists and it is the pinned trusted TOTP.
+- A synthetic AAL2 admin session with that production factor state successfully passes the backend gate.
+- `public.users` has no client UPDATE policy or UPDATE column grants; neither `role`, `display_name`, nor `id` can be changed through raw PostgREST table updates.
+- RLS prevents an authenticated account from reading another `public.users` row.
+- Normal clients cannot directly read `auth.users`, raw Businesses, Worker profiles, verification submissions, or security alerts.
+- Admin verification detail intentionally contains sensitive review-only data such as owner email, masked phone, Business contact fields, evidence paths, review notes, flags and reports; these fields are only returned after the server-side trusted-admin MFA gate.
+- The anonymous RPC surface is limited to open shift discovery, public workplace reads, public workplace shift reads, and analytics ingestion. It does not return owner email/phone, verification evidence, review notes, security alerts, or admin state.
+- Public workplace/shift RPCs no longer expose raw internal verification workflow states such as `draft`, `needs_info`, `rejected`, or `revoked`; they return only normalized `verified`, `pending`, or `null`.
+
 ### Alert delivery caveat
 
 There is one admin account, but currently no active Web Push subscription for that admin. Security alerts will still appear in the in-app notification center; browser push will begin only after the admin account explicitly enables notifications.
@@ -78,14 +97,14 @@ There is one admin account, but currently no active Web Push subscription for th
 
 Current security advisor findings after the fixes:
 
-- `rls_enabled_no_policy`: 19 INFO — reviewed; intentional private RPC-only tables, zero direct app-role grants.
+- `rls_enabled_no_policy`: 21 INFO — reviewed; intentional private/RPC-only tables, zero direct app-role grants.
 - `anon_security_definer_function_executable`: 4 WARN — intentional public API surface:
   - `get_open_shifts()`
   - `get_public_workplace(uuid)`
   - `get_public_workplace_open_shifts(uuid)`
   - `track_analytics_event(...)`
 - `authenticated_security_definer_function_executable`: warnings remain because ShiftHuế intentionally exposes RPC-only application actions. These require authorization inside the function and were reviewed as part of this pass.
-- `auth_leaked_password_protection`: 1 WARN — external Auth setting still to enable.
+- `auth_leaked_password_protection`: 1 WARN — accepted current-plan limitation; the control is unavailable on this project plan.
 
 Do not “fix” the RPC warnings mechanically by switching all functions to SECURITY INVOKER; many are intentionally narrow façades over tables that have no direct client grants.
 
@@ -97,8 +116,9 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 2. Worker-avatar and shift-image uploads now require short-lived one-time backend upload intents. Workplace and verification uploads have account-level prepare rate limits. A remaining low-level hardening improvement is periodic cleanup of expired unconsumed upload intents/orphan Storage objects.
 3. User-controlled Business, shift, Worker profile, invite, support, review/report and verification text/array payloads now have database-level size/count constraints.
 4. Consider moving internal authorization predicates used by Storage policies into a non-exposed/private schema where practical.
-5. Review Supabase database SSL enforcement, network restrictions, organization MFA, and backup/PITR settings in the project dashboard.
-6. Performance Advisor items (foreign-key indexes and RLS init-plan optimization) are performance work, not current authorization vulnerabilities, but should be handled before traffic grows.
+5. Set Supabase Auth's maximum enrolled MFA factors to **1** if the hosted project exposes that control. The trusted-factor DB gate already blocks additional factors from admin access, but limiting enrollment reduces account-takeover recovery risk further.
+6. Review Supabase database SSL enforcement, network restrictions, organization MFA, and backup/PITR settings in the project dashboard.
+7. Performance Advisor items (foreign-key indexes and RLS init-plan optimization) are performance work, not current authorization vulnerabilities, but should be handled before traffic grows.
 
 ## Validation completed
 
@@ -108,7 +128,7 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 - Dependency audit reports zero known vulnerabilities after the `source-map-js` patch.
 - Production responds over HTTPS with HSTS and the baseline browser security headers.
 - CSP has been staged as `Content-Security-Policy-Report-Only` so policy mistakes cannot interrupt Round 3 while the allowlist is smoke-tested.
-- Production anomaly cron is active at `*/5 * * * *`.
+- Production marketplace anomaly cron and admin-MFA anomaly cron are active at `*/5 * * * *`; the admin currently has exactly one pinned verified MFA factor and no MFA anomaly alert is active.
 - Production anomaly detection successfully caught the CAPTCHA cutover incident with three alerts; these alerts are intentionally retained as incident evidence.
 - Production is back to the clean validation baseline: 8 preserved accounts, 0 Businesses, 0 shifts, 0 bookings, 0 Storage objects, and Round 3 analytics preserved.
 - Storage insert policies for Worker avatars and shift images now require an active one-time upload intent issued to the authenticated account.

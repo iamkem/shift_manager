@@ -25,6 +25,7 @@ export type AdminSecurityAlertKind =
   | 'shift_creation_spike'
   | 'single_account_business_spike'
   | 'single_account_shift_spike'
+  | 'admin_mfa_anomaly'
 
 export interface AdminSecurityAlert {
   id: string
