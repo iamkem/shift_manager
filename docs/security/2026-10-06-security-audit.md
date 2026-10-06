@@ -46,16 +46,15 @@ Production project: `svzywsimibnedhamyhaq`.
 - SECURITY DEFINER functions use an explicit `search_path`. The sensitive mutation/admin functions reviewed have explicit self/operator/admin guards.
 - Verification evidence and Worker media remain private buckets. Marketplace media is intentionally public-read and restricted for writes by operator policies.
 
-### CAPTCHA code is ready, but production enforcement still needs external configuration
+### CAPTCHA / bot protection is active in production
 
-The email/password Auth modal now passes a Turnstile `captchaToken` to Supabase for signup and password sign-in. The browser only renders Turnstile when `VITE_TURNSTILE_SITE_KEY` exists.
+The email/password Auth modal passes a Cloudflare Turnstile `captchaToken` to Supabase for signup and password sign-in. Production has the Turnstile site key in the Vercel-built bundle and the matching provider secret is enabled in Supabase Auth.
 
-Production is **not protected by Turnstile yet** because no Turnstile site key is currently present in the project environment. Enabling real protection requires both:
+Production Auth logs confirm enforcement: direct `/signup` requests without `captcha_token` are rejected with `captcha_failed` before an account is created.
 
-1. Cloudflare Turnstile widget for `shifthue.vn` and its public site key in Vercel as `VITE_TURNSTILE_SITE_KEY`.
-2. The matching Turnstile secret configured in Supabase Auth CAPTCHA settings.
+During activation, the existing bot created 15 final accounts immediately before enforcement (15 Businesses / 45 shifts, no bookings and no `business_validation_v3` analytics). The anomaly scanner raised account, Business and shift spike alerts. Those 15 accounts and their marketplace data were removed with a targeted safety-fused cleanup while preserving all Round 3 analytics.
 
-Do not use Cloudflare test keys in production; they do not provide bot protection.
+After CAPTCHA enforcement began, the same no-token signup pattern continued but was rejected; no further accounts were created by that vector.
 
 ### Auth rate-limit configuration still needs Supabase project configuration
 
@@ -111,4 +110,5 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 - Dependency audit reports zero known vulnerabilities after the `source-map-js` patch.
 - Production responds over HTTPS with HSTS and the baseline browser security headers.
 - Production anomaly cron is active at `*/5 * * * *`.
-- Production currently has zero security alerts after the clean Round 3 baseline.
+- Production anomaly detection successfully caught the CAPTCHA cutover incident with three alerts; these alerts are intentionally retained as incident evidence.
+- Production is back to the clean validation baseline: 8 preserved accounts, 0 Businesses, 0 shifts, and Round 3 analytics preserved.
