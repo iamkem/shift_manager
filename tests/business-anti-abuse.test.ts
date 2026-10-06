@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const migration = readFileSync(
-  new URL('../supabase/migrations/20261006134500_business_anti_abuse.sql', import.meta.url),
+  new URL('../supabase/migrations/20261006065139_business_anti_abuse.sql', import.meta.url),
   'utf8',
 )
 const onboardingData = readFileSync(new URL('../src/data/businessOnboardingData.ts', import.meta.url), 'utf8')
