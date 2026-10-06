@@ -16,6 +16,13 @@ test('signup requires a display name', () => {
   )
 })
 
+test('signup requires at least eight password characters', () => {
+  assert.equal(
+    validateAuthForm({ mode: 'signup', email: 'kem@example.com', password: 'short7', displayName: 'Kem' }),
+    'Mật khẩu cần có ít nhất 8 ký tự.',
+  )
+})
+
 test('valid auth form returns no validation error', () => {
   assert.equal(
     validateAuthForm({ mode: 'signup', email: 'kem@example.com', password: 'secret123', displayName: 'Kem' }),

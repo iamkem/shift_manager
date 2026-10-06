@@ -266,6 +266,7 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
             <input
               type="password"
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              minLength={mode === 'signup' ? 8 : undefined}
               placeholder="••••••••"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

@@ -30,5 +30,9 @@ export function validateAuthForm(input: AuthFormInput): string | null {
     return 'Nhập tên của bạn để tiếp tục.'
   }
 
+  if (input.mode === 'signup' && input.password.length < 8) {
+    return 'Mật khẩu cần có ít nhất 8 ký tự.'
+  }
+
   return null
 }
