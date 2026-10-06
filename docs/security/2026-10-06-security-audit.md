@@ -38,8 +38,10 @@ Production project: `svzywsimibnedhamyhaq`.
   - 8+ shifts from one account / 10 minutes
 - Security alerts are private, admin-readable only through the hardened admin gate, and fan out through the existing important notification pipeline.
 - Admin authorization now requires all three server-side conditions: the account is a DB admin, the JWT is AAL2, and the account has exactly one verified MFA factor — the pinned trusted TOTP. Enrolling and verifying an additional factor causes the trusted-admin gate to fail.
+- Admin reads of private `business-verification` Storage objects now use the same pinned trusted-MFA gate. The Storage predicate lives in the non-exposed `private` schema, so this hardening does not make `is_trusted_admin_session()` callable through the public Data API.
 - A separate five-minute admin-MFA scanner raises a critical alert if the pinned factor disappears/becomes unverified or any additional verified MFA factor appears.
 - Analytics-admin RPCs now inherit the same trusted AAL2 admin gate instead of accepting an AAL1 admin session.
+- Public analytics ingestion is rate-limited server-side at 20 events / 10 minutes / analytics session, 60 / 10 minutes / authenticated account, and 120 / 10 minutes / source IP. Rate-limit state lives in the non-exposed `private` schema, stores only short-lived hashed keys, and is cleaned hourly.
 - Direct client UPDATE access to `public.users` has been removed completely; profile/admin role changes cannot be made through raw table updates.
 - Share preview no longer trusts arbitrary `Host` / `X-Forwarded-Host` values for production redirects.
 - HSTS, clickjacking, MIME sniffing, referrer, camera, and microphone response protections are present.
@@ -102,7 +104,7 @@ Current security advisor findings after the fixes:
   - `get_open_shifts()`
   - `get_public_workplace(uuid)`
   - `get_public_workplace_open_shifts(uuid)`
-  - `track_analytics_event(...)`
+  - `track_analytics_event(...)` — intentionally public for anonymous visit tracking, now bounded by server-side session/account/IP rate limits.
 - `authenticated_security_definer_function_executable`: warnings remain because ShiftHuế intentionally exposes RPC-only application actions. These require authorization inside the function and were reviewed as part of this pass.
 - `auth_leaked_password_protection`: 1 WARN — accepted current-plan limitation; the control is unavailable on this project plan.
 
@@ -112,7 +114,7 @@ Do not “fix” the RPC warnings mechanically by switching all functions to SEC
 
 These are not launch blockers for the small Round 3 validation, but should be addressed before broader scale:
 
-1. Content-Security-Policy is deployed in Report-Only mode with explicit allowlists for Turnstile, Google Maps, Supabase and current external imagery. Keep it in Report-Only through the current validation smoke; move the same policy to enforcement only after auth/map/feed are manually verified.
+1. Content-Security-Policy is now enforced in production with explicit allowlists for Turnstile, Google Maps, Supabase and current external imagery. The share preview redirect was moved out of inline JavaScript into a same-origin static script so CSP does not require `unsafe-inline` for scripts.
 2. Worker-avatar and shift-image uploads now require short-lived one-time backend upload intents. Workplace and verification uploads have account-level prepare rate limits. A remaining low-level hardening improvement is periodic cleanup of expired unconsumed upload intents/orphan Storage objects.
 3. User-controlled Business, shift, Worker profile, invite, support, review/report and verification text/array payloads now have database-level size/count constraints.
 4. Consider moving internal authorization predicates used by Storage policies into a non-exposed/private schema where practical.
@@ -127,10 +129,11 @@ These are not launch blockers for the small Round 3 validation, but should be ad
 - Supabase linked-project DB lint returns no error-level findings.
 - Dependency audit reports zero known vulnerabilities after the `source-map-js` patch.
 - Production responds over HTTPS with HSTS and the baseline browser security headers.
-- CSP has been staged as `Content-Security-Policy-Report-Only` so policy mistakes cannot interrupt Round 3 while the allowlist is smoke-tested.
+- CSP is enforced with `Content-Security-Policy`; `Content-Security-Policy-Report-Only` is no longer used.
 - Production marketplace anomaly cron and admin-MFA anomaly cron are active at `*/5 * * * *`; the admin currently has exactly one pinned verified MFA factor and no MFA anomaly alert is active.
 - Production anomaly detection successfully caught the CAPTCHA cutover incident with three alerts; these alerts are intentionally retained as incident evidence.
 - Production is back to the clean validation baseline: 8 preserved accounts, 0 Businesses, 0 shifts, 0 bookings, 0 Storage objects, and Round 3 analytics preserved.
 - Storage insert policies for Worker avatars and shift images now require an active one-time upload intent issued to the authenticated account.
 - Database-level payload constraints are validated successfully against current production data.
-- Production CSP is live in Report-Only mode; HSTS and baseline headers remain enforced.
+- Analytics rate-limit runtime probes confirm request 21 for one session, request 61 for one authenticated account, and request 121 for one source IP are rejected with `ANALYTICS_RATE_LIMIT`; probe transactions left production analytics unchanged.
+- Production CSP is live in enforcement mode; HSTS and baseline headers remain enforced.

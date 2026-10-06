@@ -124,6 +124,12 @@ test('share preview endpoint fetches public shift data and renders crawler metad
   assert.match(source, /twitter:card/)
   assert.doesNotMatch(source, /http-equiv="refresh"/)
   assert.doesNotMatch(source, /rel="canonical"/)
-  assert.match(source, /window\.location\.replace/)
+  assert.doesNotMatch(source, /<script>[^<]*window\.location\.replace/)
+  assert.match(source, /<script src="\/share-redirect\.js" defer><\/script>/)
+  assert.match(source, /data-shifthue-redirect="\$\{safeDirectUrl\}"/)
   assert.match(source, /\/shifts\/\$\{encodeURIComponent\(shiftId\)\}/)
+
+  const redirectSource = readFileSync(new URL('../public/share-redirect.js', import.meta.url), 'utf8')
+  assert.match(redirectSource, /url\.origin !== window\.location\.origin/)
+  assert.match(redirectSource, /window\.location\.replace\(url\.toString\(\)\)/)
 })

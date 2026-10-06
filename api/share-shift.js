@@ -115,9 +115,9 @@ function renderPreviewHtml({
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDescription}" />
     <meta name="twitter:image" content="${safeImage}" />
-    <script>window.location.replace(${JSON.stringify(directUrl)})</script>
+    <script src="/share-redirect.js" defer></script>
   </head>
-  <body>
+  <body data-shifthue-redirect="${safeDirectUrl}">
     <p>Đang mở ca trên ShiftHuế…</p>
     <p><a href="${safeDirectUrl}">Xem ca này trên ShiftHuế</a></p>
   </body>

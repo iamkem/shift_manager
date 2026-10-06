@@ -41,11 +41,15 @@ test('production responses include baseline browser security headers', () => {
   assert.equal(byName.get('referrer-policy'), 'strict-origin-when-cross-origin')
   assert.equal(byName.get('permissions-policy'), 'camera=(), microphone=()')
 
-  const cspReportOnly = byName.get('content-security-policy-report-only') ?? ''
-  assert.match(cspReportOnly, /default-src 'self'/)
-  assert.match(cspReportOnly, /object-src 'none'/)
-  assert.match(cspReportOnly, /frame-ancestors 'none'/)
-  assert.match(cspReportOnly, /https:\/\/challenges\.cloudflare\.com/)
-  assert.match(cspReportOnly, /https:\/\/maps\.googleapis\.com/)
-  assert.match(cspReportOnly, /https:\/\/svzywsimibnedhamyhaq\.supabase\.co/)
+  assert.equal(byName.has('content-security-policy-report-only'), false)
+
+  const csp = byName.get('content-security-policy') ?? ''
+  assert.match(csp, /default-src 'self'/)
+  assert.match(csp, /object-src 'none'/)
+  assert.match(csp, /frame-ancestors 'none'/)
+  assert.match(csp, /script-src-attr 'none'/)
+  assert.match(csp, /upgrade-insecure-requests/)
+  assert.match(csp, /https:\/\/challenges\.cloudflare\.com/)
+  assert.match(csp, /https:\/\/maps\.googleapis\.com/)
+  assert.match(csp, /https:\/\/svzywsimibnedhamyhaq\.supabase\.co/)
 })
