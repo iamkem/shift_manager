@@ -2706,6 +2706,13 @@ input:focus-visible {
   color: #a3aba5;
 }
 
+.auth-captcha {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .form-message {
   margin: 0;
   padding: 11px 12px;

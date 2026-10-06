@@ -61,7 +61,11 @@ export interface SupabaseClientLike {
     onAuthStateChange: (
       callback: (event: string, session: AppSession | null) => void,
     ) => { data: { subscription: { unsubscribe: () => void } } }
-    signInWithPassword: (credentials: { email: string; password: string }) => Promise<AuthResult>
+    signInWithPassword: (credentials: {
+      email: string
+      password: string
+      options?: { captchaToken?: string }
+    }) => Promise<AuthResult>
     signInWithOAuth: (credentials: {
       provider: 'google'
       options?: { redirectTo?: string }
@@ -69,7 +73,7 @@ export interface SupabaseClientLike {
     signUp: (credentials: {
       email: string
       password: string
-      options?: { data?: Record<string, unknown> }
+      options?: { data?: Record<string, unknown>; captchaToken?: string }
     }) => Promise<AuthResult>
     updateUser: (attributes: { phone: string }) => Promise<AuthResult>
     verifyOtp: (params: { phone: string; token: string; type: 'phone_change' }) => Promise<AuthResult>

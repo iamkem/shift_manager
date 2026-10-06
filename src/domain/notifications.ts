@@ -18,6 +18,7 @@ export type NotificationEventType =
   | 'verification_verified'
   | 'verification_under_review'
   | 'verification_revoked'
+  | 'security_alert'
 
 export interface NotificationRowInput {
   notification_id: string

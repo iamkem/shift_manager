@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Turnstile } from '@marsidev/react-turnstile'
 import { buildOAuthRedirectUrl, validateAuthForm, type AuthMode } from '../domain/auth.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
@@ -34,13 +35,20 @@ function getAuthPresentation(context: AuthPresentationContext, mode: AuthMode) {
 }
 
 function getAuthErrorMessage(message: string) {
-  if (message.toLowerCase().includes('invalid login credentials')) {
+  const normalized = message.toLowerCase()
+  if (normalized.includes('captcha')) {
+    return 'Chưa xác minh được bước chống bot. Hãy thử lại.'
+  }
+  if (normalized.includes('rate limit') || normalized.includes('too many requests')) {
+    return 'Bạn thao tác quá nhanh. Hãy chờ một chút rồi thử lại.'
+  }
+  if (normalized.includes('invalid login credentials')) {
     return 'Email hoặc mật khẩu không đúng.'
   }
-  if (message.toLowerCase().includes('user already registered')) {
+  if (normalized.includes('user already registered')) {
     return 'Email này đã được đăng ký.'
   }
-  if (message.toLowerCase().includes('password')) {
+  if (normalized.includes('password')) {
     return 'Mật khẩu chưa đủ mạnh. Hãy dùng mật khẩu dài hơn.'
   }
   return 'Chưa thể tiếp tục. Vui lòng thử lại.'
@@ -54,6 +62,9 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaResetKey, setCaptchaResetKey] = useState(0)
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
   const presentation = getAuthPresentation(context, mode)
 
   useEffect(() => {
@@ -65,10 +76,16 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isSubmitting, onClose])
 
+  function resetCaptcha() {
+    setCaptchaToken(null)
+    setCaptchaResetKey((current) => current + 1)
+  }
+
   function switchMode(nextMode: AuthMode) {
     setMode(nextMode)
     setErrorMessage(null)
     setSuccessMessage(null)
+    resetCaptcha()
   }
 
   async function handleGoogleSignIn() {
@@ -102,6 +119,11 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
       return
     }
 
+    if (turnstileSiteKey && !captchaToken) {
+      setErrorMessage('Hãy hoàn tất bước xác minh chống bot.')
+      return
+    }
+
     setIsSubmitting(true)
     setErrorMessage(null)
     setSuccessMessage(null)
@@ -113,10 +135,12 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
+          options: turnstileSiteKey ? { captchaToken: captchaToken ?? undefined } : undefined,
         })
 
         if (error) {
           setErrorMessage(getAuthErrorMessage(error.message))
+          resetCaptcha()
           return
         }
 
@@ -132,11 +156,13 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
         password,
         options: {
           data: { display_name: displayName.trim() },
+          captchaToken: turnstileSiteKey ? captchaToken ?? undefined : undefined,
         },
       })
 
       if (error) {
         setErrorMessage(getAuthErrorMessage(error.message))
+        resetCaptcha()
         return
       }
 
@@ -246,6 +272,22 @@ export function AuthModal({ onClose, onAuthenticated, context = 'generic' }: Aut
               disabled={isSubmitting}
             />
           </label>
+
+          {turnstileSiteKey ? (
+            <div className="auth-captcha">
+              <Turnstile
+                key={`${mode}-${captchaResetKey}`}
+                siteKey={turnstileSiteKey}
+                onSuccess={(token) => setCaptchaToken(token)}
+                onExpire={() => setCaptchaToken(null)}
+                onError={() => {
+                  setCaptchaToken(null)
+                  setErrorMessage('Chưa tải được bước xác minh chống bot. Hãy thử lại.')
+                }}
+                options={{ appearance: 'interaction-only' }}
+              />
+            </div>
+          ) : null}
 
           {errorMessage ? <p className="form-message form-message--error">{errorMessage}</p> : null}
           {successMessage ? <p className="form-message form-message--success">{successMessage}</p> : null}
