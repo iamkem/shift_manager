@@ -42,22 +42,23 @@ function getPublicMediaUrl(supabaseUrl, storagePath) {
 }
 
 async function fetchOpenShift(shiftId, supabaseUrl, anonKey) {
-  const response = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/get_open_shifts`, {
+  const response = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/get_public_shift_share_preview`, {
     method: 'POST',
     headers: {
       apikey: anonKey,
       Authorization: `Bearer ${anonKey}`,
       'Content-Type': 'application/json',
     },
-    body: '{}',
+    body: JSON.stringify({ p_shift_id: shiftId }),
+    signal: AbortSignal.timeout(3500),
   })
 
   if (!response.ok) {
     throw new Error(`OPEN_SHIFT_FETCH_FAILED_${response.status}`)
   }
 
-  const rows = await response.json()
-  return Array.isArray(rows) ? rows.find((row) => row?.shift_id === shiftId) ?? null : null
+  const row = await response.json()
+  return row && !Array.isArray(row) && row.shift_id === shiftId ? row : null
 }
 
 function renderPreviewHtml({
@@ -151,7 +152,7 @@ export default async function handler(request, response) {
   const anonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || ''
 
   let row = null
-  if (supabaseUrl && anonKey) {
+  if (supabaseUrl && anonKey && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(shiftId)) {
     try {
       row = await fetchOpenShift(shiftId, supabaseUrl, anonKey)
     } catch {

@@ -81,6 +81,7 @@ test('maps business onboarding errors into concise Vietnamese', () => {
     ['BUSINESS_OWNER_REQUIRED', 'Chỉ Chủ nơi làm việc mới có thể quản lý đội ngũ.'],
     ['INVITE_EMAIL_REQUIRED', 'Hãy nhập email người quản lý.'],
     ['INVITE_SELF_NOT_ALLOWED', 'Bạn không cần tự mời chính mình.'],
+    ['BUSINESS_INVITE_RATE_LIMIT', 'Bạn đã gửi nhiều lời mời. Hãy thử lại sau hoặc xử lý các lời mời đang chờ.'],
     ['BUSINESS_MEMBER_ALREADY_EXISTS', 'Người này đã có quyền quản lý nơi làm việc.'],
     ['BUSINESS_INVITE_ALREADY_PENDING', 'Email này đã có lời mời đang chờ.'],
     ['BUSINESS_INVITE_EXPIRED', 'Lời mời đã hết hạn. Hãy nhờ Chủ nơi làm việc gửi lại.'],

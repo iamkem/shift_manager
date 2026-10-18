@@ -177,6 +177,7 @@ export function getBusinessOnboardingErrorMessage(error: unknown): string {
   }
   if (message.includes('BUSINESS_OWNER_REQUIRED')) return 'Chỉ Chủ nơi làm việc mới có thể quản lý đội ngũ.'
   if (message.includes('INVITE_EMAIL_REQUIRED')) return 'Hãy nhập email người quản lý.'
+  if (message.includes('BUSINESS_INVITE_RATE_LIMIT')) return 'Bạn đã gửi nhiều lời mời. Hãy thử lại sau hoặc xử lý các lời mời đang chờ.'
   if (message.includes('INVITE_SELF_NOT_ALLOWED')) return 'Bạn không cần tự mời chính mình.'
   if (message.includes('BUSINESS_MEMBER_ALREADY_EXISTS')) return 'Người này đã có quyền quản lý nơi làm việc.'
   if (message.includes('BUSINESS_INVITE_ALREADY_PENDING')) return 'Email này đã có lời mời đang chờ.'

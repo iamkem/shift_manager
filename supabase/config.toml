@@ -17,3 +17,6 @@ verify_enabled = true
 
 [functions.dispatch-web-push]
 verify_jwt = false
+
+[functions.security-email-alerts]
+verify_jwt = false
