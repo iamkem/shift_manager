@@ -453,14 +453,14 @@ export function BusinessShiftEditor({
                     ? 'Bạn đang có 3 ca đang mở'
                     : publishIssue === 'account_unverified_limit'
                       ? 'Tài khoản đang có 3 ca đang mở'
-                      : 'Nơi làm việc đang bị hạn chế đăng ca'}
+                      : 'Nơi làm việc đang chờ kiểm tra'}
                 </strong>
                 <span>
                   {publishIssue === 'unverified_limit'
                     ? 'Xác minh nơi làm việc để có thể đăng thêm ca.'
                     : publishIssue === 'account_unverified_limit'
                       ? 'Xác thực số điện thoại để tiếp tục đăng thêm ca trên tài khoản này.'
-                      : 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'}
+                      : 'Ca chưa thể đăng công khai. Bạn có thể lưu nháp và liên hệ ShiftHuế để được hỗ trợ.'}
                 </span>
               </div>
               <div className="business-publish-issue__actions">

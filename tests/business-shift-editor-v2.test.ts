@@ -84,7 +84,7 @@ test('unverified three-open-shift limit is explained after the authoritative ser
 test('restricted workplace publishing stays separate from verification language', () => {
   assert.match(dataSource, /WORKPLACE_RESTRICTED/)
   assert.match(dataSource, /return 'restricted'/)
-  assert.match(editorSource, /Nơi làm việc này đang bị hạn chế đăng ca\. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại\./)
+  assert.match(editorSource, /Ca chưa thể đăng công khai.*Bạn có thể lưu nháp và liên hệ ShiftHuế để được hỗ trợ/)
   assert.match(editorSource, /isRestricted/)
   assert.doesNotMatch(editorSource, /Bạn có thể lưu nháp trong khi chờ xác minh/)
 })

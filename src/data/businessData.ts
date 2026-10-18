@@ -399,7 +399,7 @@ export function getBusinessErrorMessage(error: unknown) {
     return 'Phiên tải ảnh đã hết hạn. Hãy chọn lại ảnh.'
   }
   if (message.includes('WORKPLACE_RESTRICTED')) {
-    return 'Nơi làm việc này đang bị hạn chế đăng ca. Liên hệ ShiftHuế nếu bạn cần kiểm tra lại.'
+    return 'Nơi làm việc đang tạm ngưng đăng ca công khai để kiểm tra. Bạn vẫn có thể lưu nháp và liên hệ ShiftHuế để được hỗ trợ.'
   }
   if (message.includes('SHIFT_LOCATION_INVALID')) {
     return 'Vị trí của ca chưa hợp lệ. Hãy chọn lại vị trí trên bản đồ.'
