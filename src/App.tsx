@@ -2260,7 +2260,10 @@ export function App() {
       businessCreateContinuationRef.current = 'dashboard'
 
       if (continueToShift) {
-        openBusinessShiftNew(businessId)
+        // Completing Business creation replaces the temporary overlay history
+        // entry directly. Deferring via navigateAfterOverlay races with the
+        // business-entry redirect and can land on the dashboard instead.
+        replace(buildBusinessShiftNewUrl(businessId, businessRouteTab))
       } else {
         navigateAfterOverlay('replace', buildBusinessDashboardUrl(businessId))
       }
