@@ -20,6 +20,15 @@ test('public Business intent continues through auth into workplace creation', ()
   assert.match(appSource, /businessCreateContinuationRef\.current === 'create_shift'/)
 })
 
+test('successful public Business creation replaces temporary overlay entry with shift editor route', () => {
+  assert.match(appSource, /businessCreateContinuationRef\.current = source === 'public_intent' \? 'create_shift' : 'dashboard'/)
+  const start = appSource.indexOf('async function handleCreateBusiness(')
+  const end = appSource.indexOf('async function performAcceptBusinessInvite(', start)
+  assert.ok(start !== -1 && end > start)
+  const createFlow = appSource.slice(start, end)
+  assert.match(createFlow, /if \(continueToShift\) \{\s*\/\/[^\n]*\n(?:[^\n]*\n)*?\s*replace\(buildBusinessShiftNewUrl\(businessId, businessRouteTab\)\)/)
+})
+
 test('existing operators with create-shift intent continue directly toward a new shift', () => {
   assert.match(appSource, /openBusinessShiftNew\(preferredBusinessId\)/)
   assert.match(appSource, /buildBusinessShiftNewUrl\(businessId/)
@@ -37,7 +46,7 @@ test('creating a workplace no longer requires phone verification', () => {
 test('phone verification is a trust signal and no longer gates opening or publishing a Business shift', () => {
   assert.doesNotMatch(phoneDomainSource, /kind: 'open_business_shift_new'/)
   assert.match(phoneDomainSource, /kind: 'verify_phone'/)
-  assert.match(appSource, /openBusinessShiftNew\(businessId\)/)
+  assert.match(appSource, /replace\(buildBusinessShiftNewUrl\(businessId, businessRouteTab\)\)/)
   assert.doesNotMatch(phoneTrustMigration, /perform public\.require_verified_phone\(\);/i)
   assert.match(phoneTrustMigration, /UNVERIFIED_OPEN_SHIFT_LIMIT/)
   assert.match(phoneTrustMigration, /v_open_future_count >= 3/)

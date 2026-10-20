@@ -6,4 +6,5 @@ dist
 .vscode
 .idea
 coverage
+.verification-results/
 .superpowers/

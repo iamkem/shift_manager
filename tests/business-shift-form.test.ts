@@ -23,7 +23,8 @@ const validValues: BusinessShiftFormValues = {
   benefitsText: 'Có nước uống\nĐược hướng dẫn đầu ca',
 }
 
-const now = new Date('2026-09-08T21:30:00+07:00')
+// The form accepts local date-time strings; use local clock components in every TZ.
+const now = new Date(2026, 8, 8, 21, 30)
 
 test('valid business shift form can be saved', () => {
   assert.equal(getBusinessShiftFormError(validValues, now), null)

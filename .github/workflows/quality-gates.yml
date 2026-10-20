@@ -1,0 +1,53 @@
+name: Quality gates
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-verification:
+    name: Tests, TypeScript and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: yarn
+
+      - name: Enable Yarn 1
+        run: corepack enable
+
+      - name: Install frozen dependencies
+        run: yarn install --frozen-lockfile --non-interactive
+
+      - name: Run tests
+        run: yarn test
+
+      - name: TypeScript check
+        run: yarn typecheck
+
+      - name: Build production assets
+        run: yarn build
+
+      - name: Release policy check (static only)
+        run: yarn verify:release --ci
+
+# Intentionally no production credentials, Supabase service role, deployment or mutation.
+# Browser/RPC gates (verify:phase3/phase4/phase5) require disposable local
+# Docker/Supabase + Edge and must not run on GitHub-hosted CI.
