@@ -21,6 +21,15 @@ test('release gate runs local tests/typecheck/build and requires Phase 5 cleanup
   assert.match(release,/git\('status','--porcelain=v1'/)
 })
 
+test('release manifest preserves the first changed file from git porcelain output',()=>{
+  // Porcelain starts with two status columns; a leading space is meaningful.
+  const status=' M src/App.tsx\n M tests/analytics.test.ts\n'
+  const names=status.trimEnd().split('\n').filter(Boolean).map(line=>line.slice(3))
+  assert.deepEqual(names,['src/App.tsx','tests/analytics.test.ts'])
+  assert.match(release,/return result\.stdout\.trimEnd\(\)/)
+  assert.doesNotMatch(release,/return result\.stdout\.trim\(\)/)
+})
+
 test('CI workflow cannot deploy or access production secrets',()=>{
   assert.match(workflow,/permissions:\s*\n\s*contents: read/)
   assert.match(workflow,/uses: actions\/checkout@[0-9a-f]{40}/)

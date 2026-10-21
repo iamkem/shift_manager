@@ -29,11 +29,11 @@ function isBusinessValidationCampaign(href: string, campaigns: string[]): boolea
 }
 
 export function isBusinessValidationVisit(href: string): boolean {
-  return isBusinessValidationCampaign(href, ['business_validation_v1', 'business_validation_v2'])
+  return isBusinessValidationCampaign(href, ['business_validation_v1', 'business_validation_v2', 'business_validation_v3'])
 }
 
 export function isBusinessValidationRound2Visit(href: string): boolean {
-  return isBusinessValidationCampaign(href, ['business_validation_v2'])
+  return isBusinessValidationCampaign(href, ['business_validation_v2', 'business_validation_v3'])
 }
 
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000

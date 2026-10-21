@@ -2,8 +2,15 @@
 -- 1) event-trigger helper must never be callable through the Data API;
 -- 2) raw shift reads must honor marketplace restriction just like public RPCs.
 
-revoke all on function public.rls_auto_enable()
-from public, anon, authenticated;
+-- New installations may not have this optional audit helper.
+-- Revoke its access when present without breaking a clean migration chain.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$$;
 
 drop policy if exists "shifts_read_open_or_member" on public.shifts;
 

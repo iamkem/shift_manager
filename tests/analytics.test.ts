@@ -13,22 +13,33 @@ import {
   resolveRouteAnalyticsEvent,
 } from '../src/domain/analytics.ts'
 
-test('business campaign hero is shown for approved Round 1 and Round 2 Meta creatives', () => {
+test('business campaign hero is shown for approved Round 1, 2 and 3 Meta creatives', () => {
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v1&utm_content=staff_absent'), true)
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v1&utm_content=peak_hours'), true)
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v2&utm_content=staff_absent'), true)
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v2&utm_content=peak_hours'), true)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=staff_absent'), true)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=peak_hours'), true)
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/'), false)
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=worker_validation_v1&utm_content=staff_absent'), false)
   assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=other&utm_campaign=business_validation_v2&utm_content=staff_absent'), false)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=other&utm_campaign=business_validation_v3&utm_content=staff_absent'), false)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=unapproved'), false)
+  assert.equal(isBusinessValidationVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v4&utm_content=staff_absent'), false)
   assert.equal(isBusinessValidationVisit('invalid-url'), false)
 })
 
-test('Round 2 business-only landing is isolated to its own campaign', () => {
+test('Round 2 and 3 business-only landing is isolated to approved Meta creatives', () => {
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v2&utm_content=staff_absent'), true)
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v2&utm_content=peak_hours'), true)
+  assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=staff_absent'), true)
+  assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=peak_hours'), true)
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v1&utm_content=staff_absent'), false)
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v2&utm_content=other'), false)
+  assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=unknown'), false)
+  assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=other&utm_campaign=business_validation_v3&utm_content=staff_absent'), false)
+  assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v4&utm_content=staff_absent'), false)
+  assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/'), false)
 })
 
 test('analytics session is reused inside 30 minutes and activity advances', () => {
