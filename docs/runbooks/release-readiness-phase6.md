@@ -56,7 +56,7 @@ For a clean, reproducible candidate, the release fingerprint from preflight must
 
 Checks are restricted to HTTP status, expected HTML/manifest content and CSP, X-Content-Type-Options, X-Frame-Options headers. It does not authenticate or call API endpoints, and it does not send SMS, book shifts, post reports, or access user data.
 
-**Production baseline verified:** Vercel project `shifthue` currently has a READY production deployment on `master`, SHA `c5bd051c4dc428c69a2534cf6246244a57175093`, serving `shifthue.vn`. Project/deployment lookups without an explicit team scope worked, whereas adding team scope caused 403. A public GET cannot independently identify the deployed commit. The new release candidate remains undeployed; re-check exact SHA after any authorized release.
+**Production baseline rechecked 2026-10-21:** Vercel project `shifthue` reported latest READY production deployment `dpl_EaeJDugs6XDZz5Ey3wZxz5zwFK2Q` on `master`, SHA `3b932baa3c7e3b1d43477bc4f3d29038167822a6` (merge of Verification Phases 1–6, PR #1). This superseded the previous checked baseline `c5bd051c4dc428c69a2534cf6246244a57175093`. Project/deployment lookups without team scope worked; prior team-scoped access returned 403. A public GET cannot independently identify the deployed commit. **Recheck exact live SHA before every release; this dated snapshot is not a permanent deployment guarantee.** The proposed G4 candidate has not been deployed.
 
 ## Release sequence (after explicit authorization)
 
@@ -72,7 +72,7 @@ Checks are restricted to HTTP status, expected HTML/manifest content and CSP, X-
 
 - Phases 1–5 were developed in a dirty local checkout and were not committed/pushed.
 - GitHub Actions execution / required checks not yet confirmed.
-- Vercel baseline SHA is verified (`c5bd051`), but the proposed candidate has not been committed or deployed; the next release SHA and associated required deployment checks are therefore still unverified.
+- Latest observed Vercel baseline SHA is `3b932baa` (2026-10-21), but the proposed G4 candidate has not been committed or deployed; the candidate SHA and associated required deployment checks remain unverified.
 - Real OTP/SMS, admin MFA, full production authorization, RLS migration parity, Safari/device tests, load tests and reporting disputes are outside automated verification.
 - Vite's large JS chunk (>500 kB) is a performance warning, not a typecheck/build failure.
 - Legacy `public-beta-release.md` applies to a past cleanup/release event; its previous checkmarks are not current candidate sign-off.

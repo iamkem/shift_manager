@@ -2155,6 +2155,12 @@ export function App() {
         publish: true,
       })
 
+      // Publishing an existing draft is a separate path from the shift editor.
+      // Record its first successful publication for the Business funnel.
+      if (shift.shift.status === 'draft') {
+        trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shift.shift.id))
+      }
+
       await Promise.all([
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),

@@ -36,7 +36,9 @@ function command(executable,args,timeout=150000){
 function git(...args){
   const result=command('git',args,20000)
   if(result.error||result.status!==0)throw new Error('Git inspection failed: '+args[0])
-  return result.stdout.trim()
+  // Preserve leading spaces in porcelain status (e.g. ' M path').
+  // trim() corrupts the first path and excludes it from the release fingerprint.
+  return result.stdout.trimEnd()
 }
 const checks=[]
 function check(name,fn){
@@ -155,7 +157,7 @@ if(ci){
     blockers:[
       ...(dirty?['Release candidate not committed; CI/deployment cannot verify this exact snapshot']:[]),
       'GitHub Actions not yet run/verified for this candidate',
-      'Vercel production baseline SHA is verified (c5bd051); proposed candidate has not been deployed and cannot be matched to production yet',
+      'Verify the current Vercel production SHA against live deployment metadata; this candidate has not been deployed and cannot yet be matched to production',
       'Public production smoke must be independently checked; local E2E is not production',
       'Required branch protection or Vercel Deployment Checks not yet verified'
     ],

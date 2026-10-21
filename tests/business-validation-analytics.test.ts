@@ -37,6 +37,14 @@ test('business validation funnel is admin-only and follows the real conversion o
   }
 })
 
+test('publishing an existing draft records the first publish event after the server save', () => {
+  const start = appSource.indexOf('async function handlePublishBusinessShift(')
+  const end = appSource.indexOf('async function handleUploadBusinessVerificationEvidence(', start)
+  assert.ok(start >= 0 && end > start)
+  const publishFlow = appSource.slice(start, end)
+  assert.match(publishFlow, /await saveBusinessShift\([\s\S]*?publish: true,[\s\S]*?\}\)[\s\S]*?if \(shift\.shift\.status === 'draft'\) \{\s*trackAnalyticsEventBestEffort\(getBusinessShiftPublishedAnalyticsEvent\(shift\.shift\.id\)\)/)
+})
+
 test('app records authenticated business conversions only after successful actions', () => {
   assert.match(appSource, /_event === 'SIGNED_IN'[\s\S]*?auth_signed_in/)
   assert.match(appSource, /const businessId = await createBusiness\(values\)[\s\S]*?getBusinessCreatedAnalyticsEvent\(\)/)
