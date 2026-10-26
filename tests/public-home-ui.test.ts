@@ -32,8 +32,8 @@ test('worker feed delegates reusable shift browsing to one shared component', ()
 })
 
 test('Business Ads show a Business-first hero while Round 2 gets a Business-only landing', () => {
-  assert.match(appSource, /businessFirst=\{isBusinessValidationVisit\(window\.location\.href\)\}/)
-  assert.match(appSource, /businessOnly=\{isBusinessValidationRound2Visit\(window\.location\.href\)\}/)
+  assert.match(appSource, /businessFirst=\{isBusinessValidationVisit\(window\.location\.href\) \|\| isFacebookOrganicBusinessVisit\(window\.location\.href\)\}/)
+  assert.match(appSource, /businessOnly=\{isBusinessValidationRound2Visit\(window\.location\.href\) \|\| isFacebookOrganicBusinessVisit\(window\.location\.href\)\}/)
   assert.match(publicHomeSource, /businessFirst \? \(/)
   assert.match(publicHomeSource, /<h1 id="public-home-title">Thiếu người cho một ca\?<\/h1>/)
   assert.match(publicHomeSource, /businessOnly \? null : \(/)
@@ -43,6 +43,12 @@ test('Business Ads show a Business-first hero while Round 2 gets a Business-only
   assert.match(publicHomeSource, /businessOnly \? null : \(\s*<button type="button" className="public-home__support-float"/)
   assert.match(publicHomeSource, /Rảnh ca nào, làm ca đó\./)
   assert.match(publicHomeSource, /onClick=\{onBusinessIntent\}>Đăng ca tìm người/)
+})
+
+test('SH-FB-001 anonymous landing view does not wait for Worker feed inventory', () => {
+  assert.match(appSource, /feedReady: \(!feedLoading && !feedError\) \|\| canTrackOrganicLandingWithoutFeed\(\{/)
+  assert.match(appSource, /audience: analyticsAudience,/)
+  assert.match(appSource, /getPublicHomeBusinessCtaAnalyticsEvent\(\)/)
 })
 
 test('hero example does not imply that a real workplace is verified', () => {

@@ -153,6 +153,7 @@ import {
 } from './data/trustData.ts'
 import { buildAccountActivitySummary, type AccountSummary } from './domain/account.ts'
 import {
+  canTrackOrganicLandingWithoutFeed,
   getBookingCtaAnalyticsEvent,
   getBusinessCreateStartedAnalyticsEvent,
   getBusinessCreatedAnalyticsEvent,
@@ -163,6 +164,7 @@ import {
   getPublicHomeWorkerCtaAnalyticsEvent,
   isBusinessValidationRound2Visit,
   isBusinessValidationVisit,
+  isFacebookOrganicBusinessVisit,
   resolveRouteAnalyticsEvent,
 } from './domain/analytics.ts'
 import type {
@@ -1531,7 +1533,12 @@ export function App() {
     const resolved = resolveRouteAnalyticsEvent({
       previousKey: analyticsRouteKeyRef.current,
       pathname,
-      feedReady: !feedLoading && !feedError,
+      // Only anonymous Organic Business visits can be counted before Worker feed readiness.
+      feedReady: (!feedLoading && !feedError) || canTrackOrganicLandingWithoutFeed({
+        href: window.location.href,
+        pathname,
+        audience: analyticsAudience,
+      }),
       shiftId: selectedItem?.shift.id,
       audience: analyticsAudience,
     })
@@ -2692,8 +2699,8 @@ export function App() {
           />
         ) : (
           <PublicHome
-            businessFirst={isBusinessValidationVisit(window.location.href)}
-            businessOnly={isBusinessValidationRound2Visit(window.location.href)}
+            businessFirst={isBusinessValidationVisit(window.location.href) || isFacebookOrganicBusinessVisit(window.location.href)}
+            businessOnly={isBusinessValidationRound2Visit(window.location.href) || isFacebookOrganicBusinessVisit(window.location.href)}
             items={feedItems}
             loading={feedLoading}
             errorMessage={feedError}

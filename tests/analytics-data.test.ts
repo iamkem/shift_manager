@@ -85,6 +85,27 @@ test('campaign tags survive navigation and OAuth callbacks within the same analy
   })
 })
 
+test('SH-FB-001 Organic UTM persists across same-session CTA navigation without user identity', () => {
+  const pilot = 'https://shifthue.vn/?utm_source=facebook&utm_medium=organic_social&utm_campaign=g5b_facebook_pilot&utm_content=staff_absent_post01'
+  const first = resolveSessionAttribution('organic-session', readCampaignAttribution(pilot), null)
+  const afterCta = resolveSessionAttribution('organic-session', readCampaignAttribution('https://shifthue.vn/business?intent=create_shift'), first)
+  assert.deepEqual(afterCta, first)
+  assert.equal(resolveSessionAttribution('next-session', {}, afterCta), null)
+  assert.deepEqual(buildAnalyticsRpcArgs({
+    eventName: 'public_home_business_cta_clicked',
+    sessionId: '11111111-1111-4111-8111-111111111111',
+    attribution: afterCta?.attribution,
+  }), {
+    p_event_name: 'public_home_business_cta_clicked',
+    p_session_id: '11111111-1111-4111-8111-111111111111',
+    p_shift_id: null,
+    p_utm_source: 'facebook',
+    p_utm_medium: 'organic_social',
+    p_utm_campaign: 'g5b_facebook_pilot',
+    p_utm_content: 'staff_absent_post01',
+  })
+})
+
 test('analytics failure is swallowed', async () => {
   await assert.doesNotReject(() => runAnalyticsBestEffort(async () => {
     throw new Error('analytics offline')
