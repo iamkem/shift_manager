@@ -36,6 +36,32 @@ export function isBusinessValidationRound2Visit(href: string): boolean {
   return isBusinessValidationCampaign(href, ['business_validation_v2', 'business_validation_v3'])
 }
 
+// SH-FB-001 uses a distinct organic campaign; never impersonate Meta Ads V3.
+export function isFacebookOrganicBusinessVisit(href: string): boolean {
+  try {
+    const url = new URL(href)
+    return url.pathname === '/'
+      && url.searchParams.get('utm_source') === 'facebook'
+      && url.searchParams.get('utm_medium') === 'organic_social'
+      && url.searchParams.get('utm_campaign') === 'g5b_facebook_pilot'
+      && url.searchParams.get('utm_content') === 'staff_absent_post01'
+  } catch {
+    return false
+  }
+}
+
+export function canTrackOrganicLandingWithoutFeed({
+  href,
+  pathname,
+  audience,
+}: {
+  href: string
+  pathname: string
+  audience: HomeAnalyticsAudience
+}): boolean {
+  return audience === 'anonymous' && pathname === '/' && isFacebookOrganicBusinessVisit(href)
+}
+
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60 * 1000
 
 export interface StoredAnalyticsSession {

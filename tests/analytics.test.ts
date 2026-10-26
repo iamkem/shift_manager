@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   ANALYTICS_SESSION_TIMEOUT_MS,
+  canTrackOrganicLandingWithoutFeed,
   getBookingCtaAnalyticsEvent,
   getBusinessCreatedAnalyticsEvent,
   getBusinessShiftPublishedAnalyticsEvent,
@@ -9,6 +10,7 @@ import {
   getPublicHomeWorkerCtaAnalyticsEvent,
   isBusinessValidationRound2Visit,
   isBusinessValidationVisit,
+  isFacebookOrganicBusinessVisit,
   resolveAnalyticsSession,
   resolveRouteAnalyticsEvent,
 } from '../src/domain/analytics.ts'
@@ -40,6 +42,41 @@ test('Round 2 and 3 business-only landing is isolated to approved Meta creatives
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=other&utm_campaign=business_validation_v3&utm_content=staff_absent'), false)
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v4&utm_content=staff_absent'), false)
   assert.equal(isBusinessValidationRound2Visit('https://shifthue.vn/'), false)
+})
+
+test('SH-FB-001 organic Business-only landing is isolated from Meta V3 and generic Home', () => {
+  const pilot = 'https://shifthue.vn/?utm_source=facebook&utm_medium=organic_social&utm_campaign=g5b_facebook_pilot&utm_content=staff_absent_post01'
+  assert.equal(isFacebookOrganicBusinessVisit(pilot), true)
+  assert.equal(isBusinessValidationVisit(pilot), false)
+  assert.equal(isBusinessValidationRound2Visit(pilot), false)
+  assert.equal(isFacebookOrganicBusinessVisit('https://shifthue.vn/'), false)
+  assert.equal(isFacebookOrganicBusinessVisit(pilot.replace('utm_source=facebook', 'utm_source=meta')), false)
+  assert.equal(isFacebookOrganicBusinessVisit(pilot.replace('organic_social', 'paid_social')), false)
+  assert.equal(isFacebookOrganicBusinessVisit(pilot.replace('g5b_facebook_pilot', 'business_validation_v3')), false)
+  assert.equal(isFacebookOrganicBusinessVisit(pilot.replace('staff_absent_post01', 'unapproved')), false)
+  assert.equal(isFacebookOrganicBusinessVisit(pilot.replace('shifthue.vn/?', 'shifthue.vn/business?')), false)
+  assert.equal(isFacebookOrganicBusinessVisit('not-a-url'), false)
+  assert.equal(isFacebookOrganicBusinessVisit('https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=staff_absent'), false)
+})
+
+test('organic pageview bypass is anonymous-only and does not pre-count authenticated Worker feed', () => {
+  const href = 'https://shifthue.vn/?utm_source=facebook&utm_medium=organic_social&utm_campaign=g5b_facebook_pilot&utm_content=staff_absent_post01'
+  const readyFor = (audience: 'anonymous' | 'authenticated' | 'unknown', path = '/', url = href) =>
+    canTrackOrganicLandingWithoutFeed({ href: url, pathname: path, audience })
+
+  assert.equal(readyFor('anonymous'), true)
+  assert.deepEqual(resolveRouteAnalyticsEvent({ previousKey: null, pathname: '/', feedReady: readyFor('anonymous'), audience: 'anonymous' }), {
+    nextKey: 'feed:public', event: { eventName: 'public_home_viewed' },
+  })
+  for (const audience of ['authenticated', 'unknown'] as const) {
+    assert.equal(readyFor(audience), false)
+    assert.deepEqual(resolveRouteAnalyticsEvent({ previousKey: null, pathname: '/', feedReady: readyFor(audience), audience }), {
+      nextKey: null,
+    })
+  }
+  assert.equal(readyFor('anonymous', '/business'), false)
+  assert.equal(readyFor('anonymous', '/', 'https://shifthue.vn/'), false)
+  assert.equal(readyFor('anonymous', '/', 'https://shifthue.vn/?utm_source=meta&utm_campaign=business_validation_v3&utm_content=staff_absent'), false)
 })
 
 test('analytics session is reused inside 30 minutes and activity advances', () => {
