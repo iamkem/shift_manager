@@ -5200,6 +5200,11 @@ input:focus-visible {
   background: #fff8f5;
 }
 
+.business-publish-issue--pending_review {
+  border-color: #d5e2f2;
+  background: #f4f8fd;
+}
+
 .business-publish-issue > div:first-child {
   display: grid;
   gap: 4px;

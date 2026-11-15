@@ -147,8 +147,13 @@ function asRows<T>(data: unknown): T[] {
   return Array.isArray(data) ? (data as T[]) : []
 }
 
-export async function fetchOpenShifts() {
-  const { data, error } = await getSupabaseClient().rpc('get_open_shifts')
+export const OPEN_SHIFT_PAGE_SIZE = 200
+
+export async function fetchOpenShifts(offset = 0) {
+  const { data, error } = await getSupabaseClient().rpc('get_open_shifts', {
+    p_limit: OPEN_SHIFT_PAGE_SIZE,
+    p_offset: offset,
+  })
   if (error) throw new Error(error.message)
   return asRows<OpenShiftRow>(data).map(mapOpenShiftRow)
 }

@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { noteDispatchAuthFailure, secretsMatch } from '../_shared/secrets.ts'
 
 interface DueEvidenceRow {
   id: string
@@ -13,7 +14,8 @@ Deno.serve(async (request) => {
   const expectedSecret = Deno.env.get('CLEANUP_CRON_SECRET')
   const suppliedSecret = request.headers.get('x-cleanup-secret')
 
-  if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
+  if (!secretsMatch(expectedSecret, suppliedSecret)) {
+    await noteDispatchAuthFailure('cleanup-business-verification-evidence')
     return new Response('Unauthorized', { status: 401 })
   }
 

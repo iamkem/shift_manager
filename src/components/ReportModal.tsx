@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { TrustSide } from '../domain/trust.ts'
+import type { TrustOption, TrustSide } from '../domain/trust.ts'
 import { getReportOptions } from '../domain/trust.ts'
 
 interface ReportModalProps {
@@ -8,6 +8,7 @@ interface ReportModalProps {
   shiftTitle: string
   isSubmitting: boolean
   errorMessage: string | null
+  categories?: TrustOption[]
   onClose: () => void
   onSubmit: (input: { category: string; details?: string }) => void
 }
@@ -18,10 +19,11 @@ export function ReportModal({
   shiftTitle,
   isSubmitting,
   errorMessage,
+  categories,
   onClose,
   onSubmit,
 }: ReportModalProps) {
-  const options = getReportOptions(side)
+  const options = categories ?? getReportOptions(side)
   const [category, setCategory] = useState<string | null>(null)
   const [details, setDetails] = useState('')
 

@@ -123,7 +123,8 @@ export function BusinessShiftEditor({
     marketplaceStatus: membership.business.marketplaceStatus ?? 'active',
   })
   const isRestricted = membership.business.marketplaceStatus === 'restricted'
-  const canSubmitPrimary = isPublished || capabilities.canPublish
+  const isPendingReview = membership.business.marketplaceStatus === 'pending_review'
+  const canSubmitPrimary = isPublished || capabilities.canPublish || isPendingReview
   const isLocked = Boolean(
     shift && (
       shift.shift.status === 'in_progress'
@@ -453,14 +454,18 @@ export function BusinessShiftEditor({
                     ? 'Bạn đang có 3 ca đang mở'
                     : publishIssue === 'account_unverified_limit'
                       ? 'Tài khoản đang có 3 ca đang mở'
-                      : 'Nơi làm việc đang chờ kiểm tra'}
+                      : publishIssue === 'pending_review'
+                        ? 'Nơi làm việc đang được duyệt'
+                        : 'Nơi làm việc đang chờ kiểm tra'}
                 </strong>
                 <span>
                   {publishIssue === 'unverified_limit'
                     ? 'Xác minh nơi làm việc để có thể đăng thêm ca.'
                     : publishIssue === 'account_unverified_limit'
                       ? 'Xác thực số điện thoại để tiếp tục đăng thêm ca trên tài khoản này.'
-                      : 'Ca chưa thể đăng công khai. Bạn có thể lưu nháp và liên hệ ShiftHuế để được hỗ trợ.'}
+                      : publishIssue === 'pending_review'
+                        ? 'Nơi làm việc đang được duyệt, thường trong vài giờ. Bạn vẫn có thể lưu nháp.'
+                        : 'Ca chưa thể đăng công khai. Bạn có thể lưu nháp và liên hệ ShiftHuế để được hỗ trợ.'}
                 </span>
               </div>
               <div className="business-publish-issue__actions">
@@ -469,7 +474,7 @@ export function BusinessShiftEditor({
                     Xác minh nơi làm việc
                   </button>
                 ) : null}
-                {publishIssue === 'account_unverified_limit' && onVerifyPhone ? (
+                {(publishIssue === 'account_unverified_limit' || publishIssue === 'pending_review') && onVerifyPhone ? (
                   <button className="secondary-button" type="button" disabled={isSubmitting} onClick={onVerifyPhone}>
                     Xác thực số điện thoại
                   </button>
@@ -489,9 +494,11 @@ export function BusinessShiftEditor({
               <span>
                 {isPublished
                   ? 'Lưu để cập nhật thông tin ca.'
-                  : isRestricted
-                    ? 'Nơi làm việc đang bị hạn chế đăng ca.'
-                    : 'Ca chưa hiển thị với người tìm ca.'}
+                  : isPendingReview
+                    ? 'Nơi làm việc đang được duyệt, thường trong vài giờ. Bạn vẫn lưu được nháp.'
+                    : isRestricted
+                      ? 'Nơi làm việc đang bị hạn chế đăng ca.'
+                      : 'Ca chưa hiển thị với người tìm ca.'}
               </span>
             </div>
             <div className="business-editor-actions__buttons">

@@ -173,7 +173,7 @@ export function getBusinessOnboardingErrorMessage(error: unknown): string {
     return 'Bạn đã có một nơi làm việc. Hãy xác thực số điện thoại trong Tài khoản trước khi tạo thêm.'
   }
   if (message.includes('BUSINESS_CREATION_RATE_LIMIT')) {
-    return 'Bạn vừa tạo nhiều nơi làm việc liên tiếp. Hãy thử lại sau.'
+    return 'ShiftHuế chưa tạo thêm được nơi làm việc từ kết nối này lúc này. Hãy thử lại sau hoặc liên hệ hỗ trợ.'
   }
   if (message.includes('BUSINESS_OWNER_REQUIRED')) return 'Chỉ Chủ nơi làm việc mới có thể quản lý đội ngũ.'
   if (message.includes('INVITE_EMAIL_REQUIRED')) return 'Hãy nhập email người quản lý.'

@@ -19,6 +19,19 @@ export async function saveBookingReview(input: {
   if (error) throw new Error(error.message)
 }
 
+export async function reportListing(input: {
+  shiftId: string
+  category: string
+  details?: string
+}): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('report_listing', {
+    p_shift_id: input.shiftId,
+    p_category: input.category,
+    p_details: input.details ?? '',
+  })
+  if (error) throw new Error(error.message)
+}
+
 export async function createBookingReport(input: {
   bookingId: string
   actorSide: TrustSide
@@ -49,6 +62,18 @@ export function getTrustErrorMessage(error: unknown) {
   }
   if (message.includes('REPORT_ALREADY_SUBMITTED')) {
     return 'Bạn đã gửi báo cáo cho ca này rồi.'
+  }
+  if (message.includes('REPORT_RATE_LIMIT')) {
+    return 'Bạn đã gửi đủ báo cáo trong hôm nay. Hãy thử lại vào ngày mai.'
+  }
+  if (message.includes('PHONE_VERIFICATION_REQUIRED')) {
+    return 'Hãy xác thực số điện thoại trước khi báo cáo tin đăng.'
+  }
+  if (message.includes('REPORT_OWN_LISTING')) {
+    return 'Bạn đang quản lý nơi làm việc này nên không cần báo cáo tin đăng của chính mình.'
+  }
+  if (message.includes('SHIFT_NOT_REPORTABLE')) {
+    return 'Tin đăng này không còn mở để báo cáo.'
   }
   if (message.includes('REPORT_DETAILS_REQUIRED')) {
     return 'Hãy mô tả thêm vấn đề khi chọn “Khác”.'
