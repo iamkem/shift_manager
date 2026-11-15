@@ -276,6 +276,37 @@ interface SaveBusinessShiftOptions {
   publish: boolean
 }
 
+export interface SavedBusinessShift {
+  shiftId: string
+  shiftStatus: string | null
+  marketplaceStatus: string | null
+}
+
+function readOptionalText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null
+}
+
+export function readSavedBusinessShift(data: unknown): SavedBusinessShift {
+  if (typeof data === 'string') {
+    const shiftId = data.trim()
+    if (!shiftId) throw new Error('SHIFT_SAVE_FAILED')
+    return { shiftId, shiftStatus: null, marketplaceStatus: null }
+  }
+
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const row = data as Record<string, unknown>
+    const shiftId = readOptionalText(row.shift_id)
+    if (!shiftId) throw new Error('SHIFT_SAVE_FAILED')
+    return {
+      shiftId,
+      shiftStatus: readOptionalText(row.shift_status),
+      marketplaceStatus: readOptionalText(row.marketplace_status),
+    }
+  }
+
+  throw new Error('SHIFT_SAVE_FAILED')
+}
+
 export async function saveBusinessShift({
   businessId,
   shiftId,
@@ -301,8 +332,7 @@ export async function saveBusinessShift({
     p_publish: publish,
   })
   if (error) throw new Error(error.message)
-  if (typeof data !== 'string') throw new Error('SHIFT_SAVE_FAILED')
-  return data
+  return readSavedBusinessShift(data)
 }
 
 export async function uploadShiftImage(shiftId: string, rawFile: File) {
@@ -379,9 +409,6 @@ export function getBusinessErrorMessage(error: unknown) {
   }
   if (message.includes('SLOTS_BELOW_BOOKED')) {
     return 'Số người không thể thấp hơn số người đã đặt ca.'
-  }
-  if (message.includes('BUSINESS_NOT_VERIFIED')) {
-    return 'Nơi làm việc chưa thể đăng ca lúc này. Hãy tải lại rồi thử lại.'
   }
   if (message.includes('UNVERIFIED_ACCOUNT_OPEN_SHIFT_LIMIT')) {
     return 'Bạn đang có 3 ca đang mở trên tài khoản này. Xác thực số điện thoại để có thể đăng thêm ca.'

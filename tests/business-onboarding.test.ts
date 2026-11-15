@@ -34,6 +34,14 @@ test('manager can operate and publish but cannot manage team', () => {
   })
 })
 
+test('pending review cannot publish while operator access remains available', () => {
+  assert.deepEqual(getBusinessCapabilities({ memberRole: 'owner', marketplaceStatus: 'pending_review' }), {
+    canOperate: true,
+    canManageTeam: true,
+    canPublish: false,
+  })
+})
+
 test('restricted workplace cannot publish while operator access remains available', () => {
   assert.deepEqual(getBusinessCapabilities({ memberRole: 'owner', marketplaceStatus: 'restricted' }), {
     canOperate: true,

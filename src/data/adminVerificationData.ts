@@ -252,7 +252,9 @@ export async function fetchAdminVerificationCase(caseId: string): Promise<AdminV
     ...value,
     business: {
       ...value.business,
-      marketplaceStatus: marketplaceStatus === 'restricted' ? 'restricted' : 'active',
+      marketplaceStatus: marketplaceStatus === 'restricted' || marketplaceStatus === 'pending_review'
+        ? marketplaceStatus
+        : 'active',
     },
     submissions: Array.isArray(value.submissions) ? value.submissions : [],
     evidence: Array.isArray(value.evidence) ? value.evidence : [],

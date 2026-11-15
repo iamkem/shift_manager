@@ -411,20 +411,31 @@ export function AdminBusinessVerificationCase({
       <section className="admin-marketplace-panel">
         <div>
           <p className="section-kicker">Hoạt động trên ShiftHuế</p>
-          <h2>{detail.business.marketplaceStatus === 'restricted' ? 'Đang bị hạn chế' : 'Đang hoạt động'}</h2>
+          <h2>
+            {detail.business.marketplaceStatus === 'restricted'
+              ? 'Đang bị hạn chế'
+              : detail.business.marketplaceStatus === 'pending_review'
+                ? 'Đang chờ kiểm tra'
+                : 'Đang hoạt động'}
+          </h2>
           <p>Trạng thái hoạt động này tách biệt với xác minh và quyết định việc đăng ca, xuất hiện công khai và nhận lượt đặt mới.</p>
+          {detail.business.marketplaceStatus !== 'active' && detail.business.marketplaceStatus !== 'restricted' ? (
+            <p>Trạng thái này chưa đổi từ đây. Nơi làm việc chưa đăng ca công khai khi đang chờ kiểm tra.</p>
+          ) : null}
         </div>
-        <button
-          className={detail.business.marketplaceStatus === 'restricted' ? 'primary-button' : 'secondary-button'}
-          type="button"
-          disabled={submitting}
-          onClick={() => {
-            setMarketplaceAction(detail.business.marketplaceStatus === 'restricted' ? 'restore' : 'restrict')
-            setMarketplaceNote('')
-          }}
-        >
-          {detail.business.marketplaceStatus === 'restricted' ? 'Cho hoạt động lại' : 'Hạn chế nơi làm việc'}
-        </button>
+        {detail.business.marketplaceStatus === 'active' || detail.business.marketplaceStatus === 'restricted' ? (
+          <button
+            className={detail.business.marketplaceStatus === 'restricted' ? 'primary-button' : 'secondary-button'}
+            type="button"
+            disabled={submitting}
+            onClick={() => {
+              setMarketplaceAction(detail.business.marketplaceStatus === 'restricted' ? 'restore' : 'restrict')
+              setMarketplaceNote('')
+            }}
+          >
+            {detail.business.marketplaceStatus === 'restricted' ? 'Cho hoạt động lại' : 'Hạn chế nơi làm việc'}
+          </button>
+        ) : null}
       </section>
 
       <section className="admin-decision-panel admin-decision-panel--top">

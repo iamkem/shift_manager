@@ -169,6 +169,9 @@ export function getBusinessOnboardingErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
 
   if (message.includes('BUSINESS_FIELDS_REQUIRED')) return 'Hãy điền đủ thông tin nơi làm việc.'
+  if (message.includes('BUSINESS_ACCOUNT_LIMIT')) {
+    return 'Tài khoản này đã có đủ 20 nơi làm việc. Hãy dùng một nơi làm việc hiện có, hoặc liên hệ ShiftHuế nếu bạn cần thêm.'
+  }
   if (message.includes('ADDITIONAL_BUSINESS_PHONE_REQUIRED')) {
     return 'Bạn đã có một nơi làm việc. Hãy xác thực số điện thoại trong Tài khoản trước khi tạo thêm.'
   }

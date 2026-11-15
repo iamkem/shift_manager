@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   getBusinessErrorMessage,
   mapBusinessMembershipRow,
   mapBusinessRosterRow,
   mapBusinessShiftRow,
+  readSavedBusinessShift,
 } from '../src/data/businessData.ts'
 
 const membershipRow = {
@@ -125,7 +127,11 @@ test('maps business shift edit errors into useful copy', () => {
   )
   assert.equal(
     getBusinessErrorMessage(new Error('BUSINESS_NOT_VERIFIED')),
-    'Nơi làm việc chưa thể đăng ca lúc này. Hãy tải lại rồi thử lại.',
+    'Chưa thể xử lý lúc này. Vui lòng thử lại.',
+  )
+  assert.doesNotMatch(
+    readFileSync(new URL('../src/data/businessData.ts', import.meta.url), 'utf8'),
+    /BUSINESS_NOT_VERIFIED/,
   )
 })
 
@@ -149,4 +155,23 @@ test('maps business cancellation errors into useful copy', () => {
     getBusinessErrorMessage(new Error('SHIFT_NOT_PUBLISHED')),
     'Bản nháp không cần huỷ. Bạn có thể tiếp tục chỉnh sửa hoặc đăng ca sau.',
   )
+})
+
+test('save response accepts a shift id or a status payload', () => {
+  assert.deepEqual(readSavedBusinessShift('shift-1'), {
+    shiftId: 'shift-1',
+    shiftStatus: null,
+    marketplaceStatus: null,
+  })
+  assert.deepEqual(readSavedBusinessShift({
+    shift_id: 'shift-2',
+    shift_status: 'open',
+    marketplace_status: 'pending_review',
+  }), {
+    shiftId: 'shift-2',
+    shiftStatus: 'open',
+    marketplaceStatus: 'pending_review',
+  })
+  assert.throws(() => readSavedBusinessShift({ marketplace_status: 'active' }), /SHIFT_SAVE_FAILED/)
+  assert.throws(() => readSavedBusinessShift(null), /SHIFT_SAVE_FAILED/)
 })

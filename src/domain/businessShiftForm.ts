@@ -158,6 +158,15 @@ function parseLines(value: string) {
     .filter(Boolean)
 }
 
+export const LOW_SHIFT_PAY_WARNING_VND = 50_000
+
+export function getBusinessShiftPayWarning(payAmountVnd: string): string | null {
+  if (!payAmountVnd.trim()) return null
+  const amount = Number(payAmountVnd)
+  if (!Number.isInteger(amount) || amount < 0 || amount >= LOW_SHIFT_PAY_WARNING_VND) return null
+  return 'Tiền công dưới 50.000đ cho cả ca là khá thấp. Bạn vẫn có thể đăng, nhưng ca sẽ khó tìm người hơn.'
+}
+
 export function getBusinessShiftFormError(
   values: BusinessShiftFormValues,
   now = new Date(),

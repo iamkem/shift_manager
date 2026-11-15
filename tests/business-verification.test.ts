@@ -84,7 +84,7 @@ test('identity evidence warns that it is only requested when ShiftHuế asks', (
 })
 
 test('owner verification CTA follows editable case state', () => {
-  assert.equal(getBusinessVerificationPrimaryAction('draft'), 'Yêu cầu xác minh')
+  assert.equal(getBusinessVerificationPrimaryAction('draft'), 'Xác minh nơi làm việc')
   assert.equal(getBusinessVerificationPrimaryAction('needs_info'), 'Bổ sung thông tin')
   assert.equal(getBusinessVerificationPrimaryAction('rejected'), 'Gửi lại yêu cầu')
   assert.equal(getBusinessVerificationPrimaryAction('pending'), null)

@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { BusinessIncomingInvite } from '../data/businessOnboardingData.ts'
 import type { BusinessMembership, BusinessShiftSummary } from '../data/businessData.ts'
 import { groupBusinessDashboardShifts, type BusinessShiftGroupKey } from '../domain/businessDashboard.ts'
+import { isPastDueListedShift } from '../domain/shiftVisibility.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { getMarketplaceMediaPublicUrl } from '../lib/marketplaceMedia.ts'
 import { BusinessIncomingInvites } from './BusinessIncomingInvites.tsx'
@@ -73,6 +74,12 @@ export function BusinessDashboard({
   teamPanel,
 }: BusinessDashboardProps) {
   const [showAllShifts, setShowAllShifts] = useState(false)
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
   const selectedMembership = memberships.find(
     (membership) => membership.business.id === selectedBusinessId,
   ) ?? memberships[0]
@@ -95,7 +102,7 @@ export function BusinessDashboard({
     (total, shift) => total + shift.completedWorkers,
     0,
   )
-  const groupedShifts = groupBusinessDashboardShifts(shifts)
+  const groupedShifts = groupBusinessDashboardShifts(shifts, now)
   const activeShifts = groupedShifts[activeShiftTab]
   const visibleShifts = showAllShifts
     ? activeShifts
@@ -170,8 +177,6 @@ export function BusinessDashboard({
         />
       ) : null}
 
-      {verificationPanel}
-
       <section className="business-metrics" aria-label="Tổng quan ca">
         <div>
           <span>Ca sắp tới</span>
@@ -244,37 +249,49 @@ export function BusinessDashboard({
         ) : (
           <>
           <div className="business-shift-list">
-            {visibleShifts.map((item) => (
-              <button
-                key={item.shift.id}
-                className="business-shift-card"
-                type="button"
-                onClick={() => onOpenShift(item.shift.id)}
-              >
-                <div className="business-shift-card__top">
-                  <span className={`business-shift-status business-shift-status--${item.shift.status}`}>
-                    {shiftStatusLabels[item.shift.status]}
-                  </span>
-                  {item.pendingCompletionWorkers > 0 ? (
-                    <span className="business-pending-badge">
-                      {item.pendingCompletionWorkers} chờ hoàn thành
-                    </span>
+            {visibleShifts.map((item) => {
+              const pastDue = isPastDueListedShift(item.shift, now)
+              return (
+                <article key={item.shift.id} className="business-shift-card">
+                  <button
+                    className="business-shift-card__open"
+                    type="button"
+                    onClick={() => onOpenShift(item.shift.id)}
+                  >
+                    <div className="business-shift-card__top">
+                      <span className={`business-shift-status business-shift-status--${pastDue ? 'expired' : item.shift.status}`}>
+                        {pastDue ? 'Đã hết giờ' : shiftStatusLabels[item.shift.status]}
+                      </span>
+                      {item.pendingCompletionWorkers > 0 ? (
+                        <span className="business-pending-badge">
+                          {item.pendingCompletionWorkers} chờ hoàn thành
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="business-shift-card__main">
+                      <div>
+                        <h3>{item.shift.title}</h3>
+                        <p>{formatShiftDate(item.shift.startsAt)} · {formatShiftTimeRange(item.shift)}</p>
+                      </div>
+                      <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
+                    </div>
+                    <div className="business-shift-card__stats">
+                      <span><strong>{item.bookedWorkers}</strong>/{item.shift.slotsTotal} người</span>
+                      <span><strong>{item.completedWorkers}</strong> hoàn thành</span>
+                      <span>{item.shift.address}</span>
+                    </div>
+                  </button>
+                  {pastDue ? (
+                    <div className="business-shift-card__followup">
+                      <p>Ca này đã qua giờ bắt đầu nên không còn trên trang chính.</p>
+                      <button className="secondary-button" type="button" onClick={onCreateShift}>
+                        Tạo ca mới
+                      </button>
+                    </div>
                   ) : null}
-                </div>
-                <div className="business-shift-card__main">
-                  <div>
-                    <h3>{item.shift.title}</h3>
-                    <p>{formatShiftDate(item.shift.startsAt)} · {formatShiftTimeRange(item.shift)}</p>
-                  </div>
-                  <strong>{formatVnd(item.shift.payAmountVnd)}</strong>
-                </div>
-                <div className="business-shift-card__stats">
-                  <span><strong>{item.bookedWorkers}</strong>/{item.shift.slotsTotal} người</span>
-                  <span><strong>{item.completedWorkers}</strong> hoàn thành</span>
-                  <span>{item.shift.address}</span>
-                </div>
-              </button>
-            ))}
+                </article>
+              )
+            })}
           </div>
           {activeShifts.length > BUSINESS_SHIFT_PAGE_SIZE ? (
             <button
@@ -288,6 +305,8 @@ export function BusinessDashboard({
           </>
         )}
       </section>
+
+      {verificationPanel}
 
       {teamPanel}
     </main>

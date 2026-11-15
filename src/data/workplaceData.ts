@@ -7,6 +7,7 @@ import {
   type WorkplaceMedia,
   type WorkplaceProfileValues,
 } from '../domain/workplace.ts'
+import { isVisibleOnPublicFeed } from '../domain/shiftVisibility.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 import { prepareMarketplaceImage } from '../lib/marketplaceMedia.ts'
 import { mapOpenShiftRow, type OpenShiftRow, type ShiftFeedItem } from './supabaseData.ts'
@@ -120,7 +121,9 @@ export async function fetchPublicWorkplaceOpenShifts(businessId: string): Promis
     p_business_id: businessId,
   })
   if (error) throw new Error(error.message)
-  return asRows<OpenShiftRow>(data).map(mapOpenShiftRow)
+  return asRows<OpenShiftRow>(data)
+    .map(mapOpenShiftRow)
+    .filter((item) => isVisibleOnPublicFeed(item.shift))
 }
 
 export function mapOperatorWorkplaceRow(row: OperatorWorkplaceRow): WorkplaceProfileData {

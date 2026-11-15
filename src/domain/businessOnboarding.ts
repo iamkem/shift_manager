@@ -1,4 +1,4 @@
-import type { WorkplaceMarketplaceStatus } from './workplace.ts'
+import { isPublishableMarketplaceStatus, type WorkplaceMarketplaceStatus } from './workplace.ts'
 
 export type BusinessMemberRole = 'owner' | 'manager' | 'member'
 export type BusinessOperatorRole = 'owner' | 'manager'
@@ -36,7 +36,7 @@ export function getBusinessCapabilities({
   return {
     canOperate,
     canManageTeam: memberRole === 'owner',
-    canPublish: canOperate && marketplaceStatus === 'active',
+    canPublish: canOperate && isPublishableMarketplaceStatus(marketplaceStatus),
   }
 }
 

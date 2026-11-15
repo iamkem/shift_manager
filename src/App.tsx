@@ -51,6 +51,7 @@ import {
   getBusinessShiftPublishIssue,
   markBusinessNoShow,
   saveBusinessShift,
+  type SavedBusinessShift,
   uploadShiftImage,
   type BusinessMembership,
   type BusinessRosterItem,
@@ -222,6 +223,7 @@ import {
   type BusinessRouteTab,
   type WorkerJobFilter,
 } from './domain/navigation.ts'
+import { resolvePublishFeedNotice, type PublishFeedNotice } from './domain/shiftVisibility.ts'
 import { isUnverifiedWorkplaceAckRequired } from './domain/workplaceAcknowledgement.ts'
 import {
   getPhoneRequiredActionLabel,
@@ -599,6 +601,7 @@ export function App() {
   const [businessShiftPublishIssue, setBusinessShiftPublishIssue] = useState<BusinessShiftPublishIssue | null>(null)
   const [businessShiftPublishing, setBusinessShiftPublishing] = useState(false)
   const [businessShiftPublishError, setBusinessShiftPublishError] = useState<string | null>(null)
+  const [publishNotice, setPublishNotice] = useState<PublishFeedNotice | null>(null)
   const [incomingBusinessInvites, setIncomingBusinessInvites] = useState<BusinessIncomingInvite[]>([])
   const [incomingBusinessInvitesLoading, setIncomingBusinessInvitesLoading] = useState(false)
   const [incomingBusinessInvitesError, setIncomingBusinessInvitesError] = useState<string | null>(null)
@@ -925,10 +928,12 @@ export function App() {
       const shifts = await fetchBusinessShifts(businessId)
       setBusinessShifts(shifts)
       setBusinessShiftsBusinessId(businessId)
+      return shifts
     } catch (error) {
       setBusinessShifts([])
       setBusinessShiftsBusinessId(businessId)
       setBusinessShiftsError(getBusinessErrorMessage(error))
+      return null
     } finally {
       setBusinessShiftsLoading(false)
     }
@@ -1370,6 +1375,12 @@ export function App() {
   ])
 
   useEffect(() => {
+    if (publishNotice && businessRosterShiftId !== publishNotice.shiftId) {
+      setPublishNotice(null)
+    }
+  }, [businessRosterShiftId, publishNotice])
+
+  useEffect(() => {
     let key: string | null = null
     let event:
       | ReturnType<typeof getBusinessOnboardingViewedAnalyticsEvent>
@@ -1613,7 +1624,7 @@ export function App() {
   }
 
   function handleBusinessIntent() {
-    navigate('/business')
+    navigate('/business?intent=create_shift')
     if (!session) openBusinessAuth()
   }
 
@@ -2008,28 +2019,29 @@ export function App() {
 
     try {
       const needsDraftForImage = !businessEditShiftId && Boolean(imageChange.file)
-      let shiftId: string
+      let saved: SavedBusinessShift
 
       if (needsDraftForImage && imageChange.file) {
-        shiftId = await saveBusinessShift({
+        saved = await saveBusinessShift({
           businessId: currentBusinessId,
           input,
           publish: false,
         })
-        createdDraftId = shiftId
+        createdDraftId = saved.shiftId
 
-        await uploadShiftImage(shiftId, imageChange.file)
+        await uploadShiftImage(saved.shiftId, imageChange.file)
 
         if (publish) {
-          await saveBusinessShift({
+          saved = await saveBusinessShift({
             businessId: currentBusinessId,
-            shiftId,
+            shiftId: saved.shiftId,
             input,
             publish: true,
           })
+          maybeShowPushPrompt()
         }
       } else {
-        shiftId = await saveBusinessShift({
+        saved = await saveBusinessShift({
           businessId: currentBusinessId,
           shiftId: businessEditShiftId ?? undefined,
           input,
@@ -2037,13 +2049,14 @@ export function App() {
         })
 
         if (imageChange.file) {
-          await uploadShiftImage(shiftId, imageChange.file)
+          await uploadShiftImage(saved.shiftId, imageChange.file)
         } else if (imageChange.remove) {
-          await clearShiftImage(shiftId)
+          await clearShiftImage(saved.shiftId)
         }
       }
 
-      await Promise.all([
+      const shiftId = saved.shiftId
+      const [listedShifts] = await Promise.all([
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
       ])
@@ -2055,6 +2068,17 @@ export function App() {
         : false
       if (publish && !wasAlreadyPublished) {
         trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shiftId))
+        const listed = listedShifts?.find((item) => item.shift.id === shiftId)?.shift
+        setPublishNotice(resolvePublishFeedNotice({
+          shiftId,
+          reportedShiftStatus: saved.shiftStatus,
+          reportedMarketplaceStatus: saved.marketplaceStatus,
+          listedShift: listed,
+          workplaceMarketplaceStatus: selectedBusinessMembership?.business.marketplaceStatus,
+          fallbackStartsAt: input.startsAt,
+        }))
+      } else {
+        setPublishNotice(null)
       }
       if (publish) maybeShowPushPrompt()
       replace(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
@@ -2141,7 +2165,7 @@ export function App() {
     setBusinessShiftPublishError(null)
 
     try {
-      await saveBusinessShift({
+      const saved = await saveBusinessShift({
         businessId: currentBusinessId,
         shiftId: shift.shift.id,
         input: {
@@ -2162,16 +2186,25 @@ export function App() {
         publish: true,
       })
 
+      const [listedShifts] = await Promise.all([
+        refreshBusinessShifts(currentBusinessId),
+        refreshFeed(),
+      ])
+
       // Publishing an existing draft is a separate path from the shift editor.
       // Record its first successful publication for the Business funnel.
       if (shift.shift.status === 'draft') {
         trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shift.shift.id))
+        const listed = listedShifts?.find((item) => item.shift.id === saved.shiftId)?.shift
+        setPublishNotice(resolvePublishFeedNotice({
+          shiftId: saved.shiftId,
+          reportedShiftStatus: saved.shiftStatus,
+          reportedMarketplaceStatus: saved.marketplaceStatus,
+          listedShift: listed,
+          workplaceMarketplaceStatus: selectedBusinessMembership?.business.marketplaceStatus,
+          fallbackStartsAt: shift.shift.startsAt,
+        }))
       }
-
-      await Promise.all([
-        refreshBusinessShifts(currentBusinessId),
-        refreshFeed(),
-      ])
       maybeShowPushPrompt()
     } catch (error) {
       setBusinessShiftPublishError(getBusinessErrorMessage(error))
@@ -3026,6 +3059,7 @@ export function App() {
                 <BusinessVerificationPanel
                   status={businessVerificationContext?.status ?? 'draft'}
                   isOwner
+                  marketplaceStatus={selectedBusinessMembership.business.marketplaceStatus}
                   phoneVerified={Boolean(session.user.phone_confirmed_at)}
                   decisionNote={businessVerificationContext?.decisionNote}
                   onVerifyPhone={() => void requestPhoneGatedAction({ kind: 'verify_phone' })}
@@ -3196,6 +3230,9 @@ export function App() {
               if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
               else replace('/business')
             }}
+            onCreateShift={() => {
+              if (currentBusinessId) openBusinessShiftNew(currentBusinessId)
+            }}
             onSave={(values, publish, imageChange) => void handleSaveBusinessShift(values, publish, imageChange)}
           />
         ) : (
@@ -3235,6 +3272,9 @@ export function App() {
               } else {
                 replace('/business')
               }
+            }}
+            onCreateShift={() => {
+              if (currentBusinessId) openBusinessShiftNew(currentBusinessId)
             }}
             onSave={(values, publish, imageChange) => void handleSaveBusinessShift(values, publish, imageChange)}
           />
@@ -3292,6 +3332,12 @@ export function App() {
             }}
             onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
             onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
+            publishNotice={publishNotice?.shiftId === selectedBusinessShift.shift.id ? publishNotice : null}
+            workplaceMarketplaceStatus={selectedBusinessMembership?.business.marketplaceStatus}
+            onOpenPublicShift={() => navigate(buildFeedShiftUrl(selectedBusinessShift.shift.id))}
+            onCreateShift={() => {
+              if (currentBusinessId) openBusinessShiftNew(currentBusinessId)
+            }}
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
           <main className="page-container empty-state">
@@ -3620,7 +3666,13 @@ interface ShiftDetailProps {
 }
 
 function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace, onAttendanceAction }: ShiftDetailProps) {
+  const [now, setNow] = useState(() => new Date())
   const { shift, business, remainingSlots } = item
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
   const booking = bookings.find(
     (candidate) => candidate.shiftId === shift.id && candidate.status !== 'cancelled',
   )
@@ -3788,7 +3840,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
           >
             {actionLabel}
           </button>
-          {shift.status === 'open' && remainingSlots > 0 ? (
+          {shift.status === 'open' && remainingSlots > 0 && new Date(shift.startsAt).getTime() > now.getTime() ? (
             <ShiftShareButton
               shift={shift}
               businessName={business.name}
