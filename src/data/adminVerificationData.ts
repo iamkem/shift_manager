@@ -252,7 +252,9 @@ export async function fetchAdminVerificationCase(caseId: string): Promise<AdminV
     ...value,
     business: {
       ...value.business,
-      marketplaceStatus: marketplaceStatus === 'restricted' ? 'restricted' : 'active',
+      marketplaceStatus: marketplaceStatus === 'restricted' || marketplaceStatus === 'pending_review'
+        ? marketplaceStatus
+        : 'active',
     },
     submissions: Array.isArray(value.submissions) ? value.submissions : [],
     evidence: Array.isArray(value.evidence) ? value.evidence : [],
@@ -260,6 +262,7 @@ export async function fetchAdminVerificationCase(caseId: string): Promise<AdminV
     flags: Array.isArray(value.flags) ? value.flags : [],
     events: Array.isArray(value.events) ? value.events : [],
     reports: Array.isArray(value.reports) ? value.reports : [],
+    listingReports: Array.isArray(value.listingReports) ? value.listingReports : [],
   }
 }
 

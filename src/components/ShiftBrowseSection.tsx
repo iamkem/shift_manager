@@ -36,6 +36,9 @@ export interface ShiftBrowseSectionProps {
   onOpenShift: (item: ShiftFeedItem) => void
   onOpenWorkplace?: (item: ShiftFeedItem) => void
   onRetry: () => void
+  hasMore?: boolean
+  onLoadMore?: () => void
+  loadingMore?: boolean
   sectionId?: string
   marketplaceEmptyExtra?: ReactNode
   hideFiltersWhenEmpty?: boolean
@@ -51,6 +54,9 @@ export function ShiftBrowseSection({
   onOpenShift,
   onOpenWorkplace,
   onRetry,
+  hasMore = false,
+  onLoadMore,
+  loadingMore = false,
   sectionId,
   marketplaceEmptyExtra,
   hideFiltersWhenEmpty = false,
@@ -135,6 +141,16 @@ export function ShiftBrowseSection({
               onClick={() => setShowAll((current) => !current)}
             >
               {showAll ? 'Thu gọn' : `Xem thêm ${matchingItems.length - WORKER_FEED_PAGE_SIZE} ca`}
+            </button>
+          ) : null}
+          {hasMore && onLoadMore ? (
+            <button
+              className="secondary-button worker-feed-more"
+              type="button"
+              disabled={loadingMore}
+              onClick={onLoadMore}
+            >
+              {loadingMore ? 'Đang tải…' : 'Tải thêm ca'}
             </button>
           ) : null}
         </>

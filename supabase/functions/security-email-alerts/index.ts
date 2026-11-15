@@ -1,6 +1,7 @@
 // Private dispatcher for critical security alerts. Needs RESEND_API_KEY and
 // SECURITY_ALERT_DISPATCH_SECRET in Supabase Edge secrets. Never ships a key to Vite.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { noteDispatchAuthFailure, secretsMatch } from '../_shared/secrets.ts'
 
 type Delivery = {
   delivery_id: string
@@ -13,7 +14,8 @@ type Delivery = {
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 })
   const expected = Deno.env.get('SECURITY_ALERT_DISPATCH_SECRET')
-  if (!expected || request.headers.get('x-security-dispatch-secret') !== expected) {
+  if (!secretsMatch(expected, request.headers.get('x-security-dispatch-secret'))) {
+    await noteDispatchAuthFailure('security-email-alerts')
     return new Response('Unauthorized', { status: 401 })
   }
   const resendKey = Deno.env.get('RESEND_API_KEY')

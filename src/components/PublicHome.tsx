@@ -26,6 +26,9 @@ export interface PublicHomeProps {
   onOpenShift: (item: ShiftFeedItem) => void
   onOpenWorkplace: (item: ShiftFeedItem) => void
   onRetry: () => void
+  hasMore?: boolean
+  onLoadMore?: () => void
+  loadingMore?: boolean
   onWorkerCta: () => void
   onBusinessIntent: () => void
   onOpenSupport: () => void
@@ -98,6 +101,9 @@ export function PublicHome({
   onOpenShift,
   onOpenWorkplace,
   onRetry,
+  hasMore = false,
+  onLoadMore,
+  loadingMore = false,
   onWorkerCta,
   onBusinessIntent,
   onOpenSupport,
@@ -268,6 +274,9 @@ export function PublicHome({
             onOpenShift={onOpenShift}
             onOpenWorkplace={onOpenWorkplace}
             onRetry={onRetry}
+            hasMore={hasMore}
+            onLoadMore={onLoadMore}
+            loadingMore={loadingMore}
             hideFiltersWhenEmpty
             marketplaceEmptyExtra={(
               <div className="public-home__empty-actions">

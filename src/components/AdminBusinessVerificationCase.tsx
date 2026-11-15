@@ -114,6 +114,8 @@ const verificationEventLabels: Record<string, string> = {
   revoked: 'Đã thu hồi xác minh',
   reopened: 'Đã mở lại hồ sơ',
   marketplace_restricted: 'Đã hạn chế nơi làm việc',
+  marketplace_pending_review: 'Đang chờ duyệt nơi làm việc',
+  marketplace_phone_approved: 'Đã duyệt sau khi xác thực điện thoại',
   marketplace_restored: 'Đã cho nơi làm việc hoạt động lại',
 }
 
@@ -411,20 +413,43 @@ export function AdminBusinessVerificationCase({
       <section className="admin-marketplace-panel">
         <div>
           <p className="section-kicker">Hoạt động trên ShiftHuế</p>
-          <h2>{detail.business.marketplaceStatus === 'restricted' ? 'Đang bị hạn chế' : 'Đang hoạt động'}</h2>
+          <h2>
+            {detail.business.marketplaceStatus === 'restricted'
+              ? 'Đang bị hạn chế'
+              : detail.business.marketplaceStatus === 'pending_review'
+                ? 'Đang chờ duyệt'
+                : 'Đang hoạt động'}
+          </h2>
           <p>Trạng thái hoạt động này tách biệt với xác minh và quyết định việc đăng ca, xuất hiện công khai và nhận lượt đặt mới.</p>
         </div>
-        <button
-          className={detail.business.marketplaceStatus === 'restricted' ? 'primary-button' : 'secondary-button'}
-          type="button"
-          disabled={submitting}
-          onClick={() => {
-            setMarketplaceAction(detail.business.marketplaceStatus === 'restricted' ? 'restore' : 'restrict')
-            setMarketplaceNote('')
-          }}
-        >
-          {detail.business.marketplaceStatus === 'restricted' ? 'Cho hoạt động lại' : 'Hạn chế nơi làm việc'}
-        </button>
+        <div className="admin-decision-panel__actions">
+          {detail.business.marketplaceStatus !== 'active' ? (
+            <button
+              className="primary-button"
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setMarketplaceAction('restore')
+                setMarketplaceNote('')
+              }}
+            >
+              Cho hoạt động lại
+            </button>
+          ) : null}
+          {detail.business.marketplaceStatus !== 'restricted' ? (
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setMarketplaceAction('restrict')
+                setMarketplaceNote('')
+              }}
+            >
+              Hạn chế nơi làm việc
+            </button>
+          ) : null}
+        </div>
       </section>
 
       <section className="admin-decision-panel admin-decision-panel--top">
@@ -465,6 +490,21 @@ export function AdminBusinessVerificationCase({
         onCreate={onCreateFlag}
         onResolve={onResolveFlag}
       />
+
+      {(detail.listingReports ?? []).length > 0 ? (
+        <section className="admin-review-section">
+          <div className="section-heading"><div><p className="section-kicker">Tin đăng</p><h2>Báo cáo tin đăng</h2></div></div>
+          <div className="admin-report-list">
+            {(detail.listingReports ?? []).map((report, index) => (
+              <article className="admin-report-card" key={stringValue(report.id) || `listing-${index}`}>
+                <strong>{stringValue(report.shiftTitle) || 'Ca làm'}</strong>
+                <span>{formatReportCategory(report.category)}</span>
+                {stringValue(report.details) ? <p>{stringValue(report.details)}</p> : null}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {detail.reports.length > 0 ? (
         <section className="admin-review-section">

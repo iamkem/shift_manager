@@ -78,6 +78,14 @@ export function getReportOptions(side: TrustSide): TrustOption[] {
   return reportCategories[side]
 }
 
+export const listingReportCategories: TrustOption[] = [
+  { value: 'deposit_request', label: 'Yêu cầu chuyển tiền / đặt cọc' },
+  { value: 'safety', label: 'An toàn' },
+  { value: 'work_mismatch', label: 'Công việc khác mô tả' },
+  { value: 'behavior', label: 'Ứng xử' },
+  { value: 'other', label: 'Khác' },
+]
+
 interface ValidateReviewInput {
   side: TrustSide
   bookingStatus: BookingStatus

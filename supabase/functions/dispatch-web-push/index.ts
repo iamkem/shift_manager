@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
+import { noteDispatchAuthFailure, secretsMatch } from '../_shared/secrets.ts'
 
 interface ClaimedPushJob {
   job_id: string
@@ -36,7 +37,8 @@ Deno.serve(async (request) => {
   const expectedSecret = Deno.env.get('PUSH_DISPATCH_SECRET')
   const suppliedSecret = request.headers.get('x-push-dispatch-secret')
 
-  if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
+  if (!secretsMatch(expectedSecret, suppliedSecret)) {
+    await noteDispatchAuthFailure('dispatch-web-push')
     return new Response('Unauthorized', { status: 401 })
   }
 

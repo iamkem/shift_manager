@@ -124,7 +124,7 @@ const workplaceCategories = new Set<WorkplaceCategory>([
   'other',
 ])
 
-const workplaceMarketplaceStatuses = new Set<WorkplaceMarketplaceStatus>(['active', 'restricted'])
+const workplaceMarketplaceStatuses = new Set<WorkplaceMarketplaceStatus>(['active', 'pending_review', 'restricted'])
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)

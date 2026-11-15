@@ -358,12 +358,13 @@ export async function clearShiftImage(shiftId: string) {
   }
 }
 
-export type BusinessShiftPublishIssue = 'unverified_limit' | 'account_unverified_limit' | 'restricted'
+export type BusinessShiftPublishIssue = 'unverified_limit' | 'account_unverified_limit' | 'pending_review' | 'restricted'
 
 export function getBusinessShiftPublishIssue(error: unknown): BusinessShiftPublishIssue | null {
   const message = error instanceof Error ? error.message : String(error)
   if (message.includes('UNVERIFIED_ACCOUNT_OPEN_SHIFT_LIMIT')) return 'account_unverified_limit'
   if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) return 'unverified_limit'
+  if (message.includes('WORKPLACE_PENDING_REVIEW')) return 'pending_review'
   if (message.includes('WORKPLACE_RESTRICTED')) return 'restricted'
   return null
 }
@@ -389,6 +390,9 @@ export function getBusinessErrorMessage(error: unknown) {
   if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) {
     return 'Bạn đang có 3 ca đang mở. Xác minh nơi làm việc để có thể đăng thêm ca.'
   }
+  if (message.includes('SHIFT_PUBLISH_IP_RATE_LIMIT')) {
+    return 'Kết nối này đang đăng ca quá dày. Hãy thử lại sau, hoặc xác thực số điện thoại rồi liên hệ ShiftHuế nếu đây là quán của bạn.'
+  }
   if (message.includes('SHIFT_CREATION_RATE_LIMIT')) {
     return 'Bạn vừa tạo nhiều ca liên tiếp. Hãy thử lại sau ít phút.'
   }
@@ -397,6 +401,9 @@ export function getBusinessErrorMessage(error: unknown) {
   }
   if (message.includes('MEDIA_UPLOAD_EXPIRED') || message.includes('MEDIA_UPLOAD_NOT_PREPARED')) {
     return 'Phiên tải ảnh đã hết hạn. Hãy chọn lại ảnh.'
+  }
+  if (message.includes('WORKPLACE_PENDING_REVIEW')) {
+    return 'Nơi làm việc đang được duyệt, thường trong vài giờ. Bạn vẫn có thể lưu nháp, hoặc xác thực số điện thoại để đăng ca ngay.'
   }
   if (message.includes('WORKPLACE_RESTRICTED')) {
     return 'Nơi làm việc đang tạm ngưng đăng ca công khai để kiểm tra. Bạn vẫn có thể lưu nháp và liên hệ ShiftHuế để được hỗ trợ.'

@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.security-email-alerts]
 verify_jwt = false
+
+[functions.security-telegram-alerts]
+verify_jwt = false

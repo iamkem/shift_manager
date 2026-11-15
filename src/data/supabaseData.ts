@@ -6,6 +6,7 @@ import {
   type WorkplaceCategory,
   type WorkplaceMarketplaceStatus,
 } from '../domain/workplace.ts'
+import { isMissingPostgrestFunction } from './postgrestErrors.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface OpenShiftRow {
@@ -147,10 +148,22 @@ function asRows<T>(data: unknown): T[] {
   return Array.isArray(data) ? (data as T[]) : []
 }
 
-export async function fetchOpenShifts() {
-  const { data, error } = await getSupabaseClient().rpc('get_open_shifts')
-  if (error) throw new Error(error.message)
-  return asRows<OpenShiftRow>(data).map(mapOpenShiftRow)
+export const OPEN_SHIFT_PAGE_SIZE = 200
+
+export async function fetchOpenShifts(offset = 0) {
+  const client = getSupabaseClient()
+  const paged = await client.rpc('get_open_shifts', {
+    p_limit: OPEN_SHIFT_PAGE_SIZE,
+    p_offset: offset,
+  })
+  if (isMissingPostgrestFunction(paged.error)) {
+    if (offset > 0) return []
+    const legacy = await client.rpc('get_open_shifts')
+    if (legacy.error) throw new Error(legacy.error.message)
+    return asRows<OpenShiftRow>(legacy.data).map(mapOpenShiftRow)
+  }
+  if (paged.error) throw new Error(paged.error.message)
+  return asRows<OpenShiftRow>(paged.data).map(mapOpenShiftRow)
 }
 
 export async function fetchMyBookings() {

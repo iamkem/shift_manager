@@ -140,6 +140,7 @@ import {
   confirmBooking,
   fetchMyBookings,
   fetchOpenShifts,
+  OPEN_SHIFT_PAGE_SIZE,
   getAttendanceErrorMessage,
   getBookingErrorMessage,
   getCancellationErrorMessage,
@@ -149,6 +150,7 @@ import {
 import {
   createBookingReport,
   getTrustErrorMessage,
+  reportListing,
   saveBookingReview,
 } from './data/trustData.ts'
 import { buildAccountActivitySummary, type AccountSummary } from './domain/account.ts'
@@ -230,6 +232,7 @@ import {
 } from './domain/phoneVerification.ts'
 import {
   getTrustActionState,
+  listingReportCategories,
   type BookingReviewState,
   type ReviewSentiment,
   type TrustSide,
@@ -518,6 +521,8 @@ export function App() {
   const workerProfileUserIdRef = useRef<string | null>(null)
   const businessCreateContinuationRef = useRef<'dashboard' | 'create_shift'>('dashboard')
   const [feedItems, setFeedItems] = useState<ShiftFeedItem[]>([])
+  const [feedHasMore, setFeedHasMore] = useState(false)
+  const [feedLoadingMore, setFeedLoadingMore] = useState(false)
   const [publicWorkplace, setPublicWorkplace] = useState<WorkplaceProfileData | null>(null)
   const [publicWorkplaceShifts, setPublicWorkplaceShifts] = useState<ShiftFeedItem[]>([])
   const [publicWorkplaceLoading, setPublicWorkplaceLoading] = useState(false)
@@ -627,6 +632,9 @@ export function App() {
   const [trustReviewSubmitting, setTrustReviewSubmitting] = useState(false)
   const [trustReviewError, setTrustReviewError] = useState<string | null>(null)
   const [trustReportTarget, setTrustReportTarget] = useState<TrustTarget | null>(null)
+  const [listingReportItem, setListingReportItem] = useState<ShiftFeedItem | null>(null)
+  const [listingReportSubmitting, setListingReportSubmitting] = useState(false)
+  const [listingReportError, setListingReportError] = useState<string | null>(null)
   const [trustReportSubmitting, setTrustReportSubmitting] = useState(false)
   const [trustReportError, setTrustReportError] = useState<string | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -754,13 +762,32 @@ export function App() {
     setFeedLoading(true)
     setFeedError(null)
     try {
-      setFeedItems(await fetchOpenShifts())
+      const page = await fetchOpenShifts(0)
+      setFeedItems(page)
+      setFeedHasMore(page.length === OPEN_SHIFT_PAGE_SIZE)
     } catch {
       setFeedError('Chưa tải được danh sách ca. Vui lòng thử lại sau một chút.')
     } finally {
       setFeedLoading(false)
     }
   }, [])
+
+  const loadMoreFeed = useCallback(async () => {
+    setFeedLoadingMore(true)
+    try {
+      const page = await fetchOpenShifts(feedItems.length)
+      setFeedItems((current) => {
+        const seen = new Set(current.map((item) => item.shift.id))
+        const next = page.filter((item) => !seen.has(item.shift.id))
+        return [...current, ...next]
+      })
+      setFeedHasMore(page.length === OPEN_SHIFT_PAGE_SIZE)
+    } catch {
+      setFeedError('Chưa tải được thêm ca. Vui lòng thử lại sau một chút.')
+    } finally {
+      setFeedLoadingMore(false)
+    }
+  }, [feedItems.length])
 
   const refreshPublicWorkplace = useCallback(async (businessId: string) => {
     publicWorkplaceBusinessIdRef.current = businessId
@@ -925,10 +952,12 @@ export function App() {
       const shifts = await fetchBusinessShifts(businessId)
       setBusinessShifts(shifts)
       setBusinessShiftsBusinessId(businessId)
+      return shifts
     } catch (error) {
       setBusinessShifts([])
       setBusinessShiftsBusinessId(businessId)
       setBusinessShiftsError(getBusinessErrorMessage(error))
+      return []
     } finally {
       setBusinessShiftsLoading(false)
     }
@@ -1668,7 +1697,6 @@ export function App() {
 
   async function handlePhoneVerified() {
     const action = phoneGateAction
-    if (!action) return
 
     try {
       const { data } = await getSupabaseClient().auth.getSession()
@@ -1677,6 +1705,8 @@ export function App() {
       // The server-side gate reads auth.users directly; session refresh is best-effort UX state.
     }
 
+    await refreshBusinessMemberships()
+    if (!action) return
     setPhoneGateAction(null)
     await performPhoneGatedAction(action)
   }
@@ -1993,6 +2023,37 @@ export function App() {
     }
   }
 
+  function handleReportListing(item: ShiftFeedItem) {
+    if (!session) {
+      openGenericAuth()
+      return
+    }
+    if (!session.user.phone_confirmed_at) {
+      void requestPhoneGatedAction({ kind: 'verify_phone' })
+      return
+    }
+    setListingReportError(null)
+    setListingReportItem(item)
+  }
+
+  async function handleSubmitListingReport(input: { category: string; details?: string }) {
+    if (!listingReportItem) return
+    setListingReportSubmitting(true)
+    setListingReportError(null)
+    try {
+      await reportListing({
+        shiftId: listingReportItem.shift.id,
+        category: input.category,
+        details: input.details,
+      })
+      setListingReportItem(null)
+    } catch (error) {
+      setListingReportError(getTrustErrorMessage(error))
+    } finally {
+      setListingReportSubmitting(false)
+    }
+  }
+
   async function handleSaveBusinessShift(
     values: BusinessShiftFormValues,
     publish: boolean,
@@ -2043,10 +2104,24 @@ export function App() {
         }
       }
 
-      await Promise.all([
+      const [shifts, , memberships] = await Promise.all([
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
+        refreshBusinessMemberships(),
       ])
+      const savedShift = shifts.find((item) => item.shift.id === shiftId)
+      const savedMembership = memberships.find((item) => item.business.id === currentBusinessId)
+      if (
+        publish
+        && savedMembership?.business.marketplaceStatus === 'pending_review'
+        && savedShift
+        && savedShift.shift.status !== 'open'
+        && savedShift.shift.status !== 'filled'
+      ) {
+        setBusinessShiftPublishIssue('pending_review')
+        replace(buildBusinessShiftEditUrl(currentBusinessId, shiftId, businessRouteTab))
+        return
+      }
       const existingEditedShift = businessEditShiftId
         ? businessShifts.find((item) => item.shift.id === businessEditShiftId)?.shift
         : undefined
@@ -2139,6 +2214,7 @@ export function App() {
 
     setBusinessShiftPublishing(true)
     setBusinessShiftPublishError(null)
+    setBusinessShiftPublishIssue(null)
 
     try {
       await saveBusinessShift({
@@ -2162,16 +2238,30 @@ export function App() {
         publish: true,
       })
 
+      const [shifts, , memberships] = await Promise.all([
+        refreshBusinessShifts(currentBusinessId),
+        refreshFeed(),
+        refreshBusinessMemberships(),
+      ])
+      const savedShift = shifts.find((item) => item.shift.id === shift.shift.id)
+      const savedMembership = memberships.find((item) => item.business.id === currentBusinessId)
+      const heldDraft = shift.shift.status === 'draft'
+        && savedMembership?.business.marketplaceStatus === 'pending_review'
+        && savedShift != null
+        && savedShift.shift.status !== 'open'
+        && savedShift.shift.status !== 'filled'
+      if (heldDraft) {
+        setBusinessShiftPublishIssue('pending_review')
+        setBusinessShiftPublishError(null)
+        return
+      }
+
       // Publishing an existing draft is a separate path from the shift editor.
       // Record its first successful publication for the Business funnel.
       if (shift.shift.status === 'draft') {
         trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shift.shift.id))
       }
 
-      await Promise.all([
-        refreshBusinessShifts(currentBusinessId),
-        refreshFeed(),
-      ])
       maybeShowPushPrompt()
     } catch (error) {
       setBusinessShiftPublishError(getBusinessErrorMessage(error))
@@ -2696,6 +2786,9 @@ export function App() {
             onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
             onOpenWorkplace={(item) => navigate(buildWorkplaceUrl(item.business.id))}
             onRetry={() => void refreshFeed()}
+            hasMore={feedHasMore}
+            loadingMore={feedLoadingMore}
+            onLoadMore={() => void loadMoreFeed()}
           />
         ) : (
           <PublicHome
@@ -2709,6 +2802,9 @@ export function App() {
             onOpenShift={(item) => navigate(buildFeedShiftUrl(item.shift.id, route.job))}
             onOpenWorkplace={(item) => navigate(buildWorkplaceUrl(item.business.id))}
             onRetry={() => void refreshFeed()}
+            hasMore={feedHasMore}
+            loadingMore={feedLoadingMore}
+            onLoadMore={() => void loadMoreFeed()}
             onWorkerCta={handlePublicWorkerCta}
             onBusinessIntent={handlePublicBusinessIntent}
             onOpenSupport={() => navigate(buildSupportUrl())}
@@ -3278,6 +3374,11 @@ export function App() {
             canPublish={Boolean(selectedBusinessCapabilities?.canPublish)}
             publishing={businessShiftPublishing}
             publishError={businessShiftPublishError}
+            publishIssue={businessShiftPublishIssue}
+            onVerifyPhone={() => {
+              setBusinessShiftPublishIssue(null)
+              void requestPhoneGatedAction({ kind: 'verify_phone' })
+            }}
             onPublish={() => void handlePublishBusinessShift(selectedBusinessShift)}
             onComplete={handleBusinessCompletionRequest}
             canMarkNoShow={Boolean(selectedBusinessCapabilities?.canOperate)}
@@ -3322,6 +3423,7 @@ export function App() {
           onBook={() => handleBookRequest(selectedItem)}
           onOpenWorkplace={() => navigate(buildWorkplaceUrl(selectedItem.business.id))}
           onAttendanceAction={handleAttendanceRequest}
+          onReportListing={() => handleReportListing(selectedItem)}
         />
       ) : selectedItem && route.kind === 'feed_shift' ? (
         <ShiftDetail
@@ -3331,6 +3433,7 @@ export function App() {
           onBack={() => backOr(buildFeedUrl(route.job))}
           onBook={() => handleBookRequest(selectedItem)}
           onOpenWorkplace={() => navigate(buildWorkplaceUrl(selectedItem.business.id))}
+          onReportListing={() => handleReportListing(selectedItem)}
         />
       ) : route.kind === 'my_shift' && !session ? (
         <main className="page-container empty-state">
@@ -3522,6 +3625,20 @@ export function App() {
         />
       ) : null}
 
+      {listingReportItem ? (
+        <ReportModal
+          side="worker"
+          categories={listingReportCategories}
+          subjectName={listingReportItem.business.name}
+          shiftTitle={listingReportItem.shift.title}
+          isSubmitting={listingReportSubmitting}
+          errorMessage={listingReportError}
+          onClose={() => {
+            if (!listingReportSubmitting) setListingReportItem(null)
+          }}
+          onSubmit={(input) => void handleSubmitListingReport(input)}
+        />
+      ) : null}
       {trustReportTarget ? (
         <ReportModal
           side={trustReportTarget.side}
@@ -3556,6 +3673,9 @@ interface ShiftFeedProps {
   onOpenShift: (item: ShiftFeedItem) => void
   onOpenWorkplace: (item: ShiftFeedItem) => void
   onRetry: () => void
+  hasMore?: boolean
+  onLoadMore?: () => void
+  loadingMore?: boolean
 }
 
 const workerFeedBrowseCopy: ShiftBrowseCopy = {
@@ -3579,6 +3699,9 @@ function ShiftFeed({
   onOpenShift,
   onOpenWorkplace,
   onRetry,
+  hasMore = false,
+  onLoadMore,
+  loadingMore = false,
 }: ShiftFeedProps) {
   return (
     <main className="page-container feed-page">
@@ -3604,6 +3727,9 @@ function ShiftFeed({
         onOpenShift={onOpenShift}
         onOpenWorkplace={onOpenWorkplace}
         onRetry={onRetry}
+        hasMore={hasMore}
+        onLoadMore={onLoadMore}
+        loadingMore={loadingMore}
       />
     </main>
   )
@@ -3617,9 +3743,10 @@ interface ShiftDetailProps {
   onBook: () => void
   onOpenWorkplace: () => void
   onAttendanceAction?: (item: MyBookingItem) => void
+  onReportListing?: () => void
 }
 
-function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace, onAttendanceAction }: ShiftDetailProps) {
+function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace, onAttendanceAction, onReportListing }: ShiftDetailProps) {
   const { shift, business, remainingSlots } = item
   const booking = bookings.find(
     (candidate) => candidate.shiftId === shift.id && candidate.status !== 'cancelled',
@@ -3795,6 +3922,11 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
               remainingSlots={remainingSlots}
               className="secondary-button primary-button--full"
             />
+          ) : null}
+          {onReportListing ? (
+            <button className="text-button" type="button" onClick={onReportListing}>
+              Báo cáo tin đăng
+            </button>
           ) : null}
           <p className="booking-panel__free">Không thu phí đặt ca</p>
         </aside>
