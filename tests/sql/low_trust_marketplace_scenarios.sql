@@ -133,6 +133,11 @@ BEGIN
 END $$;
 
 -- Publish-time IP hold must commit with the draft, not roll back.
+-- Age earlier accounts so the 10-minute burst gate is not what this scenario measures.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 SELECT pg_temp.qa_make('holder', 'holder@trust-hold.example', '198.51.100.77'::inet, null);
 SELECT pg_temp.qa_bind('holder');
 SET ROLE authenticated;
@@ -172,6 +177,10 @@ BEGIN
 END $$;
 
 -- Report hold survives phone OTP. Reporters are aged in a later statement.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 SELECT pg_temp.qa_make('report-owner', 'report-owner@trust-hold.example', '198.51.100.90'::inet, null);
 SELECT pg_temp.qa_bind('report-owner');
 SET ROLE authenticated;
@@ -234,6 +243,10 @@ BEGIN
 END $$;
 
 -- A verified case is alerted, not held.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 SELECT pg_temp.qa_make('verified-owner', 'verified-owner@trust-hold.example', '198.51.100.91'::inet, null);
 SELECT pg_temp.qa_bind('verified-owner');
 SET ROLE authenticated;
@@ -346,6 +359,10 @@ END $$;
 
 -- Slow same-IP run: four owners are moved 10 minutes apart after they exist,
 -- outside the 10-minute burst, and still inside the 7-day IP window.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 SELECT pg_temp.qa_make('slow1', 'slow-1@trust-hold.example', '203.0.113.80'::inet, null);
 SELECT pg_temp.qa_make('slow2', 'slow-2@trust-hold.example', '203.0.113.80'::inet, null);
 SELECT pg_temp.qa_make('slow3', 'slow-3@trust-hold.example', '203.0.113.80'::inet, null);
@@ -408,6 +425,10 @@ BEGIN
 END $$;
 
 -- Cohort shape: many accounts, one IP. Later creates hit the exact-IP cap.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 DO $$
 DECLARE
   v_i integer;
