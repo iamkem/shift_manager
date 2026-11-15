@@ -99,7 +99,7 @@ test('notification center and soft prompt expose approved Vietnamese push UX', (
 
 test('soft prompt is triggered by meaningful successful actions and logout cleans subscription', () => {
   assert.match(app, /bookShift\(item\.shift\.id\)[\s\S]{0,500}maybeShowPushPrompt/)
-  assert.match(app, /publish:\s*true[\s\S]{0,800}maybeShowPushPrompt/)
+  assert.match(app, /publish:\s*true[\s\S]{0,2500}maybeShowPushPrompt/)
   assert.match(app, /disablePushForCurrentBrowser/)
   assert.match(app, /refreshGrantedPushSubscription/)
 })

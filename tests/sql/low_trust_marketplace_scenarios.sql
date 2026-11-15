@@ -514,7 +514,7 @@ WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 SELECT pg_temp.qa_make('pub-miss', 'pub-miss@trust-hold.example', '198.51.100.60'::inet, null);
 SELECT pg_temp.qa_bind('pub-miss');
 SET ROLE authenticated;
-SELECT public.create_business('Qa Publish Missing', '60 Le Loi', 'Dung', '0904000060');
+SELECT public.create_business('Qa Publish Missing', '60 Le Loi', 'Dung', '0904000060') AS pub_miss_business \gset
 RESET ROLE;
 UPDATE auth.sessions
 SET ip = null
@@ -522,7 +522,7 @@ WHERE id = (SELECT session_id FROM qa_actor WHERE label = 'pub-miss');
 SELECT pg_temp.qa_bind('pub-miss');
 SET ROLE authenticated;
 SELECT public.save_business_shift_v2(
-  (SELECT id FROM public.businesses WHERE name = 'Qa Publish Missing'),
+  :'pub_miss_business'::uuid,
   null, 'service'::public.job_type,
   'Ca mat tin hieu', 'Ca nay duoc luu nhap',
   now() + interval '2 days', now() + interval '2 days 4 hours',
@@ -585,7 +585,7 @@ WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
 SELECT pg_temp.qa_make('profile', 'profile@trust-hold.example', '198.51.100.71'::inet, null);
 SELECT pg_temp.qa_bind('profile');
 SET ROLE authenticated;
-SELECT public.create_business('Qa Profile Cafe', '71 Le Loi', 'Ha', '0904000071');
+SELECT public.create_business('Qa Profile Cafe', '71 Le Loi', 'Ha', '0904000071') AS profile_business \gset
 RESET ROLE;
 INSERT INTO public.business_verification_cases (business_id, status)
 SELECT id, 'verified' FROM public.businesses WHERE name = 'Qa Profile Cafe'
@@ -594,7 +594,7 @@ UPDATE public.businesses SET is_verified = true WHERE name = 'Qa Profile Cafe';
 SELECT pg_temp.qa_bind('profile');
 SET ROLE authenticated;
 SELECT public.save_business_workplace_profile(
-  (SELECT id FROM public.businesses WHERE name = 'Qa Profile Cafe'),
+  :'profile_business'::uuid,
   'Qa Profile Cafe Renamed',
   'cafe',
   '',
