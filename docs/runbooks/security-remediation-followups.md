@@ -34,7 +34,15 @@ Flagged shops already cannot publish. The owner sees the pending-review copy and
 
 Do these only with the owner's approval, against the production project, after the migration files in this change have been reviewed. Do not run them as part of CI.
 
-### 1. [DB] Apply the new migration files before the frontend
+### 1. [SEC] Create the listing-report IP HMAC key before the migrations
+
+Create this in the Supabase Dashboard Vault UI before applying the migrations below. Do not create it with SQL. A `vault.create_secret` statement would put the value in the database query logs.
+
+Name: `listing_report_ip_hmac_key`
+
+Generate the value outside the repo and paste it into that Dashboard form. The migration reads the secret and does not create it. Without the key, listing reports are stored and never hold a shop: the IP hash stays null, so the three-reporter hold never counts them.
+
+### 2. [DB] Apply the new migration files before the frontend
 
 Apply the database first, then the frontend. The client falls back if it is deployed before the database: `get_open_shifts(p_limit, p_offset)` on a PGRST202 retries `get_open_shifts()` with no arguments, and the listing-report button shows that reporting is not ready yet. The other direction matters too: do not leave the new database live for long without this frontend, because a publish that is held now returns a draft shift id instead of an error.
 
@@ -52,7 +60,7 @@ A new shop with no session id or no gateway IP is held unless the owner phone is
 
 Confirm on a disposable local database first. `node scripts/run-local-trust-scenarios.mjs` replays the scenarios as `authenticated`, with commits between steps. It refuses any non-loopback database. GitHub Actions runs the same file against `supabase start` in `.github/workflows/marketplace-hold-db.yml`.
 
-### 2. [DB] Enable critical email dispatch only after a Resend key exists
+### 3. [DB] Enable critical email dispatch only after a Resend key exists
 
 Leave `private.security_email_dispatch_configuration.enabled` false until the Resend key and the verified sender are stored in Supabase, and `security_alert_dispatch_secret` exists in Vault. Prepared statement, not run by this change:
 
@@ -64,7 +72,7 @@ where singleton;
 
 Email remains critical-only. Warning alerts stay on the in-app/push notification and, once enabled, Telegram.
 
-### 3. [SEC] Deploy the Telegram function, then enable it
+### 4. [SEC] Deploy the Telegram function, then enable it
 
 Deploy `security-telegram-alerts` only when ready. Set these Edge secrets outside the repo and outside this change. Do not commit them:
 
@@ -84,18 +92,18 @@ where singleton;
 
 The daily digest cron runs at 01:00 UTC (08:00 ICT) and records support-request and alert counts only.
 
-### 4. [PROD] Redeploy the other edge functions
+### 5. [PROD] Redeploy the other edge functions
 
 Redeploy these so the constant-time secret compare and the 401 counter are what production runs:
 
 - `dispatch-web-push`
 - `security-email-alerts`
 - `cleanup-business-verification-evidence`
-- `security-telegram-alerts` (after step 3)
+- `security-telegram-alerts` (after the Telegram function is deployed)
 
 `maintenance-cleanup-test-media-20261006` is not in this repository. Deleting it from the hosted project is a separate production change and was not done.
 
-### 5. [AUTH] Ban the October 18 cohort after an evidence export
+### 6. [AUTH] Ban the October 18 cohort after an evidence export
 
 Do not edit `auth.users` directly. Use the Auth admin API so the ban, sessions, and refresh tokens are revoked together. Do not run this until an export of matching account ids has been reviewed. The export is by domain membership, not by a pasted address list.
 
@@ -120,7 +128,7 @@ await admin.auth.admin.updateUserById(userId, { ban_duration: '876000h' })
 
 `signOut(..., 'global')` revokes sessions and refresh tokens. `ban_duration` is the Auth admin ban. `876000h` is 100 years and is the stand-in for a permanent ban; pick the duration the owner wants. Do not `UPDATE auth.users SET banned_until`.
 
-### 6. [AUTH] SMS and phone signup
+### 7. [AUTH] SMS and phone signup
 
 The app adds a phone with `auth.updateUser` and confirms it with `verifyOtp` type `phone_change`. It does not call phone signup or `signInWithOtp`.
 
@@ -131,7 +139,7 @@ In the Supabase Auth and Vonage dashboards, when approved:
 - Lower the Supabase phone/SMS sends-per-hour limit.
 - Disable phone signup if that Auth setting is on. Keep phone change so the OTP fast path still works.
 
-### 7. [AUTH] Leaked-password protection and minimum length
+### 8. [AUTH] Leaked-password protection and minimum length
 
 In Supabase Auth settings, when approved:
 
@@ -140,34 +148,22 @@ In Supabase Auth settings, when approved:
 
 The email/password form already collects a password. This change does not alter that UI.
 
-### 8. [PROD] Google Maps key restriction
+### 9. [PROD] Google Maps key restriction
 
 The app loads the Maps JavaScript API (`maps.googleapis.com/maps/api/js`) and can build an Embed API place URL. Restrict the browser key to the `https://shifthue.vn/*` referrer and to those APIs only. Confirm the allowed referrers also include any approved preview origin the owner still wants. Do not print the key into a ticket.
 
-### 9. [DB] Marketplace restrictions go through the audited RPC
+### 10. [DB] Marketplace restrictions go through the audited RPC
 
 Operators restrict a shop with `restrict_business_marketplace` (trusted admin MFA). That RPC writes the verification event. Do not update `businesses.marketplace_status` to `restricted` by hand. Holds created by the new rules use `pending_review` and are approved with `restore_business_marketplace`.
 
 `restore_business_marketplace` writes one row in `private.marketplace_ip_hold_exemptions`. That exemption is permanent for the shop. A later publish skips the exact-IP cap (`SHIFT_PUBLISH_IP_RATE_LIMIT`) and the missing-session hold, and it does not open a new shared-IP hold. Deleting the shop removes the exemption. There is no expiry.
-
-### 10. [SEC] Create the listing-report IP HMAC key
-
-Do not run this until the owner approves it. The migration reads Vault secret `listing_report_ip_hmac_key` and does not create it. Generate the value outside the repo. If the secret is missing, a listing report is still stored and its IP hash is left null, so that report does not count toward the three-reporter hold.
-
-```sql
-select vault.create_secret(
-  '<generated outside the repo>',
-  'listing_report_ip_hmac_key',
-  'HMAC key for listing report IP hashes'
-);
-```
 
 ## What the migration already enforces
 
 - Draft saves do not require `active`.
 - Publishing a `pending_review` shop raises `WORKPLACE_PENDING_REVIEW`.
 - Five other owners on the same exact session IP in seven days raises `BUSINESS_CREATION_RATE_LIMIT` before the new shop is inserted.
-- Listing reports require a verified phone, allow five reports per reporter per day, and one report per reporter per shift. `deposit_request` and `safety` raise a critical alert. Three eligible reporters, one per HMAC of the session IP, put an unverified shop in `pending_review`. A verified case is alerted and not held. Without the Vault key the hash is null and the report does not count.
+- Listing reports require a verified phone, allow five reports per reporter per day, and one report per reporter per shift. `deposit_request` and `safety` raise a critical alert. Three eligible reporters, one per HMAC of the session IP, put an unverified shop in `pending_review`. A verified case is alerted and not held. Without the Vault key, listing reports never hold a shop.
 - Security email stays critical-only. Warning and critical both create the existing important in-app notification, which already enqueues web push, and both enqueue Telegram.
 - `public.get_open_shifts` returns at most 200 rows and accepts `p_offset`.
 - `public.request_push_dispatch` returns before the Vault read when no push job is due.
