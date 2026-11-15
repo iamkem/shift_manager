@@ -3,9 +3,14 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import type { BusinessShiftSummary } from '../src/data/businessData.ts'
 import { groupBusinessDashboardShifts } from '../src/domain/businessDashboard.ts'
+import { isPastDueListedShift, isVisibleOnPublicFeed } from '../src/domain/shiftVisibility.ts'
 
 const dashboardSource = readFileSync(new URL('../src/components/BusinessDashboard.tsx', import.meta.url), 'utf8')
 const verificationPanelSource = readFileSync(new URL('../src/components/BusinessVerificationPanel.tsx', import.meta.url), 'utf8')
+const editorSource = readFileSync(new URL('../src/components/BusinessShiftEditor.tsx', import.meta.url), 'utf8')
+const rosterSource = readFileSync(new URL('../src/components/BusinessRoster.tsx', import.meta.url), 'utf8')
+const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+const createModalSource = readFileSync(new URL('../src/components/BusinessCreateModal.tsx', import.meta.url), 'utf8')
 const stylesSource = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const qaFixtureSource = readFileSync(new URL('../supabase/fixtures/ui-audit.sql', import.meta.url), 'utf8')
 
@@ -38,6 +43,7 @@ function shift(
 }
 
 test('Business final pass groups shifts by what the workplace needs to manage', () => {
+  const now = new Date('2026-09-13T00:00:00+07:00')
   const groups = groupBusinessDashboardShifts([
     shift('draft', 'draft', '2026-09-20T08:00:00+07:00'),
     shift('running', 'in_progress', '2026-09-13T08:00:00+07:00'),
@@ -46,11 +52,31 @@ test('Business final pass groups shifts by what the workplace needs to manage', 
     shift('filled', 'filled', '2026-09-14T08:00:00+07:00'),
     shift('done', 'completed', '2026-09-10T08:00:00+07:00'),
     shift('cancelled', 'cancelled', '2026-09-11T08:00:00+07:00'),
-  ])
+  ], now)
 
   assert.deepEqual(groups.active.map((item) => item.shift.id), ['needs-completion', 'running', 'draft'])
   assert.deepEqual(groups.upcoming.map((item) => item.shift.id), ['filled', 'open'])
   assert.deepEqual(groups.past.map((item) => item.shift.id), ['cancelled', 'done'])
+})
+
+test('past-due open and filled shifts leave upcoming and the public feed', () => {
+  const now = new Date('2026-09-16T00:00:00+07:00')
+  const groups = groupBusinessDashboardShifts([
+    shift('future-open', 'open', '2026-09-20T08:00:00+07:00'),
+    shift('past-open', 'open', '2026-09-15T08:00:00+07:00'),
+    shift('past-filled', 'filled', '2026-09-14T08:00:00+07:00'),
+    shift('boundary-open', 'open', '2026-09-16T00:00:00+07:00'),
+    shift('past-draft', 'draft', '2026-09-12T08:00:00+07:00'),
+  ], now)
+
+  assert.deepEqual(groups.upcoming.map((item) => item.shift.id), ['future-open'])
+  assert.deepEqual(groups.active.map((item) => item.shift.id), ['past-draft'])
+  assert.deepEqual(groups.past.map((item) => item.shift.id), ['boundary-open', 'past-open', 'past-filled'])
+  assert.equal(groups.upcoming.length, 1)
+  assert.equal(isPastDueListedShift(groups.past[0].shift, now), true)
+  assert.equal(isVisibleOnPublicFeed(groups.upcoming[0].shift, now), true)
+  assert.equal(isVisibleOnPublicFeed(groups.past[1].shift, now), false)
+  assert.equal(isVisibleOnPublicFeed({ status: 'filled', startsAt: '2026-09-20T08:00:00+07:00' }, now), false)
 })
 
 test('Business final pass keeps the dashboard compact and manageable', () => {
@@ -122,7 +148,28 @@ test('Verification stays a secondary trust action and phone verification is opti
   assert.match(verificationPanelSource, /Tăng độ tin cậy/)
   assert.match(verificationPanelSource, /Bạn vẫn có thể đăng ca/)
   assert.match(verificationPanelSource, /Xác thực số điện thoại/)
-  assert.match(verificationPanelSource, /Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này\./)
+  assert.match(verificationPanelSource, /Không bắt buộc cho 3 ca đầu/)
+  assert.match(verificationPanelSource, /secondary-button/)
+  assert.doesNotMatch(verificationPanelSource, /primary-button/)
+  assert.doesNotMatch(verificationPanelSource, /Yêu cầu xác minh/)
+})
+
+test('past-due shifts and first publish stay explicit on the business surfaces', () => {
+  assert.match(dashboardSource, /Đã hết giờ/)
+  assert.match(dashboardSource, /không còn trên trang chính/)
+  assert.match(dashboardSource, /Tạo ca mới/)
+  assert.match(dashboardSource, /groupBusinessDashboardShifts\(shifts, now\)/)
+  assert.match(editorSource, /Đã hết giờ/)
+  assert.match(editorSource, /Ca này không còn trên trang chính/)
+  assert.match(editorSource, /getBusinessShiftPayWarning/)
+  assert.match(editorSource, /Thêm ghim trên bản đồ/)
+  assert.match(rosterSource, /Ca đã hiện trên trang chính/)
+  assert.match(rosterSource, /Xem trên trang chính/)
+  assert.match(rosterSource, /remainingSlots > 0 && startsInFuture/)
+  assert.match(appSource, /function handleBusinessIntent\(\) \{\s*navigate\('\/business\?intent=create_shift'\)/)
+  assert.match(appSource, /setPublishedFeedShiftId\(shiftId\)/)
+  assert.match(createModalSource, /getVietnamMobilePhoneWarning/)
+  assert.match(createModalSource, /Số di động Việt Nam/)
 })
 
 test('Business QA copy stays natural Vietnamese for visual review', () => {

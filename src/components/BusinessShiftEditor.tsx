@@ -13,10 +13,12 @@ import {
   createNewBusinessShiftLocation,
   formatBusinessPayInput,
   getBusinessShiftFormError,
+  getBusinessShiftPayWarning,
   normalizeBusinessIntegerInput,
   shiftToBusinessShiftFormValues,
   type BusinessShiftFormValues,
 } from '../domain/businessShiftForm.ts'
+import { isPastDueListedShift } from '../domain/shiftVisibility.ts'
 import type { JobType } from '../domain/models.ts'
 
 interface BusinessShiftEditorProps {
@@ -30,6 +32,7 @@ interface BusinessShiftEditorProps {
   onDismissPublishIssue?: () => void
   onOpenVerification?: () => void
   onVerifyPhone?: () => void
+  onCreateShift?: () => void
 }
 
 const jobOptions: Array<{ value: JobType; label: string }> = [
@@ -101,6 +104,7 @@ export function BusinessShiftEditor({
   onDismissPublishIssue,
   onOpenVerification,
   onVerifyPhone,
+  onCreateShift,
 }: BusinessShiftEditorProps) {
   const [initialValues] = useState<BusinessShiftFormValues>(() => createInitialValues(membership, shift))
   const [values, setValues] = useState<BusinessShiftFormValues>(initialValues)
@@ -118,12 +122,14 @@ export function BusinessShiftEditor({
   })
 
   const isPublished = shift?.shift.status === 'open' || shift?.shift.status === 'filled'
+  const marketplaceStatus = membership.business.marketplaceStatus ?? 'active'
   const capabilities = getBusinessCapabilities({
     memberRole: membership.memberRole,
-    marketplaceStatus: membership.business.marketplaceStatus ?? 'active',
+    marketplaceStatus,
   })
-  const isRestricted = membership.business.marketplaceStatus === 'restricted'
+  const isRestricted = marketplaceStatus === 'restricted'
   const canSubmitPrimary = isPublished || capabilities.canPublish
+  const isPastDueListed = Boolean(shift && isPastDueListedShift(shift.shift))
   const isLocked = Boolean(
     shift && (
       shift.shift.status === 'in_progress'
@@ -132,6 +138,17 @@ export function BusinessShiftEditor({
       || (shift.shift.status !== 'draft' && new Date(shift.shift.startsAt).getTime() <= Date.now())
     ),
   )
+  const editorStatusLabel = !shift
+    ? null
+    : shift.shift.status === 'draft'
+      ? 'Bản nháp'
+      : isPastDueListed
+        ? 'Đã hết giờ'
+        : isPublished
+          ? 'Đã đăng'
+          : 'Đã khóa'
+  const payWarning = getBusinessShiftPayWarning(values.payAmountVnd)
+  const missingMapPin = values.latitude === null || values.longitude === null
   const isDirty = !isLocked && (
     JSON.stringify(values) !== JSON.stringify(initialValues)
     || Boolean(imageChange.file)
@@ -193,9 +210,9 @@ export function BusinessShiftEditor({
           <p className="eyebrow">{shift ? 'Chỉnh sửa ca' : 'Tạo ca mới'}</p>
           <div className="business-editor-title-row">
             <h1>{shift ? shift.shift.title : 'Đăng một ca làm'}</h1>
-            {shift ? (
-              <span className={`business-shift-status business-shift-status--${shift.shift.status}`}>
-                {shift.shift.status === 'draft' ? 'Bản nháp' : isPublished ? 'Đã đăng' : 'Đã khóa'}
+            {shift && editorStatusLabel ? (
+              <span className={`business-shift-status business-shift-status--${isPastDueListed ? 'expired' : shift.shift.status}`}>
+                {editorStatusLabel}
               </span>
             ) : null}
           </div>
@@ -205,8 +222,20 @@ export function BusinessShiftEditor({
 
       {isLocked ? (
         <div className="data-state business-editor-locked">
-          <strong>Ca này không còn chỉnh sửa được</strong>
-          <span>Ca đã bắt đầu, kết thúc hoặc bị huỷ. ShiftHuế giữ nguyên thông tin để tránh thay đổi lịch của người đã đặt ca.</span>
+          {isPastDueListed ? (
+            <>
+              <strong>Ca này không còn trên trang chính</strong>
+              <span>Giờ bắt đầu đã qua nên ca không còn hiện với người tìm ca, và không sửa được nữa.</span>
+              {onCreateShift ? (
+                <button className="primary-button" type="button" onClick={onCreateShift}>Tạo ca mới</button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <strong>Ca này không còn chỉnh sửa được</strong>
+              <span>Ca đã bắt đầu, kết thúc hoặc bị huỷ. ShiftHuế giữ nguyên thông tin để tránh thay đổi lịch của người đã đặt ca.</span>
+            </>
+          )}
         </div>
       ) : (
         <form className="business-editor-form" onSubmit={handleSubmit}>
@@ -311,6 +340,9 @@ export function BusinessShiftEditor({
                   />
                   <span>đ</span>
                 </div>
+                {payWarning ? (
+                  <small className="form-message form-message--warning" role="status">{payWarning}</small>
+                ) : null}
               </label>
             </div>
           </section>
@@ -324,6 +356,11 @@ export function BusinessShiftEditor({
             </div>
 
             <div className="business-editor-location">
+              {missingMapPin ? (
+                <p className="form-message form-message--warning" role="status">
+                  Thêm ghim trên bản đồ để người tìm ca dễ tìm nơi làm. Bạn vẫn có thể đăng ca nếu chưa chọn.
+                </p>
+              ) : null}
               {!locationOverride ? (
                 <>
                   <WorkplaceMapPreview
@@ -335,14 +372,29 @@ export function BusinessShiftEditor({
                     compact
                     showEmbed={false}
                   />
-                  <button
-                    className="secondary-button business-editor-location__change"
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => setLocationOverride(true)}
-                  >
-                    Đổi địa điểm cho ca này
-                  </button>
+                  <div className="business-editor-location__actions">
+                    {missingMapPin ? (
+                      <button
+                        className="secondary-button"
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                          setLocationOverride(true)
+                          setLocationPickerOpen(true)
+                        }}
+                      >
+                        Thêm ghim trên bản đồ
+                      </button>
+                    ) : null}
+                    <button
+                      className="secondary-button business-editor-location__change"
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => setLocationOverride(true)}
+                    >
+                      Đổi địa điểm cho ca này
+                    </button>
+                  </div>
                 </>
               ) : (
                 <>
@@ -491,7 +543,9 @@ export function BusinessShiftEditor({
                   ? 'Lưu để cập nhật thông tin ca.'
                   : isRestricted
                     ? 'Nơi làm việc đang bị hạn chế đăng ca.'
-                    : 'Ca chưa hiển thị với người tìm ca.'}
+                    : marketplaceStatus !== 'active'
+                      ? 'Nơi làm việc chưa thể đăng ca công khai lúc này. Bạn vẫn có thể lưu nháp.'
+                      : 'Ca chưa hiển thị với người tìm ca.'}
               </span>
             </div>
             <div className="business-editor-actions__buttons">

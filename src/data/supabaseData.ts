@@ -6,6 +6,7 @@ import {
   type WorkplaceCategory,
   type WorkplaceMarketplaceStatus,
 } from '../domain/workplace.ts'
+import { isVisibleOnPublicFeed } from '../domain/shiftVisibility.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface OpenShiftRow {
@@ -150,7 +151,9 @@ function asRows<T>(data: unknown): T[] {
 export async function fetchOpenShifts() {
   const { data, error } = await getSupabaseClient().rpc('get_open_shifts')
   if (error) throw new Error(error.message)
-  return asRows<OpenShiftRow>(data).map(mapOpenShiftRow)
+  return asRows<OpenShiftRow>(data)
+    .map(mapOpenShiftRow)
+    .filter((item) => isVisibleOnPublicFeed(item.shift))
 }
 
 export async function fetchMyBookings() {

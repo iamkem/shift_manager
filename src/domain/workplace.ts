@@ -1,7 +1,11 @@
 import type { BusinessVerificationStatus } from './businessVerification.ts'
 
 export type WorkplaceCategory = 'cafe' | 'restaurant' | 'retail' | 'event' | 'hospitality' | 'other'
-export type WorkplaceMarketplaceStatus = 'active' | 'restricted'
+export type WorkplaceMarketplaceStatus = 'active' | 'restricted' | 'pending_review'
+
+export function isPublishableMarketplaceStatus(status: string | null | undefined) {
+  return status === 'active'
+}
 export type WorkplaceTrustPresentation = 'unverified' | 'pending' | 'verified'
 export type WorkplaceMediaKind = 'avatar' | 'cover' | 'gallery'
 

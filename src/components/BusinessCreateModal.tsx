@@ -3,6 +3,7 @@ import {
   validateBusinessCreateInput,
   type BusinessCreateValues,
 } from '../domain/businessOnboarding.ts'
+import { getVietnamMobilePhoneWarning } from '../domain/phoneVerification.ts'
 
 interface BusinessCreateModalProps {
   isSubmitting: boolean
@@ -24,6 +25,7 @@ export function BusinessCreateModal({
     contactPhone: '',
   })
   const [validationError, setValidationError] = useState<string | null>(null)
+  const phoneWarning = getVietnamMobilePhoneWarning(values.contactPhone)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -77,8 +79,20 @@ export function BusinessCreateModal({
           </label>
           <label>
             <span>Số điện thoại</span>
-            <input value={values.contactPhone} onChange={(event) => updateField('contactPhone', event.target.value)} placeholder="0905 123 456" inputMode="tel" disabled={isSubmitting} />
+            <input
+              value={values.contactPhone}
+              onChange={(event) => updateField('contactPhone', event.target.value)}
+              placeholder="0905 123 456"
+              inputMode="tel"
+              autoComplete="tel"
+              aria-describedby="business-contact-phone-hint"
+              disabled={isSubmitting}
+            />
+            <small id="business-contact-phone-hint" className="field-hint">Số di động Việt Nam, ví dụ 0905 123 456.</small>
           </label>
+          {phoneWarning ? (
+            <p className="form-message form-message--warning" role="status">{phoneWarning}</p>
+          ) : null}
 
           {validationError || errorMessage ? (
             <p className="form-message form-message--error">{validationError ?? errorMessage}</p>

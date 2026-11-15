@@ -6,6 +6,7 @@ import {
   getPhoneVerificationStepCopy,
   isPhoneVerificationRequiredError,
   isPhoneVerified,
+  getVietnamMobilePhoneWarning,
   normalizeVietnamPhone,
   validateOtpToken,
 } from '../src/domain/phoneVerification.ts'
@@ -14,6 +15,14 @@ test('normalizes common Vietnam mobile input to E.164', () => {
   assert.equal(normalizeVietnamPhone('0905 123 456'), '+84905123456')
   assert.equal(normalizeVietnamPhone('+84 905 123 456'), '+84905123456')
   assert.equal(normalizeVietnamPhone('84-905-123-456'), '+84905123456')
+})
+
+test('warns on contact phones that are not Vietnamese mobile numbers without blocking them', () => {
+  assert.equal(getVietnamMobilePhoneWarning(''), null)
+  assert.equal(getVietnamMobilePhoneWarning('  0905 123 456  '), null)
+  assert.equal(getVietnamMobilePhoneWarning('+84 905 123 456'), null)
+  assert.equal(getVietnamMobilePhoneWarning('028 123 4567'), 'Số này chưa đúng định dạng di động Việt Nam. Hãy dùng 10 số bắt đầu bằng 03, 05, 07, 08 hoặc 09. Bạn vẫn có thể tiếp tục.')
+  assert.equal(getVietnamMobilePhoneWarning('12345'), 'Số này chưa đúng định dạng di động Việt Nam. Hãy dùng 10 số bắt đầu bằng 03, 05, 07, 08 hoặc 09. Bạn vẫn có thể tiếp tục.')
 })
 
 test('rejects malformed phone input', () => {

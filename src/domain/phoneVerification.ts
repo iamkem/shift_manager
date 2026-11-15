@@ -21,6 +21,15 @@ export function isPhoneVerificationRequiredError(error: unknown): boolean {
   return message.includes('PHONE_VERIFICATION_REQUIRED')
 }
 
+export function getVietnamMobilePhoneWarning(input: string): string | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+  const digits = trimmed.replace(/\D/g, '')
+  const national = digits.startsWith('84') ? `0${digits.slice(2)}` : digits
+  if (/^0(?:3|5|7|8|9)\d{8}$/.test(national)) return null
+  return 'Số này chưa đúng định dạng di động Việt Nam. Hãy dùng 10 số bắt đầu bằng 03, 05, 07, 08 hoặc 09. Bạn vẫn có thể tiếp tục.'
+}
+
 export function normalizeVietnamPhone(input: string): string | null {
   const digits = input.replace(/\D/g, '')
   const national = digits.startsWith('84') ? `0${digits.slice(2)}` : digits

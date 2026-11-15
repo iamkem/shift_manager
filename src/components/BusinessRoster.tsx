@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { BusinessRosterItem, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCompletionState } from '../domain/businessCompletion.ts'
 import { getBusinessCancellationState } from '../domain/cancellation.ts'
+import { buildFeedShiftUrl } from '../domain/navigation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { getNoShowEligibility, summarizeReliability } from '../domain/reliability.ts'
 import { getTrustActionState } from '../domain/trust.ts'
@@ -29,6 +30,9 @@ interface BusinessRosterProps {
   onOpenWorkerProfile: (item: BusinessRosterItem) => void
   onCancel: () => void
   onRetry: () => void
+  showPublishedOnFeed?: boolean
+  onOpenPublicShift?: () => void
+  onCreateShift?: () => void
 }
 
 function formatTime(value: string | undefined, emptyLabel: string) {
@@ -60,6 +64,9 @@ export function BusinessRoster({
   onOpenWorkerProfile,
   onCancel,
   onRetry,
+  showPublishedOnFeed = false,
+  onOpenPublicShift,
+  onCreateShift,
 }: BusinessRosterProps) {
   const [now, setNow] = useState(() => new Date())
 
@@ -77,7 +84,11 @@ export function BusinessRoster({
   const canPublishDraft = isDraft && canPublish
   const canCancel = getBusinessCancellationState({ shift: shift.shift, now }).allowed
   const remainingSlots = Math.max(shift.shift.slotsTotal - shift.bookedWorkers, 0)
-  const canShare = shift.shift.status === 'open' && remainingSlots > 0
+  const canShare = shift.shift.status === 'open' && remainingSlots > 0 && startsInFuture
+  const pastDueListed = !startsInFuture && (shift.shift.status === 'open' || shift.shift.status === 'filled')
+  const showFeedConfirmation = showPublishedOnFeed && startsInFuture && (
+    shift.shift.status === 'open' || shift.shift.status === 'filled'
+  )
 
   return (
     <main className="page-container business-roster-page">
@@ -129,6 +140,36 @@ export function BusinessRoster({
         </div>
       </section>
 
+      {showFeedConfirmation ? (
+        <section className="business-publish-confirmation" role="status">
+          <div>
+            <strong>Ca đã hiện trên trang chính</strong>
+            <p>Người đang tìm ca tại Huế có thể thấy ca này. Bạn có thể chia sẻ liên kết bên trên.</p>
+          </div>
+          <a
+            className="secondary-button"
+            href={buildFeedShiftUrl(shift.shift.id)}
+            onClick={(event) => {
+              if (!onOpenPublicShift) return
+              event.preventDefault()
+              onOpenPublicShift()
+            }}
+          >
+            Xem trên trang chính
+          </a>
+        </section>
+      ) : null}
+
+      {pastDueListed ? (
+        <section className="business-shift-ended-notice">
+          <strong>Ca này không còn trên trang chính</strong>
+          <p>Giờ bắt đầu đã qua nên ca không còn hiện với người tìm ca. Hãy tạo ca mới nếu bạn vẫn cần người.</p>
+          {onCreateShift ? (
+            <button className="primary-button" type="button" onClick={onCreateShift}>Tạo ca mới</button>
+          ) : null}
+        </section>
+      ) : null}
+
       {publishError ? <p className="form-message form-message--error">{publishError}</p> : null}
       {canPublishDraft && !startsInFuture ? (
         <p className="form-message">Ca đã qua giờ bắt đầu. Chỉnh sửa thời gian trước khi đăng ca.</p>
@@ -151,7 +192,11 @@ export function BusinessRoster({
       ) : items.length === 0 ? (
         <div className="data-state">
           <strong>Chưa có ai đặt ca</strong>
-          <span>Danh sách sẽ cập nhật khi có người đặt ca.</span>
+          <span>
+            {showFeedConfirmation
+              ? 'Ca đã ở trên trang chính. Danh sách sẽ hiện khi có người đặt.'
+              : 'Danh sách sẽ cập nhật khi có người đặt ca.'}
+          </span>
         </div>
       ) : (
         <div className="business-roster-list">

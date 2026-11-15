@@ -1785,11 +1785,13 @@ input:focus-visible {
 
 .topbar-link,
 .account-button,
-.secondary-button {
+.secondary-button,
+a.secondary-button {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
   border: 1px solid #d7ddd7;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.76);
@@ -2474,7 +2476,8 @@ input:focus-visible {
   }
 }
 
-.secondary-button {
+.secondary-button,
+a.secondary-button {
   padding: 0 16px;
 }
 
@@ -2729,6 +2732,19 @@ input:focus-visible {
 .form-message--success {
   background: #edf7ed;
   color: #356343;
+}
+
+.form-message--warning {
+  background: #fff8ec;
+  color: #755f3f;
+  font-weight: 650;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.45;
 }
 
 .phone-verification-modal {
@@ -3713,8 +3729,20 @@ input:focus-visible {
   background: rgba(255, 255, 255, 0.72);
   color: inherit;
   text-align: left;
-  cursor: pointer;
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.business-shift-card__open {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .business-shift-card:hover {
@@ -3768,6 +3796,56 @@ input:focus-visible {
   margin-left: auto;
 }
 
+.business-shift-card__followup {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0eb;
+}
+
+.business-shift-card__followup p,
+.business-shift-ended-notice p,
+.business-publish-confirmation p {
+  margin: 0;
+  color: #755f3f;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.business-shift-card__followup .secondary-button {
+  width: max-content;
+}
+
+.business-publish-confirmation,
+.business-shift-ended-notice {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #ead8bb;
+  border-radius: 16px;
+  background: #fff8ec;
+}
+
+.business-publish-confirmation {
+  border-color: #cfe0d3;
+  background: var(--green-soft);
+}
+
+.business-publish-confirmation p {
+  color: #356343;
+}
+
+.business-publish-confirmation strong,
+.business-shift-ended-notice strong {
+  font-size: 1.02rem;
+}
+
+.business-editor-locked .primary-button,
+.business-shift-ended-notice .primary-button {
+  width: max-content;
+}
+
 .business-shifts-more {
   width: max-content;
   margin: 12px auto 0;
@@ -3800,7 +3878,8 @@ input:focus-visible {
   color: #4f5c8c;
 }
 
-.business-shift-status--cancelled {
+.business-shift-status--cancelled,
+.business-shift-status--expired {
   background: #f4ecea;
   color: #885a50;
 }
@@ -5679,6 +5758,13 @@ input:focus-visible {
     white-space: normal;
   }
 
+  .business-shift-card__followup .secondary-button,
+  .business-publish-confirmation .secondary-button,
+  .business-shift-ended-notice .primary-button,
+  .business-editor-locked .primary-button {
+    width: 100%;
+  }
+
   .business-editor-grid,
   .business-editor-grid--four,
   .business-editor-grid--payment {
@@ -6212,6 +6298,18 @@ input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
+}
+
+.business-verification-panel--optional {
+  background: transparent;
+}
+
+.business-verification-panel--optional .business-verification-panel__header {
+  background: transparent;
+}
+
+.business-verification-panel--optional .business-verification-panel__header h2 {
+  font-size: 1.08rem;
 }
 
 .business-verification-panel__header {

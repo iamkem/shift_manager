@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   getBusinessErrorMessage,
@@ -125,7 +126,11 @@ test('maps business shift edit errors into useful copy', () => {
   )
   assert.equal(
     getBusinessErrorMessage(new Error('BUSINESS_NOT_VERIFIED')),
-    'Nơi làm việc chưa thể đăng ca lúc này. Hãy tải lại rồi thử lại.',
+    'Chưa thể xử lý lúc này. Vui lòng thử lại.',
+  )
+  assert.doesNotMatch(
+    readFileSync(new URL('../src/data/businessData.ts', import.meta.url), 'utf8'),
+    /BUSINESS_NOT_VERIFIED/,
   )
 })
 

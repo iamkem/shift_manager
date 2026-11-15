@@ -78,6 +78,7 @@ test('maps onboarding rows into narrow UI models', () => {
 test('maps business onboarding errors into concise Vietnamese', () => {
   const cases: Array<[string, string]> = [
     ['BUSINESS_FIELDS_REQUIRED', 'Hãy điền đủ thông tin nơi làm việc.'],
+    ['BUSINESS_ACCOUNT_LIMIT', 'Tài khoản này đã có đủ 20 nơi làm việc. Hãy dùng một nơi làm việc hiện có, hoặc liên hệ ShiftHuế nếu bạn cần thêm.'],
     ['BUSINESS_OWNER_REQUIRED', 'Chỉ Chủ nơi làm việc mới có thể quản lý đội ngũ.'],
     ['INVITE_EMAIL_REQUIRED', 'Hãy nhập email người quản lý.'],
     ['INVITE_SELF_NOT_ALLOWED', 'Bạn không cần tự mời chính mình.'],

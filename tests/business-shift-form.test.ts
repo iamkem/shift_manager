@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   getBusinessShiftFormError,
+  getBusinessShiftPayWarning,
   shiftToBusinessShiftFormValues,
   toShiftMutationInput,
   type BusinessShiftFormValues,
@@ -25,6 +26,14 @@ const validValues: BusinessShiftFormValues = {
 
 // The form accepts local date-time strings; use local clock components in every TZ.
 const now = new Date(2026, 8, 8, 21, 30)
+
+test('very low pay warns without blocking the form', () => {
+  assert.equal(getBusinessShiftPayWarning(''), null)
+  assert.equal(getBusinessShiftPayWarning('150000'), null)
+  assert.equal(getBusinessShiftPayWarning('50000'), null)
+  assert.match(getBusinessShiftPayWarning('15000') ?? '', /dưới 50\.000đ/)
+  assert.equal(getBusinessShiftFormError({ ...validValues, payAmountVnd: '15000' }, now), null)
+})
 
 test('valid business shift form can be saved', () => {
   assert.equal(getBusinessShiftFormError(validValues, now), null)

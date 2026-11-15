@@ -599,6 +599,7 @@ export function App() {
   const [businessShiftPublishIssue, setBusinessShiftPublishIssue] = useState<BusinessShiftPublishIssue | null>(null)
   const [businessShiftPublishing, setBusinessShiftPublishing] = useState(false)
   const [businessShiftPublishError, setBusinessShiftPublishError] = useState<string | null>(null)
+  const [publishedFeedShiftId, setPublishedFeedShiftId] = useState<string | null>(null)
   const [incomingBusinessInvites, setIncomingBusinessInvites] = useState<BusinessIncomingInvite[]>([])
   const [incomingBusinessInvitesLoading, setIncomingBusinessInvitesLoading] = useState(false)
   const [incomingBusinessInvitesError, setIncomingBusinessInvitesError] = useState<string | null>(null)
@@ -1370,6 +1371,12 @@ export function App() {
   ])
 
   useEffect(() => {
+    if (publishedFeedShiftId && businessRosterShiftId !== publishedFeedShiftId) {
+      setPublishedFeedShiftId(null)
+    }
+  }, [businessRosterShiftId, publishedFeedShiftId])
+
+  useEffect(() => {
     let key: string | null = null
     let event:
       | ReturnType<typeof getBusinessOnboardingViewedAnalyticsEvent>
@@ -1613,7 +1620,7 @@ export function App() {
   }
 
   function handleBusinessIntent() {
-    navigate('/business')
+    navigate('/business?intent=create_shift')
     if (!session) openBusinessAuth()
   }
 
@@ -2055,6 +2062,9 @@ export function App() {
         : false
       if (publish && !wasAlreadyPublished) {
         trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shiftId))
+        setPublishedFeedShiftId(shiftId)
+      } else {
+        setPublishedFeedShiftId(null)
       }
       if (publish) maybeShowPushPrompt()
       replace(buildBusinessShiftUrl(currentBusinessId, shiftId, businessRouteTab))
@@ -2166,6 +2176,7 @@ export function App() {
       // Record its first successful publication for the Business funnel.
       if (shift.shift.status === 'draft') {
         trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shift.shift.id))
+        setPublishedFeedShiftId(shift.shift.id)
       }
 
       await Promise.all([
@@ -3196,6 +3207,9 @@ export function App() {
               if (currentBusinessId) backOr(buildBusinessDashboardUrl(currentBusinessId, businessRouteTab))
               else replace('/business')
             }}
+            onCreateShift={() => {
+              if (currentBusinessId) openBusinessShiftNew(currentBusinessId)
+            }}
             onSave={(values, publish, imageChange) => void handleSaveBusinessShift(values, publish, imageChange)}
           />
         ) : (
@@ -3235,6 +3249,9 @@ export function App() {
               } else {
                 replace('/business')
               }
+            }}
+            onCreateShift={() => {
+              if (currentBusinessId) openBusinessShiftNew(currentBusinessId)
             }}
             onSave={(values, publish, imageChange) => void handleSaveBusinessShift(values, publish, imageChange)}
           />
@@ -3292,6 +3309,11 @@ export function App() {
             }}
             onCancel={() => handleBusinessCancellationRequest(selectedBusinessShift)}
             onRetry={() => void refreshBusinessRoster(businessRosterShiftId)}
+            showPublishedOnFeed={publishedFeedShiftId === selectedBusinessShift.shift.id}
+            onOpenPublicShift={() => navigate(buildFeedShiftUrl(selectedBusinessShift.shift.id))}
+            onCreateShift={() => {
+              if (currentBusinessId) openBusinessShiftNew(currentBusinessId)
+            }}
           />
         ) : businessMembershipsLoading || businessShiftsLoading ? (
           <main className="page-container empty-state">
@@ -3620,7 +3642,13 @@ interface ShiftDetailProps {
 }
 
 function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace, onAttendanceAction }: ShiftDetailProps) {
+  const [now, setNow] = useState(() => new Date())
   const { shift, business, remainingSlots } = item
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
   const booking = bookings.find(
     (candidate) => candidate.shiftId === shift.id && candidate.status !== 'cancelled',
   )
@@ -3788,7 +3816,7 @@ function ShiftDetail({ item, bookings, workerId, onBack, onBook, onOpenWorkplace
           >
             {actionLabel}
           </button>
-          {shift.status === 'open' && remainingSlots > 0 ? (
+          {shift.status === 'open' && remainingSlots > 0 && new Date(shift.startsAt).getTime() > now.getTime() ? (
             <ShiftShareButton
               shift={shift}
               businessName={business.name}

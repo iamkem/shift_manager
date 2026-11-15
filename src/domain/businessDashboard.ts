@@ -1,4 +1,5 @@
 import type { BusinessShiftSummary } from '../data/businessData.ts'
+import { isPastDueListedShift } from './shiftVisibility.ts'
 
 export type BusinessShiftGroupKey = 'active' | 'upcoming' | 'past'
 
@@ -15,7 +16,10 @@ function activePriority(item: BusinessShiftSummary) {
   return 3
 }
 
-export function groupBusinessDashboardShifts(shifts: BusinessShiftSummary[]): BusinessShiftGroups {
+export function groupBusinessDashboardShifts(
+  shifts: BusinessShiftSummary[],
+  now = new Date(),
+): BusinessShiftGroups {
   const active: BusinessShiftSummary[] = []
   const upcoming: BusinessShiftSummary[] = []
   const past: BusinessShiftSummary[] = []
@@ -26,7 +30,7 @@ export function groupBusinessDashboardShifts(shifts: BusinessShiftSummary[]): Bu
       continue
     }
 
-    if (item.shift.status === 'open' || item.shift.status === 'filled') {
+    if ((item.shift.status === 'open' || item.shift.status === 'filled') && !isPastDueListedShift(item.shift, now)) {
       upcoming.push(item)
       continue
     }

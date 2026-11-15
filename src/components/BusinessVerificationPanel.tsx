@@ -40,13 +40,13 @@ export function BusinessVerificationPanel({
   const workplaceTone = getWorkplaceStatusTone(status)
 
   return (
-    <section className="business-verification-panel" aria-labelledby="business-trust-heading">
+    <section className="business-verification-panel business-verification-panel--optional" aria-labelledby="business-trust-heading">
       <header className="business-verification-panel__header">
         <div>
-          <p className="section-kicker">Tăng độ tin cậy</p>
-          <h2 id="business-trust-heading">Hoàn thiện hồ sơ nơi làm việc</h2>
+          <p className="section-kicker">Không bắt buộc</p>
+          <h2 id="business-trust-heading">Tăng độ tin cậy</h2>
           <p>
-            Hai bước dưới đây giúp người tìm ca yên tâm hơn. Bạn vẫn có thể đăng ca khi chưa hoàn tất.
+            Bạn vẫn có thể đăng ca ngay. Xác minh nơi làm việc và số điện thoại chỉ cần khi muốn đăng quá 3 ca đang mở.
           </p>
         </div>
       </header>
@@ -58,7 +58,7 @@ export function BusinessVerificationPanel({
             <p>
               {phoneVerified
                 ? 'Số điện thoại tài khoản đã được xác thực.'
-                : 'Xác thực số điện thoại để tăng độ tin cậy cho tài khoản.'}
+                : 'Không chặn 3 ca đầu. Xác thực số điện thoại khi bạn muốn đăng thêm ca trên tài khoản này.'}
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export function BusinessVerificationPanel({
             <h3>Nơi làm việc</h3>
             <p>
               {status === 'draft'
-                ? 'Xác minh nơi làm việc để người tìm ca biết ShiftHuế đã kiểm tra thông tin này.'
+                ? 'Không bắt buộc cho 3 ca đầu. Xác minh khi bạn muốn người tìm ca biết ShiftHuế đã kiểm tra thông tin này.'
                 : presentation.description}
             </p>
 
@@ -108,7 +108,7 @@ export function BusinessVerificationPanel({
 
           <div className="business-verification-panel__item-action">
             {action ? (
-              <button className="primary-button" type="button" onClick={onOpenVerification}>
+              <button className="secondary-button" type="button" onClick={onOpenVerification}>
                 {action}
               </button>
             ) : null}
