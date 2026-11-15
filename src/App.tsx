@@ -2214,6 +2214,7 @@ export function App() {
 
     setBusinessShiftPublishing(true)
     setBusinessShiftPublishError(null)
+    setBusinessShiftPublishIssue(null)
 
     try {
       await saveBusinessShift({
@@ -2237,16 +2238,30 @@ export function App() {
         publish: true,
       })
 
+      const [shifts, , memberships] = await Promise.all([
+        refreshBusinessShifts(currentBusinessId),
+        refreshFeed(),
+        refreshBusinessMemberships(),
+      ])
+      const savedShift = shifts.find((item) => item.shift.id === shift.shift.id)
+      const savedMembership = memberships.find((item) => item.business.id === currentBusinessId)
+      const heldDraft = shift.shift.status === 'draft'
+        && savedMembership?.business.marketplaceStatus === 'pending_review'
+        && savedShift != null
+        && savedShift.shift.status !== 'open'
+        && savedShift.shift.status !== 'filled'
+      if (heldDraft) {
+        setBusinessShiftPublishIssue('pending_review')
+        setBusinessShiftPublishError(null)
+        return
+      }
+
       // Publishing an existing draft is a separate path from the shift editor.
       // Record its first successful publication for the Business funnel.
       if (shift.shift.status === 'draft') {
         trackAnalyticsEventBestEffort(getBusinessShiftPublishedAnalyticsEvent(shift.shift.id))
       }
 
-      await Promise.all([
-        refreshBusinessShifts(currentBusinessId),
-        refreshFeed(),
-      ])
       maybeShowPushPrompt()
     } catch (error) {
       setBusinessShiftPublishError(getBusinessErrorMessage(error))
@@ -3359,6 +3374,11 @@ export function App() {
             canPublish={Boolean(selectedBusinessCapabilities?.canPublish)}
             publishing={businessShiftPublishing}
             publishError={businessShiftPublishError}
+            publishIssue={businessShiftPublishIssue}
+            onVerifyPhone={() => {
+              setBusinessShiftPublishIssue(null)
+              void requestPhoneGatedAction({ kind: 'verify_phone' })
+            }}
             onPublish={() => void handlePublishBusinessShift(selectedBusinessShift)}
             onComplete={handleBusinessCompletionRequest}
             canMarkNoShow={Boolean(selectedBusinessCapabilities?.canOperate)}

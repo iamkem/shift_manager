@@ -1,4 +1,5 @@
 import type { ReviewSentiment, TrustSide } from '../domain/trust.ts'
+import { isMissingPostgrestFunction } from './postgrestErrors.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export async function saveBookingReview(input: {
@@ -29,7 +30,7 @@ export async function reportListing(input: {
     p_category: input.category,
     p_details: input.details ?? '',
   })
-  if (error && /PGRST202/.test(error.message)) throw new Error('LISTING_REPORT_UNAVAILABLE')
+  if (isMissingPostgrestFunction(error)) throw new Error('LISTING_REPORT_UNAVAILABLE')
   if (error) throw new Error(error.message)
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { BusinessRosterItem, BusinessShiftSummary } from '../data/businessData.ts'
+import type { BusinessRosterItem, BusinessShiftPublishIssue, BusinessShiftSummary } from '../data/businessData.ts'
 import { getBusinessCompletionState } from '../domain/businessCompletion.ts'
 import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
@@ -19,6 +19,8 @@ interface BusinessRosterProps {
   canPublish: boolean
   publishing: boolean
   publishError: string | null
+  publishIssue?: BusinessShiftPublishIssue | null
+  onVerifyPhone?: () => void
   onPublish: () => void
   onComplete: (item: BusinessRosterItem) => void
   canMarkNoShow: boolean
@@ -50,6 +52,8 @@ export function BusinessRoster({
   canPublish,
   publishing,
   publishError,
+  publishIssue = null,
+  onVerifyPhone,
   onPublish,
   onComplete,
   canMarkNoShow,
@@ -129,6 +133,21 @@ export function BusinessRoster({
         </div>
       </section>
 
+      {publishIssue === 'pending_review' ? (
+        <section className="business-publish-issue business-publish-issue--pending_review">
+          <div>
+            <strong>Nơi làm việc đang được duyệt</strong>
+            <span>Nơi làm việc đang được duyệt, thường trong vài giờ. Bạn vẫn có thể lưu nháp.</span>
+          </div>
+          {onVerifyPhone ? (
+            <div className="business-publish-issue__actions">
+              <button className="secondary-button" type="button" disabled={publishing} onClick={onVerifyPhone}>
+                Xác thực số điện thoại
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       {publishError ? <p className="form-message form-message--error">{publishError}</p> : null}
       {canPublishDraft && !startsInFuture ? (
         <p className="form-message">Ca đã qua giờ bắt đầu. Chỉnh sửa thời gian trước khi đăng ca.</p>

@@ -9,7 +9,24 @@
 DELETE FROM public.businesses
 WHERE name LIKE 'Qa %';
 DELETE FROM auth.users
-WHERE email LIKE '%@trust-hold.example';
+WHERE email LIKE '%@trust-hold.example'
+   OR email = 'owner@qa-abuse.test';
+DELETE FROM private.marketplace_abuse_email_domains
+WHERE domain = 'qa-abuse.test';
+
+-- Disposable local key only. The migration does not create this secret.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM vault.decrypted_secrets WHERE name = 'listing_report_ip_hmac_key'
+  ) THEN
+    PERFORM vault.create_secret(
+      'qa-local-listing-report-hmac',
+      'listing_report_ip_hmac_key',
+      'disposable local replay only'
+    );
+  END IF;
+END $$;
 
 CREATE TEMP TABLE IF NOT EXISTS qa_actor (
   label text primary key,
@@ -428,6 +445,308 @@ BEGIN
   RAISE NOTICE 'slow attacker held';
 END $$;
 
+-- Phone OTP releases a shared-IP hold.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
+SELECT pg_temp.qa_make('otp-a', 'otp-a@trust-hold.example', '198.51.100.40'::inet, null);
+SELECT pg_temp.qa_bind('otp-a');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Otp Anchor', '40 Le Loi', 'An', '0904000040');
+RESET ROLE;
+SELECT pg_temp.qa_make('otp-b', 'otp-b@trust-hold.example', '198.51.100.40'::inet, null);
+SELECT pg_temp.qa_bind('otp-b');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Otp Shared', '41 Le Loi', 'Binh', '0904000041');
+RESET ROLE;
+UPDATE auth.users
+SET phone = '0904000041', phone_confirmed_at = now()
+WHERE email = 'otp-b@trust-hold.example';
+DO $$
+BEGIN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Otp Shared') <> 'active' THEN
+    RAISE EXCEPTION 'FAIL: phone OTP did not release the shared-IP hold';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Otp Shared'
+      AND h.reason = 'shared_session_ip'
+      AND h.cleared_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: shared-IP hold stayed open after phone OTP';
+  END IF;
+  RAISE NOTICE 'phone OTP released shared IP';
+END $$;
+
+-- Phone OTP releases a missing-session hold.
+SELECT pg_temp.qa_make('otp-miss', 'otp-miss@trust-hold.example', null, null);
+SELECT pg_temp.qa_bind('otp-miss');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Otp Missing', '42 Le Loi', 'Cam', '0904000042');
+RESET ROLE;
+UPDATE auth.users
+SET phone = '0904000042', phone_confirmed_at = now()
+WHERE email = 'otp-miss@trust-hold.example';
+DO $$
+BEGIN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Otp Missing') <> 'active' THEN
+    RAISE EXCEPTION 'FAIL: phone OTP did not release the missing-session hold';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Otp Missing'
+      AND h.reason = 'missing_session_signal'
+      AND h.cleared_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: missing-session hold stayed open after phone OTP';
+  END IF;
+  RAISE NOTICE 'phone OTP released missing session';
+END $$;
+
+-- A missing session at publish holds the shop and saves a draft.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
+SELECT pg_temp.qa_make('pub-miss', 'pub-miss@trust-hold.example', '198.51.100.60'::inet, null);
+SELECT pg_temp.qa_bind('pub-miss');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Publish Missing', '60 Le Loi', 'Dung', '0904000060');
+RESET ROLE;
+UPDATE auth.sessions
+SET ip = null
+WHERE id = (SELECT session_id FROM qa_actor WHERE label = 'pub-miss');
+SELECT pg_temp.qa_bind('pub-miss');
+SET ROLE authenticated;
+SELECT public.save_business_shift_v2(
+  (SELECT id FROM public.businesses WHERE name = 'Qa Publish Missing'),
+  null, 'service'::public.job_type,
+  'Ca mat tin hieu', 'Ca nay duoc luu nhap',
+  now() + interval '2 days', now() + interval '2 days 4 hours',
+  1, 100000, '60 Le Loi', null, null, null, '{}'::text[], '{}'::text[], true
+);
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Publish Missing') <> 'pending_review' THEN
+    RAISE EXCEPTION 'FAIL: missing session at publish was treated as clean';
+  END IF;
+  IF (SELECT s.status FROM public.shifts s JOIN public.businesses b ON b.id = s.business_id WHERE b.name = 'Qa Publish Missing' AND s.title = 'Ca mat tin hieu') <> 'draft' THEN
+    RAISE EXCEPTION 'FAIL: missing-session publish was not saved as a draft';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Publish Missing'
+      AND h.reason = 'missing_session_signal'
+      AND h.cleared_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: missing session at publish did not record a hold';
+  END IF;
+  RAISE NOTICE 'missing session at publish held';
+END $$;
+
+-- Abuse domain escalates a shop that was already pending.
+INSERT INTO private.marketplace_abuse_email_domains (domain, reason)
+VALUES ('qa-abuse.test', 'local replay only')
+ON CONFLICT (domain) DO NOTHING;
+SELECT pg_temp.qa_make('abuse', 'owner@qa-abuse.test', null, null);
+SELECT pg_temp.qa_bind('abuse');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Abuse Cafe', '70 Le Loi', 'Giang', '0904000070');
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Abuse Cafe') <> 'restricted' THEN
+    RAISE EXCEPTION 'FAIL: abuse domain did not restrict a pending shop';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.business_verification_events e
+    JOIN public.business_verification_cases c ON c.id = e.case_id
+    JOIN public.businesses b ON b.id = c.business_id
+    WHERE b.name = 'Qa Abuse Cafe'
+      AND e.payload->>'previousStatus' = 'pending_review'
+      AND e.payload->>'reason' = 'previously_abused_email_domain'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: abuse domain did not record the pending shop';
+  END IF;
+  RAISE NOTICE 'abuse domain escalated pending shop';
+END $$;
+
+-- A verified name change moves the case to under_review.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
+SELECT pg_temp.qa_make('profile', 'profile@trust-hold.example', '198.51.100.71'::inet, null);
+SELECT pg_temp.qa_bind('profile');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Profile Cafe', '71 Le Loi', 'Ha', '0904000071');
+RESET ROLE;
+INSERT INTO public.business_verification_cases (business_id, status)
+SELECT id, 'verified' FROM public.businesses WHERE name = 'Qa Profile Cafe'
+ON CONFLICT (business_id) DO UPDATE SET status = 'verified';
+UPDATE public.businesses SET is_verified = true WHERE name = 'Qa Profile Cafe';
+SELECT pg_temp.qa_bind('profile');
+SET ROLE authenticated;
+SELECT public.save_business_workplace_profile(
+  (SELECT id FROM public.businesses WHERE name = 'Qa Profile Cafe'),
+  'Qa Profile Cafe Renamed',
+  'cafe',
+  '',
+  '71 Le Loi',
+  null,
+  null,
+  '',
+  ''
+);
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT c.status FROM public.business_verification_cases c JOIN public.businesses b ON b.id = c.business_id WHERE b.name = 'Qa Profile Cafe Renamed') <> 'under_review' THEN
+    RAISE EXCEPTION 'FAIL: verified name change did not set under_review';
+  END IF;
+  RAISE NOTICE 'verified profile moved under review';
+END $$;
+
+-- Young and otherwise ineligible reporters do not hold a shop.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
+SELECT pg_temp.qa_make('young-shop', 'young-shop@trust-hold.example', '198.51.100.80'::inet, null);
+SELECT pg_temp.qa_bind('young-shop');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Young Reports', '80 Le Loi', 'Ich', '0904000080') AS young_business \gset
+SELECT public.save_business_shift_v2(
+  :'young_business'::uuid, null, 'service'::public.job_type,
+  'Ca tre', 'Ca mo de bao cao khong du dieu kien',
+  now() + interval '2 days', now() + interval '2 days 4 hours',
+  1, 100000, '80 Le Loi', null, null, null, '{}'::text[], '{}'::text[], true
+) AS young_shift \gset
+RESET ROLE;
+SELECT pg_temp.qa_make('young-1', 'young-1@trust-hold.example', '198.51.100.81'::inet, '0904110001');
+SELECT pg_temp.qa_make('young-2', 'young-2@trust-hold.example', '198.51.100.82'::inet, '0904110002');
+SELECT pg_temp.qa_make('young-3', 'young-3@trust-hold.example', '198.51.100.83'::inet, '0904110003');
+SELECT pg_temp.qa_make('ineligible', 'ineligible@trust-hold.example', '198.51.100.84'::inet, '0904110004');
+UPDATE auth.users SET created_at = now() - interval '8 days' WHERE email = 'ineligible@trust-hold.example';
+SELECT pg_temp.qa_bind('young-1');
+SET ROLE authenticated;
+SELECT public.report_listing(:'young_shift'::uuid, 'safety', 'young report one');
+RESET ROLE;
+SELECT pg_temp.qa_bind('young-2');
+SET ROLE authenticated;
+SELECT public.report_listing(:'young_shift'::uuid, 'safety', 'young report two');
+RESET ROLE;
+SELECT pg_temp.qa_bind('young-3');
+SET ROLE authenticated;
+SELECT public.report_listing(:'young_shift'::uuid, 'safety', 'young report three');
+RESET ROLE;
+SELECT pg_temp.qa_bind('ineligible');
+SET ROLE authenticated;
+SELECT public.report_listing(:'young_shift'::uuid, 'behavior', 'old account fresh phone');
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Young Reports') <> 'active' THEN
+    RAISE EXCEPTION 'FAIL: ineligible reporters held the shop';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Young Reports'
+      AND h.reason = 'listing_reports'
+      AND h.cleared_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: ineligible reporters opened a listing hold';
+  END IF;
+  RAISE NOTICE 'ineligible reporters excluded';
+END $$;
+
+-- Five other owners on the exact IP block the next publish.
+UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
+UPDATE private.business_creation_signals SET created_at = now() - interval '3 hours'
+WHERE business_id IN (SELECT id FROM public.businesses WHERE name LIKE 'Qa %');
+SELECT pg_temp.qa_make('cap', 'cap@trust-hold.example', '198.51.100.50'::inet, null);
+SELECT pg_temp.qa_make('cap-1', 'cap-1@trust-hold.example', '198.51.100.51'::inet, null);
+SELECT pg_temp.qa_make('cap-2', 'cap-2@trust-hold.example', '198.51.100.52'::inet, null);
+SELECT pg_temp.qa_make('cap-3', 'cap-3@trust-hold.example', '198.51.100.53'::inet, null);
+SELECT pg_temp.qa_make('cap-4', 'cap-4@trust-hold.example', '198.51.100.54'::inet, null);
+SELECT pg_temp.qa_make('cap-5', 'cap-5@trust-hold.example', '198.51.100.55'::inet, null);
+UPDATE auth.users SET created_at = now() - interval '3 hours'
+WHERE email IN (
+  'cap-1@trust-hold.example', 'cap-2@trust-hold.example', 'cap-3@trust-hold.example',
+  'cap-4@trust-hold.example', 'cap-5@trust-hold.example'
+);
+SELECT pg_temp.qa_bind('cap');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Cap Cafe', '50 Le Loi', 'Khue', '0904000050');
+RESET ROLE;
+SELECT pg_temp.qa_bind('cap-1');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Cap Neighbor 1', '51 Le Loi', 'Mot', '0904000051');
+RESET ROLE;
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name = 'Qa Cap Neighbor 1';
+SELECT pg_temp.qa_bind('cap-2');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Cap Neighbor 2', '52 Le Loi', 'Hai', '0904000052');
+RESET ROLE;
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name = 'Qa Cap Neighbor 2';
+SELECT pg_temp.qa_bind('cap-3');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Cap Neighbor 3', '53 Le Loi', 'Ba', '0904000053');
+RESET ROLE;
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name = 'Qa Cap Neighbor 3';
+SELECT pg_temp.qa_bind('cap-4');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Cap Neighbor 4', '54 Le Loi', 'Bon', '0904000054');
+RESET ROLE;
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name = 'Qa Cap Neighbor 4';
+SELECT pg_temp.qa_bind('cap-5');
+SET ROLE authenticated;
+SELECT public.create_business('Qa Cap Neighbor 5', '55 Le Loi', 'Nam', '0904000055');
+RESET ROLE;
+UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa Cap Neighbor %';
+UPDATE private.business_creation_signals s
+SET session_ip = '198.51.100.50'::inet,
+    created_at = now() - interval '1 hour'
+FROM public.businesses b
+WHERE b.id = s.business_id
+  AND b.name LIKE 'Qa Cap Neighbor %';
+SELECT pg_temp.qa_bind('cap');
+DO $$
+DECLARE
+  v_business uuid;
+BEGIN
+  SELECT id INTO v_business FROM public.businesses WHERE name = 'Qa Cap Cafe';
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN
+    PERFORM public.save_business_shift_v2(
+      v_business, null, 'service'::public.job_type,
+      'Ca cap', 'Ca nay bi chan',
+      now() + interval '2 days', now() + interval '2 days 4 hours',
+      1, 100000, '50 Le Loi', null, null, null, '{}'::text[], '{}'::text[], true
+    );
+    RAISE EXCEPTION 'FAIL: publish IP cap did not fire';
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF SQLERRM NOT LIKE '%SHIFT_PUBLISH_IP_RATE_LIMIT%' THEN
+        RAISE;
+      END IF;
+  END;
+  EXECUTE 'RESET ROLE';
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Cap Cafe') <> 'active' THEN
+    RAISE EXCEPTION 'FAIL: publish IP cap changed the shop status';
+  END IF;
+  RAISE NOTICE 'publish IP cap';
+END $$;
+RESET ROLE;
+
 -- Cohort shape: many accounts, one IP. Later creates hit the exact-IP cap.
 UPDATE auth.users SET created_at = now() - interval '3 hours' WHERE email LIKE '%@trust-hold.example';
 UPDATE public.businesses SET created_at = now() - interval '3 hours' WHERE name LIKE 'Qa %';
@@ -486,4 +805,7 @@ BEGIN
 END $$;
 
 DELETE FROM public.businesses WHERE name LIKE 'Qa %';
-DELETE FROM auth.users WHERE email LIKE '%@trust-hold.example';
+DELETE FROM auth.users
+WHERE email LIKE '%@trust-hold.example'
+   OR email = 'owner@qa-abuse.test';
+DELETE FROM private.marketplace_abuse_email_domains WHERE domain = 'qa-abuse.test';

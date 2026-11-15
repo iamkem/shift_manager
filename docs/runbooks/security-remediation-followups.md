@@ -118,7 +118,7 @@ await admin.auth.admin.signOut(userId, 'global')
 await admin.auth.admin.updateUserById(userId, { ban_duration: '876000h' })
 ```
 
-`signOut(..., 'global')` revokes sessions and refresh tokens. `ban_duration` is the Auth admin ban. A year-long duration is the stand-in for a permanent ban; pick the duration the owner wants. Do not `UPDATE auth.users SET banned_until`.
+`signOut(..., 'global')` revokes sessions and refresh tokens. `ban_duration` is the Auth admin ban. `876000h` is 100 years and is the stand-in for a permanent ban; pick the duration the owner wants. Do not `UPDATE auth.users SET banned_until`.
 
 ### 6. [AUTH] SMS and phone signup
 
@@ -148,12 +148,26 @@ The app loads the Maps JavaScript API (`maps.googleapis.com/maps/api/js`) and ca
 
 Operators restrict a shop with `restrict_business_marketplace` (trusted admin MFA). That RPC writes the verification event. Do not update `businesses.marketplace_status` to `restricted` by hand. Holds created by the new rules use `pending_review` and are approved with `restore_business_marketplace`.
 
+`restore_business_marketplace` writes one row in `private.marketplace_ip_hold_exemptions`. That exemption is permanent for the shop. A later publish skips the exact-IP cap (`SHIFT_PUBLISH_IP_RATE_LIMIT`) and the missing-session hold, and it does not open a new shared-IP hold. Deleting the shop removes the exemption. There is no expiry.
+
+### 10. [SEC] Create the listing-report IP HMAC key
+
+Do not run this until the owner approves it. The migration reads Vault secret `listing_report_ip_hmac_key` and does not create it. Generate the value outside the repo. If the secret is missing, a listing report is still stored and its IP hash is left null, so that report does not count toward the three-reporter hold.
+
+```sql
+select vault.create_secret(
+  '<generated outside the repo>',
+  'listing_report_ip_hmac_key',
+  'HMAC key for listing report IP hashes'
+);
+```
+
 ## What the migration already enforces
 
 - Draft saves do not require `active`.
 - Publishing a `pending_review` shop raises `WORKPLACE_PENDING_REVIEW`.
 - Five other owners on the same exact session IP in seven days raises `BUSINESS_CREATION_RATE_LIMIT` before the new shop is inserted.
-- Listing reports require a verified phone, allow five reports per reporter per day, and one report per reporter per shift. `deposit_request` and `safety` raise a critical alert. Two distinct reporters on one shop in 24 hours put that shop in `pending_review`.
+- Listing reports require a verified phone, allow five reports per reporter per day, and one report per reporter per shift. `deposit_request` and `safety` raise a critical alert. Three eligible reporters, one per HMAC of the session IP, put an unverified shop in `pending_review`. A verified case is alerted and not held. Without the Vault key the hash is null and the report does not count.
 - Security email stays critical-only. Warning and critical both create the existing important in-app notification, which already enqueues web push, and both enqueue Telegram.
 - `public.get_open_shifts` returns at most 200 rows and accepts `p_offset`.
 - `public.request_push_dispatch` returns before the Vault read when no push job is due.
@@ -161,6 +175,7 @@ Operators restrict a shop with `restrict_business_marketplace` (trusted admin MF
 ## Still not done in this change
 
 - Not every `SECURITY DEFINER` function uses `search_path = ''`. New helpers do. The large product RPCs pin `pg_catalog, public`. A later pass can qualify the rest.
-- Analytics sessions with no `public_home_viewed` event are dropped. The global cap is 300 events per minute.
+- Analytics keeps events that are not `public_home_viewed`, including direct links and `/business` landings. The global cap is 300 events per minute.
 - Analytics uses gateway `X-Real-IP`. The leftmost `X-Forwarded-For` value is not trusted. If `X-Real-IP` is missing, only the rightmost forwarded hop is used.
-- A session JWT with no `session_id` has no IP signal and is treated as a clean IP, so a normal owner is not held. PostgREST access tokens include `session_id`.
+- A session JWT with no `session_id`, or a session with no IP, is held unless the owner phone is already verified.
+- Captcha failures are not scanned from `auth.audit_log_entries`. That table has no rows on this project, so a SQL rule against it cannot fire. Those failures stay in the Auth log explorer.

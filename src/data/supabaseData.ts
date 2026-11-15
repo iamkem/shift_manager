@@ -6,6 +6,7 @@ import {
   type WorkplaceCategory,
   type WorkplaceMarketplaceStatus,
 } from '../domain/workplace.ts'
+import { isMissingPostgrestFunction } from './postgrestErrors.ts'
 import { getSupabaseClient } from '../lib/supabase.ts'
 
 export interface OpenShiftRow {
@@ -155,7 +156,7 @@ export async function fetchOpenShifts(offset = 0) {
     p_limit: OPEN_SHIFT_PAGE_SIZE,
     p_offset: offset,
   })
-  if (paged.error && /PGRST202/.test(paged.error.message)) {
+  if (isMissingPostgrestFunction(paged.error)) {
     if (offset > 0) return []
     const legacy = await client.rpc('get_open_shifts')
     if (legacy.error) throw new Error(legacy.error.message)

@@ -62,7 +62,6 @@ alter table public.security_alerts add constraint security_alerts_kind_check
     'push_failure_rate',
     'dispatch_auth_failures',
     'daily_security_digest',
-    'captcha_failure_spike',
     'support_request_spike'
   ));
 
@@ -377,6 +376,8 @@ begin
     where e.business_id = p_business_id
   ) into v_exempt;
 
+  -- A restore exemption is permanent. It skips the exact-IP cap and the
+  -- missing-session hold, and a later publish does not open a new IP hold.
   if v_exempt then
     if private.owner_phone_verified(p_user_id) then
       return private.release_automatic_marketplace_holds(p_business_id, p_user_id);
@@ -1319,6 +1320,51 @@ grant execute on function public.save_business_workplace_profile(
   uuid, text, text, text, text, double precision, double precision, text, text
 ) to authenticated;
 
+-- HMAC of the session IP. A missing Vault key, or a Vault read that fails,
+-- returns null. The report is still stored and does not count toward the
+-- cluster hold. This migration does not create the secret.
+create or replace function private.listing_reporter_ip_hash(p_ip inet)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_secret text;
+begin
+  if p_ip is null then
+    return null;
+  end if;
+
+  begin
+    select s.decrypted_secret
+    into v_secret
+    from vault.decrypted_secrets s
+    where s.name = 'listing_report_ip_hmac_key'
+    order by s.created_at desc
+    limit 1;
+  exception
+    when undefined_table or insufficient_privilege then
+      return null;
+  end;
+
+  if nullif(v_secret, '') is null then
+    return null;
+  end if;
+
+  return pg_catalog.encode(
+    extensions.hmac(
+      pg_catalog.convert_to(pg_catalog.host(p_ip), 'UTF8'),
+      pg_catalog.convert_to(v_secret, 'UTF8'),
+      'sha256'
+    ),
+    'hex'
+  );
+end;
+$$;
+
+revoke all on function private.listing_reporter_ip_hash(inet) from public, anon, authenticated;
 
 create or replace function public.report_listing(
   p_shift_id uuid,
@@ -1407,9 +1453,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('shifthue-listing-shop:' || v_business_id::text, 0));
 
   v_ip := private.current_session_ip();
-  if v_ip is not null then
-    v_hash := pg_catalog.md5(pg_catalog.host(v_ip));
-  end if;
+  v_hash := private.listing_reporter_ip_hash(v_ip);
 
   insert into public.reports (
     booking_id, shift_id, reporter_id, target_type, category, details, reporter_ip_hash
@@ -2068,22 +2112,9 @@ begin
     );
   end if;
 
-  select count(*)::integer into v_count
-  from auth.audit_log_entries ale
-  where ale.created_at >= v_now - interval '10 minutes'
-    and ale.payload::text ilike '%captcha%';
-
-  if v_count >= 5 then
-    perform public.record_security_alert(
-      'captcha_failure_spike',
-      case when v_count >= 15 then 'critical' else 'warning' end,
-      'captcha_failure_spike:' || v_bucket_10m::text,
-      v_count, 5, 10, null,
-      jsonb_build_object('window', '10m'),
-      'Cảnh báo: captcha thất bại tăng',
-      format('%s sự kiện captcha trong 10 phút. Không có danh tính trong cảnh báo này.', v_count)
-    );
-  end if;
+  -- Captcha failures are not scanned. The Auth audit table has no rows on
+  -- this project, so a rule against it never fires. Those failures stay in
+  -- the Auth log explorer. See the runbook.
 
   select count(*)::integer into v_count
   from public.support_requests sr
