@@ -90,10 +90,10 @@ RESET ROLE;
 
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'normal_business'::uuid) <> 'active' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Normal Cafe') <> 'active' THEN
     RAISE EXCEPTION 'FAIL: normal café was held';
   END IF;
-  IF (SELECT status FROM public.shifts WHERE id = :'normal_shift'::uuid) <> 'open' THEN
+  IF (SELECT s.status FROM public.shifts s JOIN public.businesses b ON b.id = s.business_id WHERE b.name = 'Qa Normal Cafe' AND s.title = 'Ca sang') <> 'open' THEN
     RAISE EXCEPTION 'FAIL: normal café could not publish';
   END IF;
   RAISE NOTICE 'normal café published';
@@ -107,14 +107,15 @@ SELECT public.create_business('Qa No Ip Cafe', '1 Hung Vuong', 'Bo', '0900000111
 RESET ROLE;
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'noip_business'::uuid) <> 'pending_review' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa No Ip Cafe') <> 'pending_review' THEN
     RAISE EXCEPTION 'FAIL: missing IP was treated as clean';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM private.marketplace_holds
-    WHERE business_id = :'noip_business'::uuid
-      AND reason = 'missing_session_signal'
-      AND cleared_at IS NULL
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa No Ip Cafe'
+      AND h.reason = 'missing_session_signal'
+      AND h.cleared_at IS NULL
   ) THEN
     RAISE EXCEPTION 'FAIL: missing IP did not record a hold';
   END IF;
@@ -127,7 +128,7 @@ SELECT public.create_business('Qa No Ip Phone Cafe', '2 Hung Vuong', 'Co', '0900
 RESET ROLE;
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'noip_phone_business'::uuid) <> 'active' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa No Ip Phone Cafe') <> 'active' THEN
     RAISE EXCEPTION 'FAIL: phone-verified café without an IP was held';
   END IF;
 END $$;
@@ -159,17 +160,18 @@ SELECT public.save_business_shift_v2(
 RESET ROLE;
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'hold_business'::uuid) <> 'pending_review' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Hold Cafe') <> 'pending_review' THEN
     RAISE EXCEPTION 'FAIL: publish hold did not persist';
   END IF;
-  IF (SELECT status FROM public.shifts WHERE id = :'held_shift'::uuid) <> 'draft' THEN
+  IF (SELECT s.status FROM public.shifts s JOIN public.businesses b ON b.id = s.business_id WHERE b.name = 'Qa Hold Cafe' AND s.title = 'Ca bi giu') <> 'draft' THEN
     RAISE EXCEPTION 'FAIL: newly held publish was not saved as a draft';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM private.marketplace_holds
-    WHERE business_id = :'hold_business'::uuid
-      AND reason = 'shared_session_ip_on_publish'
-      AND cleared_at IS NULL
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Hold Cafe'
+      AND h.reason = 'shared_session_ip_on_publish'
+      AND h.cleared_at IS NULL
   ) THEN
     RAISE EXCEPTION 'FAIL: publish hold row is missing';
   END IF;
@@ -216,7 +218,7 @@ RESET ROLE;
 
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'report_business'::uuid) <> 'pending_review' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Report Cafe') <> 'pending_review' THEN
     RAISE EXCEPTION 'FAIL: three eligible reports did not hold the shop';
   END IF;
 END $$;
@@ -228,14 +230,15 @@ WHERE email = 'report-owner@trust-hold.example';
 
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'report_business'::uuid) <> 'pending_review' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Report Cafe') <> 'pending_review' THEN
     RAISE EXCEPTION 'FAIL: phone OTP cleared a report hold';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM private.marketplace_holds
-    WHERE business_id = :'report_business'::uuid
-      AND reason = 'listing_reports'
-      AND cleared_at IS NULL
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Report Cafe'
+      AND h.reason = 'listing_reports'
+      AND h.cleared_at IS NULL
   ) THEN
     RAISE EXCEPTION 'FAIL: report hold row was cleared';
   END IF;
@@ -283,14 +286,15 @@ SELECT public.report_listing(:'verified_shift'::uuid, 'safety', 'verified report
 RESET ROLE;
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'verified_business'::uuid) <> 'active' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Verified Cafe') <> 'active' THEN
     RAISE EXCEPTION 'FAIL: verified shop was held by reports';
   END IF;
   IF EXISTS (
-    SELECT 1 FROM private.marketplace_holds
-    WHERE business_id = :'verified_business'::uuid
-      AND reason = 'listing_reports'
-      AND cleared_at IS NULL
+    SELECT 1 FROM private.marketplace_holds h
+    JOIN public.businesses b ON b.id = h.business_id
+    WHERE b.name = 'Qa Verified Cafe'
+      AND h.reason = 'listing_reports'
+      AND h.cleared_at IS NULL
   ) THEN
     RAISE EXCEPTION 'FAIL: verified shop has a report hold';
   END IF;
@@ -348,10 +352,10 @@ SELECT public.save_business_shift_v2(
 RESET ROLE;
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'hold_business'::uuid) <> 'active' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Hold Cafe') <> 'active' THEN
     RAISE EXCEPTION 'FAIL: restore then publish re-held the shop';
   END IF;
-  IF (SELECT status FROM public.shifts WHERE id = :'held_shift'::uuid) <> 'open' THEN
+  IF (SELECT s.status FROM public.shifts s JOIN public.businesses b ON b.id = s.business_id WHERE b.name = 'Qa Hold Cafe' AND s.title = 'Ca duoc duyet') <> 'open' THEN
     RAISE EXCEPTION 'FAIL: restored shop could not publish';
   END IF;
   RAISE NOTICE 'restore then publish';
@@ -418,7 +422,7 @@ SELECT public.create_business('Qa Slow Next', '9 Bach Dang', 'Hoa', '0902000099'
 RESET ROLE;
 DO $$
 BEGIN
-  IF (SELECT marketplace_status FROM public.businesses WHERE id = :'slow_business'::uuid) <> 'pending_review' THEN
+  IF (SELECT marketplace_status FROM public.businesses WHERE name = 'Qa Slow Next') <> 'pending_review' THEN
     RAISE EXCEPTION 'FAIL: slow attacker next shop was not held';
   END IF;
   RAISE NOTICE 'slow attacker held';
