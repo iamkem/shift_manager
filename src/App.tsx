@@ -776,7 +776,11 @@ export function App() {
     setFeedLoadingMore(true)
     try {
       const page = await fetchOpenShifts(feedItems.length)
-      setFeedItems((current) => [...current, ...page])
+      setFeedItems((current) => {
+        const seen = new Set(current.map((item) => item.shift.id))
+        const next = page.filter((item) => !seen.has(item.shift.id))
+        return [...current, ...next]
+      })
       setFeedHasMore(page.length === OPEN_SHIFT_PAGE_SIZE)
     } catch {
       setFeedError('Chưa tải được thêm ca. Vui lòng thử lại sau một chút.')
@@ -948,10 +952,12 @@ export function App() {
       const shifts = await fetchBusinessShifts(businessId)
       setBusinessShifts(shifts)
       setBusinessShiftsBusinessId(businessId)
+      return shifts
     } catch (error) {
       setBusinessShifts([])
       setBusinessShiftsBusinessId(businessId)
       setBusinessShiftsError(getBusinessErrorMessage(error))
+      return []
     } finally {
       setBusinessShiftsLoading(false)
     }
@@ -1691,7 +1697,6 @@ export function App() {
 
   async function handlePhoneVerified() {
     const action = phoneGateAction
-    if (!action) return
 
     try {
       const { data } = await getSupabaseClient().auth.getSession()
@@ -1700,6 +1705,8 @@ export function App() {
       // The server-side gate reads auth.users directly; session refresh is best-effort UX state.
     }
 
+    await refreshBusinessMemberships()
+    if (!action) return
     setPhoneGateAction(null)
     await performPhoneGatedAction(action)
   }
@@ -2097,10 +2104,24 @@ export function App() {
         }
       }
 
-      await Promise.all([
+      const [shifts, , memberships] = await Promise.all([
         refreshBusinessShifts(currentBusinessId),
         refreshFeed(),
+        refreshBusinessMemberships(),
       ])
+      const savedShift = shifts.find((item) => item.shift.id === shiftId)
+      const savedMembership = memberships.find((item) => item.business.id === currentBusinessId)
+      if (
+        publish
+        && savedMembership?.business.marketplaceStatus === 'pending_review'
+        && savedShift
+        && savedShift.shift.status !== 'open'
+        && savedShift.shift.status !== 'filled'
+      ) {
+        setBusinessShiftPublishIssue('pending_review')
+        replace(buildBusinessShiftEditUrl(currentBusinessId, shiftId, businessRouteTab))
+        return
+      }
       const existingEditedShift = businessEditShiftId
         ? businessShifts.find((item) => item.shift.id === businessEditShiftId)?.shift
         : undefined

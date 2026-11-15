@@ -262,6 +262,7 @@ export async function fetchAdminVerificationCase(caseId: string): Promise<AdminV
     flags: Array.isArray(value.flags) ? value.flags : [],
     events: Array.isArray(value.events) ? value.events : [],
     reports: Array.isArray(value.reports) ? value.reports : [],
+    listingReports: Array.isArray(value.listingReports) ? value.listingReports : [],
   }
 }
 

@@ -106,6 +106,7 @@ export interface AdminVerificationCaseDetail {
   flags: AdminVerificationFlag[]
   events: Array<Record<string, unknown>>
   reports: Array<Record<string, unknown>>
+  listingReports?: Array<Record<string, unknown>>
 }
 
 const requiredCheckKeys: VerificationCheckKey[] = [

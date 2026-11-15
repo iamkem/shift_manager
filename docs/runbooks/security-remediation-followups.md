@@ -34,16 +34,23 @@ Flagged shops already cannot publish. The owner sees the pending-review copy and
 
 Do these only with the owner's approval, against the production project, after the migration files in this change have been reviewed. Do not run them as part of CI.
 
-### 1. [DB] Apply the new migration files
+### 1. [DB] Apply the new migration files before the frontend
+
+Apply the database first, then the frontend. The client falls back if it is deployed before the database: `get_open_shifts(p_limit, p_offset)` on a PGRST202 retries `get_open_shifts()` with no arguments, and the listing-report button shows that reporting is not ready yet. The other direction matters too: do not leave the new database live for long without this frontend, because a publish that is held now returns a draft shift id instead of an error.
 
 Apply, in filename order:
 
 1. `supabase/migrations/20261115120000_low_trust_marketplace_hold.sql`
 2. `supabase/migrations/20261115120100_security_signal_followups.sql`
+3. `supabase/migrations/20261115140000_security_review_fixes.sql`
 
 This adds `pending_review`, the session-IP signal, listing reports, the alert rules, the Telegram outbox (disabled), feed pagination, and the index/RLS changes. It does not ban users and does not enable email or Telegram delivery.
 
-Confirm on a disposable local database first. `node scripts/run-local-trust-scenarios.mjs` replays the cohort shape, a slow same-IP run, and a normal café. It refuses any non-loopback database.
+Shops that already existed are backfilled into `private.business_creation_signals` from the owner and the earliest `auth.sessions` IP. A historical shop with no session IP is not part of a shared-IP cluster. That is the only gap in the 7-day window.
+
+A new shop with no session id or no gateway IP is held unless the owner phone is already verified. A normal browser session has both, so a unique IP still publishes.
+
+Confirm on a disposable local database first. `node scripts/run-local-trust-scenarios.mjs` replays the scenarios as `authenticated`, with commits between steps. It refuses any non-loopback database. GitHub Actions runs the same file against `supabase start` in `.github/workflows/marketplace-hold-db.yml`.
 
 ### 2. [DB] Enable critical email dispatch only after a Resend key exists
 
@@ -90,10 +97,10 @@ Redeploy these so the constant-time secret compare and the 401 counter are what 
 
 ### 5. [AUTH] Ban the October 18 cohort after an evidence export
 
-Do not run this until an export of matching account ids has been reviewed. The export is by domain membership, not by a pasted address list.
+Do not edit `auth.users` directly. Use the Auth admin API so the ban, sessions, and refresh tokens are revoked together. Do not run this until an export of matching account ids has been reviewed. The export is by domain membership, not by a pasted address list.
 
 ```sql
--- Preview only.
+-- Preview only. Do not update auth.users from this query.
 select u.id, u.created_at, u.banned_until
 from auth.users u
 where lower(split_part(coalesce(u.email, ''), '@', 2)) in (
@@ -104,20 +111,14 @@ where lower(split_part(coalesce(u.email, ''), '@', 2)) in (
 order by u.created_at;
 ```
 
-After that preview matches the expected cohort size, ban with:
+For each reviewed id, with the service role stored outside this repo:
 
-```sql
-update auth.users u
-set banned_until = '2099-12-31 00:00:00+00'
-where lower(split_part(coalesce(u.email, ''), '@', 2)) in (
-  select d.domain
-  from private.marketplace_abuse_email_domains d
-  where d.reason like '2026-10-18%'
-)
-and u.banned_until is null;
+```js
+await admin.auth.admin.signOut(userId, 'global')
+await admin.auth.admin.updateUserById(userId, { ban_duration: '876000h' })
 ```
 
-Revoke sessions for those ids before considering the ban complete. Deleting a user does not invalidate access tokens by itself.
+`signOut(..., 'global')` revokes sessions and refresh tokens. `ban_duration` is the Auth admin ban. A year-long duration is the stand-in for a permanent ban; pick the duration the owner wants. Do not `UPDATE auth.users SET banned_until`.
 
 ### 6. [AUTH] SMS and phone signup
 

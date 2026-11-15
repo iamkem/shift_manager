@@ -29,6 +29,7 @@ export async function reportListing(input: {
     p_category: input.category,
     p_details: input.details ?? '',
   })
+  if (error && /PGRST202/.test(error.message)) throw new Error('LISTING_REPORT_UNAVAILABLE')
   if (error) throw new Error(error.message)
 }
 
@@ -74,6 +75,9 @@ export function getTrustErrorMessage(error: unknown) {
   }
   if (message.includes('SHIFT_NOT_REPORTABLE')) {
     return 'Tin đăng này không còn mở để báo cáo.'
+  }
+  if (message.includes('LISTING_REPORT_UNAVAILABLE')) {
+    return 'Báo cáo tin đăng chưa sẵn sàng. Hãy thử lại sau ít phút.'
   }
   if (message.includes('REPORT_DETAILS_REQUIRED')) {
     return 'Hãy mô tả thêm vấn đề khi chọn “Khác”.'

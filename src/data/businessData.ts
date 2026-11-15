@@ -390,6 +390,9 @@ export function getBusinessErrorMessage(error: unknown) {
   if (message.includes('UNVERIFIED_OPEN_SHIFT_LIMIT')) {
     return 'Bạn đang có 3 ca đang mở. Xác minh nơi làm việc để có thể đăng thêm ca.'
   }
+  if (message.includes('SHIFT_PUBLISH_IP_RATE_LIMIT')) {
+    return 'Kết nối này đang đăng ca quá dày. Hãy thử lại sau, hoặc xác thực số điện thoại rồi liên hệ ShiftHuế nếu đây là quán của bạn.'
+  }
   if (message.includes('SHIFT_CREATION_RATE_LIMIT')) {
     return 'Bạn vừa tạo nhiều ca liên tiếp. Hãy thử lại sau ít phút.'
   }

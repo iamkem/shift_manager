@@ -150,12 +150,19 @@ function asRows<T>(data: unknown): T[] {
 export const OPEN_SHIFT_PAGE_SIZE = 200
 
 export async function fetchOpenShifts(offset = 0) {
-  const { data, error } = await getSupabaseClient().rpc('get_open_shifts', {
+  const client = getSupabaseClient()
+  const paged = await client.rpc('get_open_shifts', {
     p_limit: OPEN_SHIFT_PAGE_SIZE,
     p_offset: offset,
   })
-  if (error) throw new Error(error.message)
-  return asRows<OpenShiftRow>(data).map(mapOpenShiftRow)
+  if (paged.error && /PGRST202/.test(paged.error.message)) {
+    if (offset > 0) return []
+    const legacy = await client.rpc('get_open_shifts')
+    if (legacy.error) throw new Error(legacy.error.message)
+    return asRows<OpenShiftRow>(legacy.data).map(mapOpenShiftRow)
+  }
+  if (paged.error) throw new Error(paged.error.message)
+  return asRows<OpenShiftRow>(paged.data).map(mapOpenShiftRow)
 }
 
 export async function fetchMyBookings() {

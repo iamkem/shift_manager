@@ -38,6 +38,14 @@ const scenarios = readFileSync(
   new URL('../tests/sql/low_trust_marketplace_scenarios.sql', import.meta.url),
   'utf8',
 )
+const review = readFileSync(
+  new URL('../supabase/migrations/20261115140000_security_review_fixes.sql', import.meta.url),
+  'utf8',
+)
+const workflow = readFileSync(
+  new URL('../.github/workflows/marketplace-hold-db.yml', import.meta.url),
+  'utf8',
+)
 
 test('low-trust shops are held only for a shared session IP, and a clean café can publish', () => {
   assert.match(hold, /marketplace_status in \('active', 'pending_review', 'restricted'\)/)
@@ -97,13 +105,34 @@ test('analytics ignores the client-controlled forwarded hop and caps ingestion',
   assert.match(hold, /verified_profile_changed/)
 })
 
-test('local scenario file covers the cohort, a slow same-IP run, and a normal café', () => {
-  assert.match(scenarios, /ROLLBACK/)
+test('review fixes keep a publish hold, isolate report holds, and replay as authenticated', () => {
+  assert.match(review, /v_status_before_publish/)
+  assert.match(review, /v_next_status := 'draft'/)
+  assert.match(review, /SHIFT_PUBLISH_IP_RATE_LIMIT/)
+  assert.match(review, /listing_reports/)
+  assert.match(review, /release_automatic_marketplace_holds/)
+  assert.match(review, /marketplace_ip_hold_exemptions/)
+  assert.match(review, /missing_session_signal/)
+  assert.match(review, /shifthue-ip:/)
+  assert.match(review, /review_queue_aging:' \|\| v_row\.business_id::text/)
+  assert.match(review, /drop policy if exists "users_update_self"/)
+  assert.match(review, /captcha_failure_spike/)
+  assert.match(review, /support_request_spike/)
+  assert.match(review, /status = 'under_review'/)
+  assert.doesNotMatch(review, /public_home_viewed'\) then/)
+  assert.match(scenarios, /SET ROLE authenticated/)
+  assert.match(scenarios, /publish hold persisted/)
+  assert.match(scenarios, /report hold survived phone/)
+  assert.match(scenarios, /restore then publish/)
+  assert.match(scenarios, /verified shop not held/)
+  assert.match(scenarios, /normal café published/)
   assert.match(scenarios, /198\.51\.100\.10/)
   assert.match(scenarios, /203\.0\.113\.10/)
-  assert.match(scenarios, /normal café published/)
-  assert.match(scenarios, /slow attacker/)
+  assert.match(workflow, /supabase start/)
+  assert.match(workflow, /run-local-trust-scenarios/)
   assert.match(gitignore, /\.env\.\*/)
   assert.match(gitignore, /!\.env\.example/)
   assert.match(gitignore, /\*\.local/)
+  assert.match(runbook, /ban_duration/)
+  assert.match(runbook, /Apply the database first/)
 })

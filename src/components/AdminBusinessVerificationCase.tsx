@@ -491,6 +491,21 @@ export function AdminBusinessVerificationCase({
         onResolve={onResolveFlag}
       />
 
+      {(detail.listingReports ?? []).length > 0 ? (
+        <section className="admin-review-section">
+          <div className="section-heading"><div><p className="section-kicker">Tin đăng</p><h2>Báo cáo tin đăng</h2></div></div>
+          <div className="admin-report-list">
+            {(detail.listingReports ?? []).map((report, index) => (
+              <article className="admin-report-card" key={stringValue(report.id) || `listing-${index}`}>
+                <strong>{stringValue(report.shiftTitle) || 'Ca làm'}</strong>
+                <span>{formatReportCategory(report.category)}</span>
+                {stringValue(report.details) ? <p>{stringValue(report.details)}</p> : null}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {detail.reports.length > 0 ? (
         <section className="admin-review-section">
           <div className="section-heading"><div><p className="section-kicker">Phản hồi từ người làm</p><h2>Báo cáo liên quan</h2></div></div>
