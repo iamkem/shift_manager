@@ -65,8 +65,8 @@ test('new shift with image creates one draft then reuses its id for publish', ()
 
   assert.match(save, /const needsDraftForImage/)
   assert.match(save, /publish:\s*false/)
-  assert.match(save, /uploadShiftImage\(shiftId, imageChange\.file\)/)
-  assert.match(save, /shiftId,\s*input,\s*publish:\s*true/)
+  assert.match(save, /uploadShiftImage\(saved\.shiftId, imageChange\.file\)/)
+  assert.match(save, /shiftId: saved\.shiftId,\s*input,\s*publish:\s*true/)
   assert.match(save, /replace\(buildBusinessShiftUrl/)
 })
 

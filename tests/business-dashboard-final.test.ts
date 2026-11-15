@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import type { BusinessShiftSummary } from '../src/data/businessData.ts'
 import { groupBusinessDashboardShifts } from '../src/domain/businessDashboard.ts'
-import { isPastDueListedShift, isVisibleOnPublicFeed } from '../src/domain/shiftVisibility.ts'
+import { isPastDueListedShift, isVisibleOnPublicFeed, resolvePublishFeedNotice } from '../src/domain/shiftVisibility.ts'
 
 const dashboardSource = readFileSync(new URL('../src/components/BusinessDashboard.tsx', import.meta.url), 'utf8')
 const verificationPanelSource = readFileSync(new URL('../src/components/BusinessVerificationPanel.tsx', import.meta.url), 'utf8')
@@ -79,6 +79,53 @@ test('past-due open and filled shifts leave upcoming and the public feed', () =>
   assert.equal(isVisibleOnPublicFeed({ status: 'filled', startsAt: '2026-09-20T08:00:00+07:00' }, now), false)
 })
 
+test('publish confirmation claims the home feed only for an open future shift at an active workplace', () => {
+  const future = { status: 'open', startsAt: '2026-11-20T08:00:00+07:00' }
+  const now = new Date('2026-11-15T08:00:00+07:00')
+
+  assert.equal(resolvePublishFeedNotice({
+    shiftId: 'shift-1',
+    reportedShiftStatus: 'open',
+    reportedMarketplaceStatus: 'active',
+    fallbackStartsAt: future.startsAt,
+    now,
+  }).onFeed, true)
+
+  assert.equal(resolvePublishFeedNotice({
+    shiftId: 'shift-1',
+    reportedShiftStatus: 'open',
+    reportedMarketplaceStatus: 'pending_review',
+    fallbackStartsAt: future.startsAt,
+    now,
+  }).onFeed, false)
+
+  assert.equal(resolvePublishFeedNotice({
+    shiftId: 'shift-1',
+    reportedShiftStatus: null,
+    reportedMarketplaceStatus: null,
+    listedShift: future,
+    workplaceMarketplaceStatus: 'active',
+    now,
+  }).onFeed, true)
+
+  assert.equal(resolvePublishFeedNotice({
+    shiftId: 'shift-1',
+    reportedShiftStatus: 'open',
+    reportedMarketplaceStatus: null,
+    listedShift: { status: 'open', startsAt: '2026-11-14T08:00:00+07:00' },
+    workplaceMarketplaceStatus: 'active',
+    now,
+  }).onFeed, false)
+
+  assert.equal(resolvePublishFeedNotice({
+    shiftId: 'shift-1',
+    reportedShiftStatus: 'draft',
+    reportedMarketplaceStatus: 'active',
+    listedShift: future,
+    now,
+  }).onFeed, false)
+})
+
 test('Business final pass keeps the dashboard compact and manageable', () => {
   assert.match(dashboardSource, /Cần xử lý/)
   assert.match(dashboardSource, /Sắp tới/)
@@ -146,7 +193,8 @@ test('Business dashboard uses a compact actionable empty cover without repeating
 test('Verification stays a secondary trust action and phone verification is optional trust', () => {
   assert.match(verificationPanelSource, /workplaceVerified && phoneVerified/)
   assert.match(verificationPanelSource, /Tăng độ tin cậy/)
-  assert.match(verificationPanelSource, /Bạn vẫn có thể đăng ca/)
+  assert.match(verificationPanelSource, /marketplaceStatus === 'active'/)
+  assert.match(verificationPanelSource, /Bạn vẫn có thể đăng ca ngay/)
   assert.match(verificationPanelSource, /Xác thực số điện thoại/)
   assert.match(verificationPanelSource, /Không bắt buộc cho 3 ca đầu/)
   assert.match(verificationPanelSource, /secondary-button/)
@@ -165,9 +213,11 @@ test('past-due shifts and first publish stay explicit on the business surfaces',
   assert.match(editorSource, /Thêm ghim trên bản đồ/)
   assert.match(rosterSource, /Ca đã hiện trên trang chính/)
   assert.match(rosterSource, /Xem trên trang chính/)
-  assert.match(rosterSource, /remainingSlots > 0 && startsInFuture/)
+  assert.match(rosterSource, /Ca đã được lưu/)
+  assert.match(rosterSource, /Ca này chưa hiện trên trang chính/)
+  assert.match(rosterSource, /marketplaceStatus === 'active'/)
   assert.match(appSource, /function handleBusinessIntent\(\) \{\s*navigate\('\/business\?intent=create_shift'\)/)
-  assert.match(appSource, /setPublishedFeedShiftId\(shiftId\)/)
+  assert.match(appSource, /resolvePublishFeedNotice\(/)
   assert.match(createModalSource, /getVietnamMobilePhoneWarning/)
   assert.match(createModalSource, /Số di động Việt Nam/)
 })

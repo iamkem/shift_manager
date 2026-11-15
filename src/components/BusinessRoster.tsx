@@ -3,6 +3,7 @@ import type { BusinessRosterItem, BusinessShiftSummary } from '../data/businessD
 import { getBusinessCompletionState } from '../domain/businessCompletion.ts'
 import { getBusinessCancellationState } from '../domain/cancellation.ts'
 import { buildFeedShiftUrl } from '../domain/navigation.ts'
+import type { PublishFeedNotice } from '../domain/shiftVisibility.ts'
 import { formatShiftDate, formatShiftTimeRange, formatVnd } from '../domain/presentation.ts'
 import { getNoShowEligibility, summarizeReliability } from '../domain/reliability.ts'
 import { getTrustActionState } from '../domain/trust.ts'
@@ -30,7 +31,8 @@ interface BusinessRosterProps {
   onOpenWorkerProfile: (item: BusinessRosterItem) => void
   onCancel: () => void
   onRetry: () => void
-  showPublishedOnFeed?: boolean
+  publishNotice?: PublishFeedNotice | null
+  workplaceMarketplaceStatus?: string | null
   onOpenPublicShift?: () => void
   onCreateShift?: () => void
 }
@@ -64,7 +66,8 @@ export function BusinessRoster({
   onOpenWorkerProfile,
   onCancel,
   onRetry,
-  showPublishedOnFeed = false,
+  publishNotice = null,
+  workplaceMarketplaceStatus = null,
   onOpenPublicShift,
   onCreateShift,
 }: BusinessRosterProps) {
@@ -84,11 +87,17 @@ export function BusinessRoster({
   const canPublishDraft = isDraft && canPublish
   const canCancel = getBusinessCancellationState({ shift: shift.shift, now }).allowed
   const remainingSlots = Math.max(shift.shift.slotsTotal - shift.bookedWorkers, 0)
-  const canShare = shift.shift.status === 'open' && remainingSlots > 0 && startsInFuture
+  const marketplaceStatus = publishNotice?.marketplaceStatus ?? workplaceMarketplaceStatus
+  const canShare = shift.shift.status === 'open'
+    && remainingSlots > 0
+    && startsInFuture
+    && marketplaceStatus === 'active'
   const pastDueListed = !startsInFuture && (shift.shift.status === 'open' || shift.shift.status === 'filled')
-  const showFeedConfirmation = showPublishedOnFeed && startsInFuture && (
-    shift.shift.status === 'open' || shift.shift.status === 'filled'
-  )
+  const showFeedConfirmation = Boolean(publishNotice?.onFeed)
+    && shift.shift.status === 'open'
+    && startsInFuture
+    && marketplaceStatus === 'active'
+  const showSavedConfirmation = Boolean(publishNotice) && !showFeedConfirmation
 
   return (
     <main className="page-container business-roster-page">
@@ -157,6 +166,15 @@ export function BusinessRoster({
           >
             Xem trên trang chính
           </a>
+        </section>
+      ) : null}
+
+      {showSavedConfirmation ? (
+        <section className="business-publish-confirmation business-publish-confirmation--quiet" role="status">
+          <div>
+            <strong>Ca đã được lưu</strong>
+            <p>Ca này chưa hiện trên trang chính.</p>
+          </div>
         </section>
       ) : null}
 

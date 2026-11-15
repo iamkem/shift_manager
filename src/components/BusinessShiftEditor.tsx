@@ -122,12 +122,14 @@ export function BusinessShiftEditor({
   })
 
   const isPublished = shift?.shift.status === 'open' || shift?.shift.status === 'filled'
-  const marketplaceStatus = membership.business.marketplaceStatus ?? 'active'
+  const reportedMarketplaceStatus = membership.business.marketplaceStatus ?? null
+  const marketplaceStatus = reportedMarketplaceStatus ?? 'active'
   const capabilities = getBusinessCapabilities({
     memberRole: membership.memberRole,
     marketplaceStatus,
   })
-  const isRestricted = marketplaceStatus === 'restricted'
+  const isRestricted = reportedMarketplaceStatus === 'restricted'
+  const shownOnFeed = isPublished && reportedMarketplaceStatus === 'active'
   const canSubmitPrimary = isPublished || capabilities.canPublish
   const isPastDueListed = Boolean(shift && isPastDueListedShift(shift.shift))
   const isLocked = Boolean(
@@ -537,15 +539,17 @@ export function BusinessShiftEditor({
 
           <div className="business-editor-actions">
             <div>
-              <strong>{isPublished ? 'Ca đang hiển thị' : 'Bản nháp'}</strong>
+              <strong>{shownOnFeed ? 'Ca đang hiển thị' : isPublished ? 'Ca đã lưu' : 'Bản nháp'}</strong>
               <span>
-                {isPublished
+                {shownOnFeed
                   ? 'Lưu để cập nhật thông tin ca.'
-                  : isRestricted
-                    ? 'Nơi làm việc đang bị hạn chế đăng ca.'
-                    : marketplaceStatus !== 'active'
-                      ? 'Nơi làm việc chưa thể đăng ca công khai lúc này. Bạn vẫn có thể lưu nháp.'
-                      : 'Ca chưa hiển thị với người tìm ca.'}
+                  : isPublished
+                    ? 'Ca này chưa hiện trên trang chính.'
+                    : isRestricted
+                      ? 'Nơi làm việc đang bị hạn chế đăng ca.'
+                      : reportedMarketplaceStatus !== null && reportedMarketplaceStatus !== 'active'
+                        ? 'Nơi làm việc chưa thể đăng ca công khai lúc này. Bạn vẫn có thể lưu nháp.'
+                        : 'Ca chưa hiển thị với người tìm ca.'}
               </span>
             </div>
             <div className="business-editor-actions__buttons">

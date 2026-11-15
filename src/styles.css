@@ -3832,6 +3832,15 @@ a.secondary-button {
   background: var(--green-soft);
 }
 
+.business-publish-confirmation--quiet {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.business-publish-confirmation--quiet p {
+  color: var(--muted);
+}
+
 .business-publish-confirmation p {
   color: #356343;
 }

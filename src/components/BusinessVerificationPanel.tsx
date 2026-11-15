@@ -8,6 +8,7 @@ interface BusinessVerificationPanelProps {
   status: BusinessVerificationStatus
   isOwner: boolean
   phoneVerified: boolean
+  marketplaceStatus?: string | null
   decisionNote?: string
   onOpenVerification: () => void
   onVerifyPhone: () => void
@@ -26,6 +27,7 @@ export function BusinessVerificationPanel({
   status,
   isOwner,
   phoneVerified,
+  marketplaceStatus,
   decisionNote,
   onOpenVerification,
   onVerifyPhone,
@@ -46,7 +48,9 @@ export function BusinessVerificationPanel({
           <p className="section-kicker">Không bắt buộc</p>
           <h2 id="business-trust-heading">Tăng độ tin cậy</h2>
           <p>
-            Bạn vẫn có thể đăng ca ngay. Xác minh nơi làm việc và số điện thoại chỉ cần khi muốn đăng quá 3 ca đang mở.
+            {marketplaceStatus === 'active'
+              ? 'Bạn vẫn có thể đăng ca ngay. Xác minh nơi làm việc và số điện thoại chỉ cần khi muốn đăng quá 3 ca đang mở.'
+              : 'Xác minh nơi làm việc và số điện thoại giúp người tìm ca yên tâm hơn.'}
           </p>
         </div>
       </header>
